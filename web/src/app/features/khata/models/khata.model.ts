@@ -49,6 +49,8 @@ export interface KhataPartiesResponse {
     totalParties: number;
     activeCount: number;
     settledCount: number;
+    payableCount: number;
+    receivableCount: number;
     totalDenaHai: number;
     totalLenaHai: number;
     netBalance: number;

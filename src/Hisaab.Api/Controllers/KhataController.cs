@@ -80,8 +80,20 @@ public class KhataController : ControllerBase
 
         var activeCount = allResponse.Count(p => !p.IsSettled);
         var settledCount = allResponse.Count(p => p.IsSettled);
-        var totalDenaHai = allResponse.Where(p => !p.IsSettled && p.Type == "Payable" && p.NetPending > 0).Sum(p => p.NetPending);
-        var totalLenaHai = allResponse.Where(p => !p.IsSettled && p.Type == "Receivable" && p.NetPending > 0).Sum(p => p.NetPending);
+        var payableCount = allResponse.Count(p => !p.IsSettled && p.Type == "Payable");
+        var receivableCount = allResponse.Count(p => !p.IsSettled && p.Type == "Receivable");
+        var totalDenaHai = allResponse.Where(p => !p.IsSettled).Sum(p =>
+        {
+            if (p.Type == "Payable" && p.NetPending > 0) return p.NetPending;
+            if (p.Type == "Receivable" && p.NetPending < 0) return -p.NetPending;
+            return 0;
+        });
+        var totalLenaHai = allResponse.Where(p => !p.IsSettled).Sum(p =>
+        {
+            if (p.Type == "Receivable" && p.NetPending > 0) return p.NetPending;
+            if (p.Type == "Payable" && p.NetPending < 0) return -p.NetPending;
+            return 0;
+        });
 
         var filteredResponse = allResponse;
         if (!string.IsNullOrWhiteSpace(status))
@@ -105,6 +117,8 @@ public class KhataController : ControllerBase
                 totalParties = allResponse.Count,
                 activeCount,
                 settledCount,
+                payableCount,
+                receivableCount,
                 totalDenaHai,
                 totalLenaHai,
                 netBalance = totalLenaHai - totalDenaHai
@@ -200,15 +214,20 @@ public class KhataController : ControllerBase
 
         if (dto.InitialAmount.HasValue && dto.InitialAmount.Value > 0)
         {
+            var defaultType = party.Type == "Receivable" ? "OUT" : "IN";
+            var resolvedType = !string.IsNullOrWhiteSpace(dto.InitialType)
+                ? (dto.InitialType.Trim().ToUpperInvariant() == "OUT" ? "OUT" : "IN")
+                : defaultType;
+
             var initialEntry = new LocalKhataEntry
             {
                 UserId = userId,
                 PartyId = party.Id,
-                EntryType = dto.InitialType?.ToUpperInvariant() == "OUT" ? "OUT" : "IN",
+                EntryType = resolvedType,
                 Amount = dto.InitialAmount.Value,
                 Date = DateTime.UtcNow,
                 Category = "Initial / Loan",
-                Remark = dto.InitialRemark ?? "Starting balance / Loan",
+                Remark = dto.InitialRemark ?? (party.Type == "Receivable" ? "Starting balance / Loan given" : "Starting balance / Loan taken"),
                 PaymentMode = "Cash",
                 CreatedAtUtc = DateTime.UtcNow
             };

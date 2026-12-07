@@ -60,13 +60,13 @@ import { StatCardComponent } from '../../shared/components/stat-card/stat-card.c
         <app-stat-card
           title="Total Dena Hai (Payable)"
           [amount]="summary()?.totalDenaHai || 0"
-          subtitle="Lenders & family debts to repay"
+          [subtitle]="(summary()?.payableCount ?? 0) + ' Accounts • Lenders & family debts to repay'"
           variant="expense"
         />
         <app-stat-card
           title="Total Lena Hai (Receivable)"
           [amount]="summary()?.totalLenaHai || 0"
-          subtitle="Money lent to others to collect"
+          [subtitle]="(summary()?.receivableCount ?? 0) + ' Accounts • Money lent to collect'"
           variant="income"
         />
         <app-stat-card
@@ -187,21 +187,21 @@ import { StatCardComponent } from '../../shared/components/stat-card/stat-card.c
                   class="pill-btn"
                   [class.active]="partyFilter() === 'ALL'"
                   (click)="setPartyFilter('ALL')">
-                  All Types ({{ filteredParties().length }})
+                  All Types ({{ statusParties().length }})
                 </button>
                 <button
                   type="button"
                   class="pill-btn pill-danger"
                   [class.active]="partyFilter() === 'Payable'"
                   (click)="setPartyFilter('Payable')">
-                  🔴 Dena Hai (Payable)
+                  🔴 Dena Hai (Payable) ({{ payableCount() }})
                 </button>
                 <button
                   type="button"
                   class="pill-btn pill-success"
                   [class.active]="partyFilter() === 'Receivable'"
                   (click)="setPartyFilter('Receivable')">
-                  🟢 Lena Hai (Receivable)
+                  🟢 Lena Hai (Receivable) ({{ receivableCount() }})
                 </button>
               </div>
             </div>
@@ -928,7 +928,12 @@ import { StatCardComponent } from '../../shared/components/stat-card/stat-card.c
 
               @if (!editingPartyId()) {
                 <div class="form-group">
-                  <label>Starting Amount (optional)</label>
+                  <label>
+                    Starting Amount (optional)
+                    <small class="text-muted" style="margin-left: 0.4rem; font-weight: normal;">
+                      {{ newPartyType === 'Payable' ? '(Mila / IN - Udhaar liya)' : '(Diya / OUT - Udhaar diya)' }}
+                    </small>
+                  </label>
                   <input type="number" class="form-control" placeholder="0.00" [(ngModel)]="newPartyInitialAmount" />
                 </div>
               }
@@ -2425,6 +2430,8 @@ export class KhataComponent implements OnInit {
     totalParties: number;
     activeCount: number;
     settledCount: number;
+    payableCount: number;
+    receivableCount: number;
     totalDenaHai: number;
     totalLenaHai: number;
     netBalance: number;
@@ -2494,17 +2501,14 @@ export class KhataComponent implements OnInit {
   newEventTitle = '';
   newEventNotes = '';
 
-  filteredParties = computed(() => {
+  // Filtered by active/settled status and search query (used for counts)
+  statusParties = computed(() => {
     let list = this.parties();
     const status = this.partyStatusFilter();
     if (status === 'ACTIVE') {
       list = list.filter(p => !p.isSettled);
     } else if (status === 'SETTLED') {
       list = list.filter(p => p.isSettled);
-    }
-    const filter = this.partyFilter();
-    if (filter !== 'ALL') {
-      list = list.filter(p => p.type === filter);
     }
     const q = this.searchQuery().toLowerCase().trim();
     if (q) {
@@ -2513,6 +2517,23 @@ export class KhataComponent implements OnInit {
         (p.phone && p.phone.includes(q)) ||
         (p.notes && p.notes.toLowerCase().includes(q))
       );
+    }
+    return list;
+  });
+
+  payableCount = computed(() => {
+    return this.statusParties().filter(p => p.type === 'Payable').length;
+  });
+
+  receivableCount = computed(() => {
+    return this.statusParties().filter(p => p.type === 'Receivable').length;
+  });
+
+  filteredParties = computed(() => {
+    let list = this.statusParties();
+    const filter = this.partyFilter();
+    if (filter !== 'ALL') {
+      list = list.filter(p => p.type === filter);
     }
     return list;
   });
@@ -2631,13 +2652,17 @@ export class KhataComponent implements OnInit {
       });
     } else {
       // CREATE Party
+      const initialType = this.newPartyType === 'Receivable' ? 'OUT' : 'IN';
+      const initialRemark = this.newPartyType === 'Receivable' ? 'Starting balance / Loan given' : 'Starting balance / Loan taken';
       this.khataService.createParty({
         name: this.newPartyName.trim(),
         phone: this.newPartyPhone.trim(),
         type: this.newPartyType,
         category: this.newPartyCategory,
         notes: this.newPartyNotes,
-        initialAmount: this.newPartyInitialAmount ?? undefined
+        initialAmount: this.newPartyInitialAmount ?? undefined,
+        initialType,
+        initialRemark
       }).subscribe({
         next: () => {
           this.closePartyModal();
@@ -2727,6 +2752,7 @@ export class KhataComponent implements OnInit {
           this.showAlert(`Entry updated successfully!`);
           this.cancelEntryForm();
           this.openPartyPassbook(partyId);
+          this.loadParties();
         },
         error: () => this.showAlert('Failed to update entry', 'error')
       });
@@ -2742,6 +2768,7 @@ export class KhataComponent implements OnInit {
           this.showAlert(`${type} entry of ₹${amt} recorded!`);
           this.cancelEntryForm();
           this.openPartyPassbook(partyId);
+          this.loadParties();
         },
         error: () => this.showAlert('Failed to record entry', 'error')
       });
@@ -2754,6 +2781,7 @@ export class KhataComponent implements OnInit {
       next: () => {
         this.showAlert('Entry deleted.');
         this.openPartyPassbook(partyId);
+        this.loadParties();
       },
       error: () => this.showAlert('Could not delete entry', 'error')
     });

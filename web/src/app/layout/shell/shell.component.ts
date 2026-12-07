@@ -37,17 +37,31 @@ interface CommandItem {
       <!-- Desktop Side Navigation -->
       <aside class="desktop-sidebar no-print">
         <div class="sidebar-brand">
-          <a routerLink="/dashboard" class="brand-link" title="Hisaab Dashboard">
+          <a routerLink="/dashboard" class="brand-link" title="Hisaab Platform">
             <div class="brand-logo">
-              <svg viewBox="0 0 32 32" width="26" height="26" fill="none">
-                <circle cx="16" cy="16" r="14" fill="#00a65a" />
-                <path d="M16 6L18 12L24 10L20 15L25 18L19 20L20 26L16 22L12 26L13 20L7 18L12 15L8 10L14 12Z" fill="#ffffff" />
-                <circle cx="16" cy="16" r="3.5" fill="#00a65a" />
+              <div class="brand-emblem-aura"></div>
+              <svg viewBox="0 0 32 32" width="24" height="24" fill="none">
+                <defs>
+                  <linearGradient id="brandGrad" x1="2" y1="2" x2="30" y2="30" gradientUnits="userSpaceOnUse">
+                    <stop offset="0%" stop-color="#10b981" />
+                    <stop offset="50%" stop-color="#059669" />
+                    <stop offset="100%" stop-color="#06b6d4" />
+                  </linearGradient>
+                </defs>
+                <rect x="3" y="3" width="26" height="26" rx="8" fill="url(#brandGrad)" />
+                <path d="M10 8V24M22 8V24M10 16H22" stroke="#ffffff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" />
+                <circle cx="16" cy="16" r="2.2" fill="#34d399" />
               </svg>
             </div>
             <div class="brand-info">
-              <span class="brand-title">Hisaab</span>
-              <span class="brand-tagline">Enterprise Suite</span>
+              <div class="brand-title-row">
+                <span class="brand-title">Hisaab</span>
+                <span class="brand-chip-pro">PRO</span>
+              </div>
+              <span class="brand-tagline">
+                <span class="pulse-beacon"></span>
+                Financial OS
+              </span>
             </div>
           </a>
           <button
@@ -68,8 +82,14 @@ interface CommandItem {
         </div>
 
         <nav class="side-nav">
+          <!-- Section 1: OVERVIEW -->
+          <div class="nav-section-header">
+            <span class="nav-section-title">OVERVIEW</span>
+          </div>
+
           @if (roleRightsService.canView('Dashboard')) {
             <a routerLink="/dashboard" routerLinkActive="active" class="nav-item" title="Dashboard">
+              <div class="nav-item-indicator"></div>
               <ng-container *ngTemplateOutlet="iconRenderer; context: { type: 'dashboard' }" />
               <span class="nav-label">Dashboard</span>
             </a>
@@ -77,39 +97,56 @@ interface CommandItem {
 
           @if (roleRightsService.canView('Analytics')) {
             <a routerLink="/analytics" routerLinkActive="active" class="nav-item" title="KPI Analytics">
+              <div class="nav-item-indicator"></div>
               <ng-container *ngTemplateOutlet="iconRenderer; context: { type: 'analytics' }" />
               <span class="nav-label">KPI Analytics</span>
             </a>
           }
 
+          <!-- Section 2: FINANCE & LEDGERS -->
+          <div class="nav-section-header">
+            <span class="nav-section-title">FINANCE & LEDGERS</span>
+          </div>
+
           @if (roleRightsService.canView('Transactions')) {
             <a routerLink="/transactions" routerLinkActive="active" class="nav-item" title="Transactions">
+              <div class="nav-item-indicator"></div>
               <ng-container *ngTemplateOutlet="iconRenderer; context: { type: 'transactions' }" />
               <span class="nav-label">Transactions</span>
             </a>
           }
 
           @if (roleRightsService.canView('Business')) {
-            <a routerLink="/business" routerLinkActive="active" class="nav-item" title="Business">
+            <a routerLink="/business" routerLinkActive="active" class="nav-item" title="Business Books">
+              <div class="nav-item-indicator"></div>
               <ng-container *ngTemplateOutlet="iconRenderer; context: { type: 'business' }" />
-              <span class="nav-label">Business</span>
+              <span class="nav-label">Business Books</span>
             </a>
           }
 
           @if (roleRightsService.canView('Loans')) {
-            <a routerLink="/loans" routerLinkActive="active" class="nav-item" title="Loans">
+            <a routerLink="/loans" routerLinkActive="active" class="nav-item" title="Loans & Debts">
+              <div class="nav-item-indicator"></div>
               <ng-container *ngTemplateOutlet="iconRenderer; context: { type: 'loans' }" />
-              <span class="nav-label">Loans</span>
+              <span class="nav-label">Loans & Debts</span>
             </a>
           }
 
-          <a routerLink="/khata" routerLinkActive="active" class="nav-item" title="Local Khata (लेन-देन)">
+          <a routerLink="/khata" routerLinkActive="active" class="nav-item nav-item-khata" title="Local Khata (लेन-देन)">
+            <div class="nav-item-indicator"></div>
             <ng-container *ngTemplateOutlet="iconRenderer; context: { type: 'khata' }" />
             <span class="nav-label">Local Khata</span>
+            <span class="nav-badge-khata">कच्चा</span>
           </a>
+
+          <!-- Section 3: WEALTH & MARKETS -->
+          <div class="nav-section-header">
+            <span class="nav-section-title">WEALTH & MARKETS</span>
+          </div>
 
           @if (roleRightsService.canView('Goals')) {
             <a routerLink="/goals" routerLinkActive="active" class="nav-item" title="Dreams & Goals">
+              <div class="nav-item-indicator"></div>
               <ng-container *ngTemplateOutlet="iconRenderer; context: { type: 'goals' }" />
               <span class="nav-label">Dreams & Goals</span>
             </a>
@@ -117,6 +154,7 @@ interface CommandItem {
 
           @if (roleRightsService.canView('Investments')) {
             <a routerLink="/investments" routerLinkActive="active" class="nav-item" title="Investments">
+              <div class="nav-item-indicator"></div>
               <ng-container *ngTemplateOutlet="iconRenderer; context: { type: 'investments' }" />
               <span class="nav-label">Investments</span>
             </a>
@@ -124,29 +162,43 @@ interface CommandItem {
 
           @if (roleRightsService.canView('TradeDesk')) {
             <a routerLink="/trade-desk" routerLinkActive="active" class="nav-item" title="Trade & IPO Desk">
+              <div class="nav-item-indicator"></div>
               <ng-container *ngTemplateOutlet="iconRenderer; context: { type: 'tradedesk' }" />
               <span class="nav-label">Trade & IPO Desk</span>
             </a>
           }
 
+          <!-- Section 4: AI INTELLIGENCE -->
+          <div class="nav-section-header">
+            <span class="nav-section-title">AI INTELLIGENCE</span>
+          </div>
+
           @if (roleRightsService.canView('MyAssistant')) {
-            <a routerLink="/my-assistant" routerLinkActive="active" class="nav-item nav-item-my-assistant" title="My Assistant">
+            <a routerLink="/my-assistant" routerLinkActive="active" class="nav-item nav-item-ai" title="My AI Assistant">
+              <div class="nav-item-indicator"></div>
               <ng-container *ngTemplateOutlet="iconRenderer; context: { type: 'myassistant' }" />
               <span class="nav-label">My Assistant</span>
-              <span class="nav-badge-ai" style="background: linear-gradient(135deg, #0284c7, #25D366); color: #fff;">BOT</span>
+              <span class="nav-badge-ai glow">BOT</span>
             </a>
           }
 
           @if (roleRightsService.canView('MarketAi')) {
-            <a routerLink="/market-ai" routerLinkActive="active" class="nav-item nav-item-market-ai" title="AI Stock Market Hub">
+            <a routerLink="/market-ai" routerLinkActive="active" class="nav-item nav-item-ai" title="AI Stock Market Hub">
+              <div class="nav-item-indicator"></div>
               <ng-container *ngTemplateOutlet="iconRenderer; context: { type: 'marketai' }" />
               <span class="nav-label">AI Stocks & Hub</span>
-              <span class="nav-badge-ai">AI</span>
+              <span class="nav-badge-ai shimmer">AI</span>
             </a>
           }
 
+          <!-- Section 5: SYSTEM & TOOLS -->
+          <div class="nav-section-header">
+            <span class="nav-section-title">SYSTEM & TOOLS</span>
+          </div>
+
           @if (roleRightsService.canView('Epfo')) {
             <a routerLink="/epfo" routerLinkActive="active" class="nav-item" title="EPFO Passbook">
+              <div class="nav-item-indicator"></div>
               <ng-container *ngTemplateOutlet="iconRenderer; context: { type: 'epfo' }" />
               <span class="nav-label">EPFO Passbook</span>
             </a>
@@ -154,6 +206,7 @@ interface CommandItem {
 
           @if (roleRightsService.canView('Reports')) {
             <a routerLink="/reports" routerLinkActive="active" class="nav-item" title="Reports">
+              <div class="nav-item-indicator"></div>
               <ng-container *ngTemplateOutlet="iconRenderer; context: { type: 'reports' }" />
               <span class="nav-label">Reports</span>
             </a>
@@ -161,6 +214,7 @@ interface CommandItem {
 
           @if (roleRightsService.canView('DataTransfer')) {
             <a routerLink="/data-transfer" routerLinkActive="active" class="nav-item" title="Data Transfer">
+              <div class="nav-item-indicator"></div>
               <ng-container *ngTemplateOutlet="iconRenderer; context: { type: 'datatransfer' }" />
               <span class="nav-label">Data Transfer</span>
             </a>
@@ -168,6 +222,7 @@ interface CommandItem {
 
           @if (roleRightsService.canView('RecycleBin')) {
             <a routerLink="/recycle-bin" routerLinkActive="active" class="nav-item" title="Recycle Bin">
+              <div class="nav-item-indicator"></div>
               <ng-container *ngTemplateOutlet="iconRenderer; context: { type: 'recyclebin' }" />
               <span class="nav-label">Recycle Bin</span>
               @if (recycleBinService.moduleCounts().all > 0) {
@@ -177,29 +232,41 @@ interface CommandItem {
           }
 
           @if (roleRightsService.canView('Settings')) {
-            <div class="sidebar-divider-line"></div>
-
             <a routerLink="/settings" routerLinkActive="active" class="nav-item" title="Settings">
+              <div class="nav-item-indicator"></div>
               <ng-container *ngTemplateOutlet="iconRenderer; context: { type: 'settings' }" />
               <span class="nav-label">Settings</span>
             </a>
           }
         </nav>
 
-        <!-- User profile widget at bottom of sidebar (Sign-out icon removed as requested) -->
+        <!-- User profile widget at bottom of sidebar -->
         <div class="sidebar-user">
           @if (authService.isAuthenticated()) {
-            <div class="user-chip" routerLink="/profile" title="View Profile">
-              <div class="user-avatar-sm">
-                {{ (authService.currentUser()?.fullName || 'U')[0].toUpperCase() }}
+            <div class="user-chip-premium" routerLink="/profile" title="View Profile & Account Settings">
+              <div class="user-avatar-wrap">
+                <div class="user-avatar-premium">
+                  {{ (authService.currentUser()?.fullName || 'U')[0].toUpperCase() }}
+                </div>
+                <span class="avatar-status-dot"></span>
               </div>
               <div class="user-details">
                 <span class="user-name">{{ authService.currentUser()?.fullName || 'User' }}</span>
-                <span class="user-email">{{ authService.currentUser()?.email }}</span>
+                <span class="user-role-badge">Personal Account</span>
+              </div>
+              <div class="user-chip-chevron">
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2">
+                  <polyline points="9 18 15 12 9 6" />
+                </svg>
               </div>
             </div>
           } @else {
-            <a routerLink="/auth/login" class="btn-signin-full">Sign In</a>
+            <a routerLink="/auth/login" class="btn-signin-full">
+              <span>Sign In</span>
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3"/>
+              </svg>
+            </a>
           }
         </div>
       </aside>
@@ -229,7 +296,7 @@ interface CommandItem {
               aria-label="Toggle Sidebar"
             >
               <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <rect x="3" y="3" width="18" height="18" rx="2" ry="2"/>
+                <rect x="3" y="3" width="18" height="18" rx="3" ry="3"/>
                 <line x1="9" y1="3" x2="9" y2="21"/>
               </svg>
             </button>
@@ -237,29 +304,40 @@ interface CommandItem {
             <div class="header-brand-mobile">
               <div class="brand-logo sm">
                 <svg viewBox="0 0 32 32" width="22" height="22" fill="none">
-                  <circle cx="16" cy="16" r="14" fill="#00a65a" />
-                  <path d="M16 6L18 12L24 10L20 15L25 18L19 20L20 26L16 22L12 26L13 20L7 18L12 15L8 10L14 12Z" fill="#ffffff" />
-                  <circle cx="16" cy="16" r="3.5" fill="#00a65a" />
+                  <rect x="2" y="2" width="28" height="28" rx="7" fill="#10b981" />
+                  <path d="M10 8V24M22 8V24M10 16H22" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round" />
                 </svg>
               </div>
               <span class="mobile-app-name">Hisaab</span>
             </div>
 
-            <!-- Command Palette Quick Search Button (Desktop) -->
+            <!-- Modern Breadcrumb / Workspace Context Badge -->
+            <div class="header-breadcrumb desktop-only">
+              <span class="breadcrumb-category">{{ currentRouteCategory() }}</span>
+              <span class="breadcrumb-slash">/</span>
+              <span class="breadcrumb-title">{{ currentRouteTitle() }}</span>
+              <div class="live-status-pill" title="System Operational & Synced">
+                <span class="live-dot"></span>
+                <span class="live-text">Live</span>
+              </div>
+            </div>
+
+            <!-- Spotlight Search Pill (Linear/Raycast style) -->
             <button
               type="button"
               class="btn-command-palette desktop-only"
               (click)="themeService.toggleCommandPalette()"
-              title="Search and run commands"
+              title="Search ledgers or run commands (Ctrl + K)"
             >
-              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2">
+              <svg class="search-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2">
                 <circle cx="11" cy="11" r="8" />
                 <line x1="21" y1="21" x2="16.65" y2="16.65" />
               </svg>
-              <span>Quick Search or Jump...</span>
+              <span class="search-placeholder">Quick search or jump...</span>
+              <span class="key-shortcut">⌘K</span>
             </button>
 
-            <!-- Quick Add Global Button -->
+            <!-- Quick Add Global Button (Radiant emerald gradient capsule) -->
             @if (roleRightsService.canCreate('Transactions')) {
               <button
                 type="button"
@@ -267,7 +345,7 @@ interface CommandItem {
                 (click)="themeService.openQuickAdd()"
                 title="Record transaction or entry"
               >
-                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5">
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6">
                   <line x1="12" y1="5" x2="12" y2="19" />
                   <line x1="5" y1="12" x2="19" y2="12" />
                 </svg>
@@ -291,7 +369,7 @@ interface CommandItem {
               </select>
             </div>
 
-            <!-- Financial Privacy Eye Mask Toggle -->
+            <!-- Financial Privacy Shield (Eye Mask) -->
             <button
               type="button"
               class="btn-icon btn-header-tool"
@@ -329,6 +407,7 @@ interface CommandItem {
                 <path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.563-2.512 5.563-5.563C22 6.5 17.5 2 12 2z" />
               </svg>
               <span>Studio</span>
+              <span class="studio-color-pip"></span>
             </button>
 
             <!-- Theme Toggle Button -->
@@ -1252,6 +1331,7 @@ interface CommandItem {
           .desktop-sidebar {
             border-right: none;
             border-left: 1px solid var(--color-sidebar-border, var(--color-border));
+            box-shadow: -1px 0 0 0 var(--color-sidebar-border, var(--color-border)), -8px 0 24px -6px rgba(0, 0, 0, 0.04);
           }
         }
 
@@ -1286,13 +1366,14 @@ interface CommandItem {
               margin: 0 1.5rem;
             }
 
-            .nav-section-label {
+            .nav-section-header {
               display: none;
             }
 
             .sidebar-user {
               border-top: none;
-              padding-top: 0;
+              padding: 0;
+              width: auto;
             }
           }
         }
@@ -1300,21 +1381,23 @@ interface CommandItem {
         /* Sidebar Position: Collapsed Mini-Sidebar */
         &[data-sidebar='collapsed'] {
           .desktop-sidebar {
-            width: 70px;
-            padding: 0.75rem 0.25rem 0.5rem;
+            width: 72px;
+            padding: 0.75rem 0.35rem 0.75rem;
             align-items: center;
 
             .brand-info,
             .nav-label,
-            .nav-section-label,
+            .nav-section-header,
             .user-details,
+            .user-chip-chevron,
             .nav-badge-ai,
+            .nav-badge-khata,
             .btn-sidebar-toggle {
               display: none !important;
             }
 
             .sidebar-brand {
-              padding: 0.25rem 0 0.75rem;
+              padding: 0.25rem 0 0.85rem;
               justify-content: center;
               width: 100%;
               margin-bottom: 0.5rem;
@@ -1331,20 +1414,15 @@ interface CommandItem {
               padding: 0;
             }
 
-            .sidebar-divider-line {
-              margin: 8px 10px;
-              width: calc(100% - 20px);
-            }
-
             .nav-item {
               width: 44px;
               height: 44px;
               padding: 0;
               margin: 2px auto;
               justify-content: center;
-              border-radius: 10px;
+              border-radius: 12px;
 
-              &::before {
+              .nav-item-indicator {
                 display: none;
               }
 
@@ -1356,7 +1434,7 @@ interface CommandItem {
                 position: absolute;
                 top: 4px;
                 right: 4px;
-                font-size: 9px;
+                font-size: 8px;
                 padding: 1px 4px;
               }
             }
@@ -1365,62 +1443,162 @@ interface CommandItem {
               width: 100%;
               justify-content: center;
               padding: 0.75rem 0 0.25rem;
+              border-top: 1px solid var(--color-sidebar-border-inner, var(--color-sidebar-border, var(--color-border-subtle)));
             }
 
-            .user-chip {
+            .user-chip-premium {
               padding: 0;
               justify-content: center;
               width: 44px;
               height: 44px;
-              border-radius: 10px;
+              border-radius: 12px;
               margin: 0 auto;
+              border: none;
+              background: transparent;
             }
           }
         }
       }
 
-      /* Desktop Sidebar (Theme-Reactive Style) */
+      /* Desktop Sidebar (Floating Precision Architecture) */
       .desktop-sidebar {
         display: none;
-        width: 256px;
+        width: 260px;
         background: var(--color-sidebar-bg, var(--color-bg-card));
         border-right: 1px solid var(--color-sidebar-border, var(--color-border));
+        box-shadow: 1px 0 0 0 var(--color-sidebar-border, var(--color-border)), 8px 0 28px -6px rgba(0, 0, 0, 0.03);
         flex-direction: column;
         position: sticky;
         top: 0;
         height: 100vh;
-        padding: 0.75rem 0 0.5rem;
+        padding: 0.85rem 0 0.75rem;
         z-index: 30;
-        transition: width 0.2s cubic-bezier(0.4, 0, 0.2, 1), background-color 0.2s ease, border-color 0.2s ease;
+        transition: width 0.25s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.2s ease, border-color 0.2s ease;
 
         @media (min-width: 900px) {
           display: flex;
         }
       }
 
+      /* Signature Brand Header */
       .sidebar-brand {
         display: flex;
         align-items: center;
         justify-content: space-between;
-        padding: 0.25rem 0.875rem 0.75rem 1rem;
+        padding: 0.35rem 0.875rem 0.85rem 1rem;
         border-bottom: 1px solid var(--color-sidebar-border-inner, var(--color-sidebar-border, var(--color-border-subtle)));
-        margin-bottom: 0.5rem;
+        margin-bottom: 0.4rem;
       }
 
       .brand-link {
         display: flex;
         align-items: center;
-        gap: 0.75rem;
+        gap: 0.85rem;
         text-decoration: none;
         color: inherit;
         min-width: 0;
         flex: 1;
       }
 
+      .brand-logo {
+        position: relative;
+        width: 36px;
+        height: 36px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+
+        .brand-emblem-aura {
+          position: absolute;
+          inset: -3px;
+          background: linear-gradient(135deg, rgba(16, 185, 129, 0.45), rgba(6, 182, 212, 0.3));
+          border-radius: 11px;
+          filter: blur(5px);
+          opacity: 0.65;
+          transition: opacity 0.3s ease, transform 0.3s ease;
+        }
+
+        &:hover .brand-emblem-aura {
+          opacity: 1;
+          transform: scale(1.08);
+        }
+
+        svg {
+          position: relative;
+          z-index: 1;
+          filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.15));
+        }
+
+        &.sm {
+          width: 28px;
+          height: 28px;
+        }
+      }
+
+      .brand-info {
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+        gap: 1px;
+      }
+
+      .brand-title-row {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+
+      .brand-title {
+        font-size: 1.15rem;
+        font-weight: 700;
+        font-family: var(--font-family-google);
+        color: var(--color-sidebar-fg, var(--color-text-main));
+        letter-spacing: -0.02em;
+        line-height: 1.15;
+      }
+
+      .brand-chip-pro {
+        font-size: 9px;
+        font-weight: 800;
+        letter-spacing: 0.08em;
+        padding: 1px 5px;
+        border-radius: 4px;
+        background: linear-gradient(135deg, rgba(16, 185, 129, 0.15), rgba(6, 182, 212, 0.15));
+        color: #059669;
+        border: 1px solid rgba(16, 185, 129, 0.28);
+        line-height: 1.2;
+      }
+
+      .brand-tagline {
+        font-size: 0.7rem;
+        font-weight: 500;
+        color: var(--color-sidebar-muted, var(--color-text-muted));
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        letter-spacing: 0.02em;
+      }
+
+      .pulse-beacon {
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: #10b981;
+        box-shadow: 0 0 6px #10b981;
+        display: inline-block;
+        animation: livePulse 2.2s infinite ease-in-out;
+      }
+
+      @keyframes livePulse {
+        0%, 100% { opacity: 1; transform: scale(1); }
+        50% { opacity: 0.45; transform: scale(0.85); }
+      }
+
       .btn-sidebar-toggle {
         width: 28px;
         height: 28px;
-        border-radius: 6px;
+        border-radius: 7px;
         border: 1px solid transparent;
         background: transparent;
         color: var(--color-sidebar-muted, var(--color-text-muted));
@@ -1435,109 +1613,110 @@ interface CommandItem {
           background: var(--color-nav-hover-bg, var(--color-bg-hover));
           color: var(--color-text-main);
           border-color: var(--color-border);
+          transform: scale(1.04);
         }
       }
 
-      .brand-logo {
-        width: 34px;
-        height: 34px;
-        background: transparent;
-        border-radius: 8px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        flex-shrink: 0;
-
-        &.sm {
-          width: 26px;
-          height: 26px;
-        }
-      }
-
-      .brand-info {
-        display: flex;
-        flex-direction: column;
-        min-width: 0;
-      }
-
-      .brand-title {
-        font-size: 1.15rem;
-        font-weight: 600;
-        font-family: var(--font-family-google);
-        color: var(--color-sidebar-fg, var(--color-text-main));
-        letter-spacing: -0.015em;
-        line-height: 1.2;
-      }
-
-      .brand-tagline {
-        font-size: 0.72rem;
-        font-weight: 400;
-        color: var(--color-sidebar-muted, var(--color-text-muted));
-      }
-
+      /* Side Nav & Section Groupings */
       .side-nav {
         display: flex;
         flex-direction: column;
-        gap: 2px;
+        gap: 1.5px;
         flex: 1;
         overflow-y: auto;
         overflow-x: hidden;
-        padding: 0 4px;
+        padding: 0.25rem 6px;
         scrollbar-width: thin;
         scrollbar-color: var(--color-border-subtle, transparent) transparent;
       }
 
-      .sidebar-divider-line {
-        height: 1px;
-        background: var(--color-sidebar-border-inner, var(--color-sidebar-border, var(--color-border)));
-        margin: 8px 12px;
+      .nav-section-header {
+        padding: 11px 12px 3px 12px;
+        display: flex;
+        align-items: center;
+
+        .nav-section-title {
+          font-size: 9.5px;
+          font-weight: 800;
+          letter-spacing: 0.1em;
+          text-transform: uppercase;
+          color: var(--color-sidebar-muted, var(--color-text-muted));
+          opacity: 0.75;
+          font-family: var(--font-family-mono);
+        }
       }
 
+      /* Luxury Nav Items */
       .nav-item {
         display: flex;
         align-items: center;
-        gap: 0.85rem;
+        gap: 10px;
         padding: 0 12px;
         height: 38px;
-        border-radius: 9px;
-        margin: 1px 8px;
+        border-radius: 10px;
+        margin: 1px 4px;
         color: var(--color-sidebar-nav-fg, var(--color-text-secondary));
         text-decoration: none;
         font-size: 13.5px;
         font-weight: 500;
         font-family: var(--font-family-google);
-        transition: all 0.15s ease;
+        transition: all 0.18s cubic-bezier(0.16, 1, 0.3, 1);
         position: relative;
+        border: 1px solid transparent;
         outline: none;
+
+        .nav-item-indicator {
+          position: absolute;
+          left: 0;
+          top: 9px;
+          bottom: 9px;
+          width: 3px;
+          background: transparent;
+          border-radius: 0 4px 4px 0;
+          transition: all 0.2s ease;
+        }
+
+        .nav-icon {
+          width: 19px;
+          height: 19px;
+          flex-shrink: 0;
+          color: var(--color-sidebar-nav-icon, var(--color-text-muted));
+          transition: all 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .nav-label {
+          white-space: nowrap;
+          overflow: hidden;
+          text-overflow: ellipsis;
+        }
 
         &:hover {
           background: var(--color-nav-hover-bg, var(--color-bg-hover));
           color: var(--color-nav-hover-fg, var(--color-text-main));
+          transform: translateX(3px);
 
           .nav-icon {
-            color: var(--color-nav-hover-fg, var(--color-text-main));
+            color: var(--color-primary);
+            transform: scale(1.08);
           }
         }
 
         &.active {
-          background: var(--color-nav-active-bg, #ecfdf5);
-          color: var(--color-nav-active-fg, #00a65a);
+          background: linear-gradient(90deg, rgba(16, 185, 129, 0.12) 0%, rgba(16, 185, 129, 0.02) 100%);
+          color: var(--color-primary, #059669);
           font-weight: 600;
+          border-color: rgba(16, 185, 129, 0.18);
+          box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.15), 0 2px 8px rgba(16, 185, 129, 0.06);
 
-          &::before {
-            content: '';
-            position: absolute;
-            left: 0;
-            top: 7px;
-            bottom: 7px;
-            width: 3.5px;
-            background: var(--color-nav-active-icon, #00a65a);
-            border-radius: 0 3px 3px 0;
+          .nav-item-indicator {
+            background: #10b981;
+            box-shadow: 0 0 10px rgba(16, 185, 129, 0.85);
           }
 
           .nav-icon {
-            color: var(--color-nav-active-icon, #00a65a);
-            stroke: var(--color-nav-active-icon, #00a65a);
+            color: #10b981;
+            stroke: #10b981;
+            transform: scale(1.05);
           }
         }
 
@@ -1547,39 +1726,48 @@ interface CommandItem {
 
         .nav-badge-pill {
           margin-left: auto;
-          font-size: 0.6875rem;
+          font-size: 10px;
           font-weight: 700;
-          padding: 0.15rem 0.5rem;
+          padding: 2px 6px;
           border-radius: 9999px;
-          background: var(--color-notif-bg);
-          color: var(--color-notif-fg);
+          background: var(--color-notif-bg, #fef2f2);
+          color: var(--color-notif-fg, #dc2626);
           line-height: 1;
         }
 
         .nav-badge-ai {
           margin-left: auto;
-          font-size: 0.625rem;
+          font-size: 9.5px;
           font-weight: 800;
-          padding: 0.15rem 0.45rem;
+          padding: 2px 7px;
           border-radius: 9999px;
-          background: linear-gradient(135deg, #0b57d0, #6366f1);
+          background: linear-gradient(135deg, #6366f1, #8b5cf6 50%, #ec4899 100%);
           color: #ffffff;
           line-height: 1;
-          letter-spacing: 0.05em;
+          letter-spacing: 0.06em;
+          box-shadow: 0 0 10px rgba(99, 102, 241, 0.35);
+
+          &.glow {
+            animation: aiPulse 2.5s infinite alternate;
+          }
         }
 
-        .nav-ai-sparkle, .drawer-ai-icon {
-          font-size: 16px;
-          flex-shrink: 0;
+        .nav-badge-khata {
+          margin-left: auto;
+          font-size: 10px;
+          font-weight: 700;
+          padding: 2px 7px;
+          border-radius: 6px;
+          background: rgba(245, 158, 11, 0.15);
+          color: #d97706;
+          border: 1px solid rgba(245, 158, 11, 0.3);
+          line-height: 1;
         }
       }
 
-      .nav-icon {
-        width: 19px;
-        height: 19px;
-        flex-shrink: 0;
-        color: var(--color-sidebar-nav-icon, var(--color-text-muted));
-        transition: all 0.12s ease;
+      @keyframes aiPulse {
+        0% { box-shadow: 0 0 6px rgba(99, 102, 241, 0.3); }
+        100% { box-shadow: 0 0 14px rgba(236, 72, 153, 0.6); }
       }
 
       .icon-duotone-box {
@@ -1588,85 +1776,124 @@ interface CommandItem {
         justify-content: center;
         width: 22px;
         height: 22px;
-        border-radius: 4px;
+        border-radius: 5px;
         background: var(--color-accent-subtle);
       }
 
+      /* Elevated User Profile Dock */
       .sidebar-user {
-        padding: 0.65rem 8px 0.25rem;
-        border-top: 1px solid var(--color-sidebar-border-inner, var(--color-sidebar-border, var(--color-border)));
+        padding: 0.65rem 10px 0.25rem;
+        border-top: 1px solid var(--color-sidebar-border-inner, var(--color-sidebar-border, var(--color-border-subtle)));
         display: flex;
         align-items: center;
         justify-content: center;
       }
 
-      .user-chip {
+      .user-chip-premium {
         display: flex;
         align-items: center;
-        gap: 0.75rem;
-        text-decoration: none;
+        gap: 10px;
         width: 100%;
-        min-width: 0;
+        padding: 7px 10px;
+        border-radius: 12px;
+        background: var(--color-canvas-subtle, rgba(0, 0, 0, 0.02));
+        border: 1px solid var(--color-border);
         cursor: pointer;
-        padding: 0.45rem 0.6rem;
-        border-radius: 10px;
-        transition: background-color 0.15s ease;
+        transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+        text-decoration: none;
 
         &:hover {
-          background: var(--color-nav-hover-bg, var(--color-bg-subtle));
+          background: var(--color-bg-hover);
+          border-color: var(--color-border-subtle);
+          transform: translateY(-1px);
+          box-shadow: 0 4px 14px rgba(0, 0, 0, 0.05);
+
+          .user-chip-chevron {
+            transform: translateX(2px);
+            color: var(--color-primary);
+          }
         }
-      }
 
-      .user-avatar-sm {
-        width: 34px;
-        height: 34px;
-        border-radius: 50%;
-        background: linear-gradient(135deg, #0b57d0, #1976d2);
-        color: #ffffff;
-        font-weight: 700;
-        font-size: 0.85rem;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        flex-shrink: 0;
-        box-shadow: 0 1px 3px rgba(11, 87, 208, 0.25);
-      }
+        .user-avatar-wrap {
+          position: relative;
+          flex-shrink: 0;
 
-      .user-details {
-        display: flex;
-        flex-direction: column;
-        min-width: 0;
-      }
+          .user-avatar-premium {
+            width: 34px;
+            height: 34px;
+            border-radius: 10px;
+            background: linear-gradient(135deg, #10b981, #06b6d4);
+            color: #ffffff;
+            font-weight: 700;
+            font-size: 13px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 2px 8px rgba(16, 185, 129, 0.25);
+          }
 
-      .user-name {
-        font-size: 0.8125rem;
-        font-weight: 600;
-        color: var(--color-sidebar-fg, var(--color-text-main));
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
-      }
+          .avatar-status-dot {
+            position: absolute;
+            bottom: -1px;
+            right: -1px;
+            width: 9px;
+            height: 9px;
+            border-radius: 50%;
+            background: #10b981;
+            border: 2px solid var(--color-bg-card);
+          }
+        }
 
-      .user-email {
-        font-size: 0.6875rem;
-        color: var(--color-sidebar-muted, var(--color-text-muted));
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
+        .user-details {
+          display: flex;
+          flex-direction: column;
+          min-width: 0;
+          flex: 1;
+
+          .user-name {
+            font-size: 12.5px;
+            font-weight: 600;
+            color: var(--color-text-main);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+          }
+
+          .user-role-badge {
+            font-size: 10px;
+            color: var(--color-text-muted);
+            letter-spacing: 0.01em;
+          }
+        }
+
+        .user-chip-chevron {
+          color: var(--color-text-muted);
+          transition: transform 0.15s ease, color 0.15s ease;
+          display: flex;
+          align-items: center;
+        }
       }
 
       .btn-signin-full {
         width: 100%;
-        min-height: var(--min-touch-target);
-        background: var(--color-primary);
+        min-height: 38px;
+        background: linear-gradient(135deg, #10b981, #059669);
         color: #ffffff;
-        font-size: 0.875rem;
+        font-size: 0.8125rem;
         font-weight: 600;
-        border-radius: var(--radius-md);
+        border-radius: 10px;
         display: flex;
         align-items: center;
         justify-content: center;
+        gap: 6px;
         text-decoration: none;
+        box-shadow: 0 2px 8px rgba(16, 185, 129, 0.3);
+        transition: all 0.15s ease;
+
+        &:hover {
+          transform: translateY(-1px);
+          box-shadow: 0 4px 14px rgba(16, 185, 129, 0.45);
+        }
       }
 
       /* Main Area Layout */
@@ -1682,24 +1909,28 @@ interface CommandItem {
         }
       }
 
+      /* Floating Glassmorphic Top Bar */
       .app-header {
         display: flex;
         align-items: center;
         justify-content: space-between;
         gap: 1rem;
-        padding: 0.625rem 1.25rem;
-        background: var(--color-header-bg, var(--color-bg-card));
-        border-bottom: 1.5px solid var(--color-header-border, var(--color-border));
+        padding: 0.65rem 1.4rem;
+        background: var(--color-header-bg, rgba(255, 255, 255, 0.88));
+        backdrop-filter: blur(20px) saturate(180%);
+        -webkit-backdrop-filter: blur(20px) saturate(180%);
+        border-bottom: 1px solid var(--color-header-border, var(--color-border));
+        box-shadow: 0 4px 20px -4px rgba(0, 0, 0, 0.03);
         color: var(--color-header-fg, var(--color-text-main));
         position: sticky;
         top: 0;
-        z-index: 20;
+        z-index: 25;
       }
 
       .header-left {
         display: flex;
         align-items: center;
-        gap: 0.75rem;
+        gap: 0.85rem;
       }
 
       .mobile-menu-trigger {
@@ -1709,10 +1940,10 @@ interface CommandItem {
         background: transparent;
         border: none;
         color: var(--color-header-fg, var(--color-text-main));
-        width: 38px;
-        height: 38px;
+        width: 36px;
+        height: 36px;
         cursor: pointer;
-        border-radius: var(--radius-sm);
+        border-radius: 8px;
 
         @media (min-width: 900px) {
           display: none;
@@ -1723,18 +1954,20 @@ interface CommandItem {
         display: none;
         align-items: center;
         justify-content: center;
-        background: transparent;
-        border: 1px solid var(--color-border-subtle, transparent);
+        background: var(--color-canvas-subtle);
+        border: 1px solid var(--color-border);
         color: var(--color-header-fg, var(--color-text-main));
-        width: 36px;
-        height: 36px;
+        width: 34px;
+        height: 34px;
         cursor: pointer;
-        border-radius: var(--radius-sm);
+        border-radius: 9px;
         transition: all 0.15s ease;
 
         &:hover {
-          background: var(--color-header-tool-hover-bg, var(--color-bg-hover));
-          border-color: var(--color-header-tool-hover-border, var(--color-border));
+          background: var(--color-bg-hover);
+          border-color: rgba(16, 185, 129, 0.4);
+          color: var(--color-primary);
+          transform: scale(1.04);
         }
 
         @media (min-width: 900px) {
@@ -1758,76 +1991,171 @@ interface CommandItem {
         color: var(--color-header-fg, var(--color-text-main));
       }
 
-      /* Quick Command Palette Button */
-      .btn-command-palette {
+      /* Modern Breadcrumb / Workspace Context Badge */
+      .header-breadcrumb {
         display: inline-flex;
         align-items: center;
-        gap: 8px;
-        background-color: var(--color-header-btn-bg, var(--color-canvas-subtle));
-        border: 1px solid var(--color-header-btn-border, var(--color-border-default));
-        color: var(--color-header-btn-fg, var(--color-text-muted));
-        border-radius: var(--radius-md);
+        gap: 7px;
         padding: 5px 12px;
+        background: var(--color-canvas-subtle);
+        border: 1px solid var(--color-border);
+        border-radius: 9999px;
         font-size: 12px;
-        cursor: pointer;
-        transition: all 0.12s ease;
+        box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.02);
 
-        &:hover {
-          border-color: var(--color-header-tool-hover-border, var(--color-accent-fg));
-          color: var(--color-header-fg, var(--color-text-main));
+        .breadcrumb-category {
+          color: var(--color-text-muted);
+          font-weight: 500;
+          font-size: 11px;
         }
 
-        .key-shortcut {
-          background: var(--color-header-key-bg, rgba(175, 184, 193, 0.2));
-          border: 1px solid var(--color-header-key-border, var(--color-border));
-          color: var(--color-header-key-fg, var(--color-text-muted));
-          border-radius: 4px;
-          padding: 1px 5px;
-          font-family: var(--font-family-mono);
-          font-size: 10px;
+        .breadcrumb-slash {
+          color: var(--color-border);
+          font-weight: 300;
+        }
+
+        .breadcrumb-title {
+          color: var(--color-text-main);
+          font-weight: 600;
+          font-family: var(--font-family-google);
+        }
+
+        .live-status-pill {
+          display: inline-flex;
+          align-items: center;
+          gap: 4px;
+          margin-left: 3px;
+          padding: 1px 6px;
+          border-radius: 9999px;
+          background: rgba(16, 185, 129, 0.12);
+          border: 1px solid rgba(16, 185, 129, 0.25);
+
+          .live-dot {
+            width: 5px;
+            height: 5px;
+            border-radius: 50%;
+            background: #10b981;
+            box-shadow: 0 0 6px #10b981;
+          }
+
+          .live-text {
+            font-size: 9px;
+            font-weight: 800;
+            color: #059669;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+          }
         }
       }
 
-      /* Quick Add Button in Header */
+      /* Spotlight Search Bar Capsule (Linear / Raycast Elegance) */
+      .btn-command-palette {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        background: var(--color-canvas-subtle);
+        border: 1px solid var(--color-border);
+        border-radius: 9999px;
+        padding: 6px 14px 6px 12px;
+        cursor: pointer;
+        transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+        box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.02);
+
+        .search-icon {
+          color: var(--color-text-muted);
+          transition: color 0.15s ease;
+        }
+
+        .search-placeholder {
+          font-size: 12px;
+          color: var(--color-text-muted);
+          font-weight: 450;
+        }
+
+        .key-shortcut {
+          background: var(--color-bg-card);
+          border: 1px solid var(--color-border);
+          color: var(--color-text-secondary);
+          font-family: var(--font-family-mono);
+          font-size: 10px;
+          font-weight: 700;
+          padding: 1.5px 6px;
+          border-radius: 6px;
+          box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+        }
+
+        &:hover {
+          border-color: rgba(16, 185, 129, 0.45);
+          background: var(--color-bg-card);
+          box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.08), 0 2px 8px rgba(0, 0, 0, 0.04);
+
+          .search-icon {
+            color: var(--color-primary);
+          }
+
+          .search-placeholder {
+            color: var(--color-text-main);
+          }
+        }
+      }
+
+      /* Radiant Quick Add Button in Header */
       .btn-quick-add {
         display: inline-flex;
         align-items: center;
-        gap: 5px;
-        background-color: var(--color-primary);
-        color: var(--color-primary-contrast, #ffffff);
-        border: 1px solid rgba(0, 0, 0, 0.1);
-        border-radius: var(--radius-md);
-        padding: 5px 12px;
-        font-size: 12px;
+        gap: 6px;
+        background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+        color: #ffffff;
+        border: 1px solid rgba(255, 255, 255, 0.15);
+        border-radius: 9999px;
+        padding: 6px 15px;
+        font-size: 12.5px;
         font-weight: 600;
         cursor: pointer;
-        transition: all 0.12s ease;
+        transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+        box-shadow: 0 2px 10px rgba(16, 185, 129, 0.35);
+
+        svg {
+          filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.15));
+        }
 
         &:hover {
-          background-color: var(--color-primary-hover);
+          transform: translateY(-1px);
+          box-shadow: 0 4px 16px rgba(16, 185, 129, 0.5);
+          filter: brightness(1.04);
+        }
+
+        &:active {
+          transform: translateY(0);
         }
       }
 
       .header-right {
         display: flex;
         align-items: center;
-        gap: 0.5rem;
+        gap: 0.55rem;
       }
 
+      /* Multi-Currency Display Capsule */
       .currency-selector-pill {
         display: inline-flex;
         align-items: center;
-        background: var(--color-header-btn-bg, var(--color-canvas-subtle));
-        border: 1px solid var(--color-header-btn-border, var(--color-border-default));
-        border-radius: var(--radius-md);
-        padding: 2px 6px;
+        background: var(--color-canvas-subtle);
+        border: 1px solid var(--color-border);
+        border-radius: 9999px;
+        padding: 3px 8px 3px 10px;
         font-size: 12px;
-        color: var(--color-header-fg, var(--color-text-main));
+        transition: all 0.15s ease;
+
+        &:hover {
+          border-color: rgba(16, 185, 129, 0.4);
+          background: var(--color-bg-card);
+        }
 
         .currency-symbol {
           font-family: var(--font-family-mono);
           font-weight: 700;
-          color: var(--color-accent-fg);
+          color: var(--color-primary);
           margin-right: 4px;
         }
 
@@ -1836,7 +2164,7 @@ interface CommandItem {
           background: transparent;
           font-size: 12px;
           font-weight: 600;
-          color: var(--color-header-fg, var(--color-text-main));
+          color: var(--color-text-main);
           outline: none;
           cursor: pointer;
 
@@ -1847,30 +2175,33 @@ interface CommandItem {
         }
       }
 
+      /* High-Precision Header Tools */
       .btn-header-tool {
-        width: 32px;
-        height: 32px;
+        width: 34px;
+        height: 34px;
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        background: transparent;
-        border: 1px solid transparent;
-        border-radius: var(--radius-md);
-        color: var(--color-header-tool-fg, var(--color-text-muted));
+        background: var(--color-canvas-subtle);
+        border: 1px solid var(--color-border);
+        border-radius: 10px;
+        color: var(--color-text-secondary);
         cursor: pointer;
-        transition: all 0.12s ease;
+        transition: all 0.18s cubic-bezier(0.16, 1, 0.3, 1);
         position: relative;
 
         &:hover {
-          background: var(--color-header-tool-hover-bg, var(--color-canvas-subtle));
-          border-color: var(--color-header-tool-hover-border, var(--color-border));
-          color: var(--color-header-fg, var(--color-text-main));
+          background: var(--color-bg-card);
+          border-color: rgba(16, 185, 129, 0.4);
+          color: var(--color-text-main);
+          transform: translateY(-1px);
+          box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
         }
 
         &.active {
-          background: var(--color-accent-subtle);
-          border-color: var(--color-accent-fg);
-          color: var(--color-accent-fg);
+          background: rgba(16, 185, 129, 0.12);
+          border-color: rgba(16, 185, 129, 0.4);
+          color: #059669;
         }
       }
 
@@ -1883,55 +2214,74 @@ interface CommandItem {
         background: #ef4444;
         border-radius: 50%;
         border: 1.5px solid var(--color-bg-card, #ffffff);
+        box-shadow: 0 0 6px rgba(239, 68, 68, 0.8);
       }
 
       .btn-customizer-trigger {
-        background: var(--color-header-btn-bg, var(--color-canvas-subtle));
-        border: 1px solid var(--color-header-btn-border, var(--color-border-default));
-        border-radius: var(--radius-md);
-        padding: 4px 10px;
+        background: var(--color-canvas-subtle);
+        border: 1px solid var(--color-border);
+        border-radius: 9999px;
+        padding: 5px 12px;
         cursor: pointer;
         font-size: 12px;
         font-weight: 600;
-        color: var(--color-header-fg, var(--color-text-main));
+        color: var(--color-text-main);
         display: inline-flex;
         align-items: center;
         gap: 6px;
-        transition: all 0.12s ease;
+        transition: all 0.18s cubic-bezier(0.16, 1, 0.3, 1);
 
-        svg {
-          color: var(--color-accent-fg);
+        .studio-color-pip {
+          width: 7px;
+          height: 7px;
+          border-radius: 50%;
+          background: linear-gradient(135deg, #ec4899, #8b5cf6, #06b6d4);
         }
 
         &:hover {
-          background: var(--color-header-tool-hover-bg, var(--color-btn-hover-bg));
-          border-color: var(--color-header-tool-hover-border, var(--color-accent-fg));
+          background: var(--color-bg-card);
+          border-color: rgba(16, 185, 129, 0.4);
+          transform: translateY(-1px);
+          box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
         }
       }
 
       .header-avatar {
-        width: 32px;
-        height: 32px;
-        border-radius: 50%;
-        background: var(--color-primary);
-        color: var(--color-primary-contrast, #ffffff);
-        font-weight: 500;
+        width: 34px;
+        height: 34px;
+        border-radius: 10px;
+        background: linear-gradient(135deg, #10b981, #06b6d4);
+        color: #ffffff;
+        font-weight: 700;
         font-size: 13px;
         display: flex;
         align-items: center;
         justify-content: center;
         text-decoration: none;
-        box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
+        box-shadow: 0 2px 8px rgba(16, 185, 129, 0.25);
+        transition: all 0.2s ease;
+
+        &:hover {
+          transform: scale(1.05);
+          box-shadow: 0 4px 12px rgba(16, 185, 129, 0.4);
+        }
       }
 
       .btn-signin-nav {
-        padding: 4px 12px;
-        background: var(--color-primary);
-        color: var(--color-primary-contrast, #ffffff);
-        border-radius: var(--radius-md);
+        padding: 5px 14px;
+        background: linear-gradient(135deg, #10b981, #059669);
+        color: #ffffff;
+        border-radius: 9999px;
         font-size: 12px;
         font-weight: 600;
         text-decoration: none;
+        box-shadow: 0 2px 8px rgba(16, 185, 129, 0.3);
+        transition: all 0.15s ease;
+
+        &:hover {
+          transform: translateY(-1px);
+          box-shadow: 0 4px 12px rgba(16, 185, 129, 0.45);
+        }
       }
 
       .desktop-only {
@@ -2642,6 +2992,9 @@ export class ShellComponent implements OnInit {
   private readonly transactionsService = inject(TransactionsService);
   private readonly router = inject(Router);
 
+  readonly currentRouteTitle = signal<string>('Financial Dashboard');
+  readonly currentRouteCategory = signal<string>('Overview');
+
   readonly isMobileMenuOpen = signal<boolean>(false);
   commandQuery = '';
   filteredCommands: CommandItem[] = [];
@@ -2910,6 +3263,70 @@ export class ShellComponent implements OnInit {
       error: () => {}
     });
     this.loadCategoriesForQuickAdd();
+
+    this.router.events.pipe(filter(e => e instanceof NavigationEnd)).subscribe((event: any) => {
+      this.updateCurrentRouteMeta(event.urlAfterRedirects || event.url);
+    });
+    this.updateCurrentRouteMeta(this.router.url);
+  }
+
+  private updateCurrentRouteMeta(url: string): void {
+    const cleanUrl = url.split('?')[0].split('#')[0];
+    if (cleanUrl.startsWith('/dashboard')) {
+      this.currentRouteTitle.set('Dashboard');
+      this.currentRouteCategory.set('Overview');
+    } else if (cleanUrl.startsWith('/analytics')) {
+      this.currentRouteTitle.set('KPI Analytics');
+      this.currentRouteCategory.set('Overview');
+    } else if (cleanUrl.startsWith('/transactions')) {
+      this.currentRouteTitle.set('Transactions');
+      this.currentRouteCategory.set('Ledgers & Cash');
+    } else if (cleanUrl.startsWith('/business')) {
+      this.currentRouteTitle.set('Business Books');
+      this.currentRouteCategory.set('Ledgers & Cash');
+    } else if (cleanUrl.startsWith('/loans')) {
+      this.currentRouteTitle.set('Loans & Debts');
+      this.currentRouteCategory.set('Ledgers & Cash');
+    } else if (cleanUrl.startsWith('/khata')) {
+      this.currentRouteTitle.set('Local Khata (लेन-देन)');
+      this.currentRouteCategory.set('Ledgers & Cash');
+    } else if (cleanUrl.startsWith('/goals')) {
+      this.currentRouteTitle.set('Dreams & Goals');
+      this.currentRouteCategory.set('Wealth & Markets');
+    } else if (cleanUrl.startsWith('/investments')) {
+      this.currentRouteTitle.set('Investments');
+      this.currentRouteCategory.set('Wealth & Markets');
+    } else if (cleanUrl.startsWith('/trade-desk')) {
+      this.currentRouteTitle.set('Trade & IPO Desk');
+      this.currentRouteCategory.set('Wealth & Markets');
+    } else if (cleanUrl.startsWith('/my-assistant')) {
+      this.currentRouteTitle.set('My AI Assistant');
+      this.currentRouteCategory.set('AI Intelligence');
+    } else if (cleanUrl.startsWith('/market-ai')) {
+      this.currentRouteTitle.set('AI Stocks & Hub');
+      this.currentRouteCategory.set('AI Intelligence');
+    } else if (cleanUrl.startsWith('/epfo')) {
+      this.currentRouteTitle.set('EPFO Passbook');
+      this.currentRouteCategory.set('System & Tools');
+    } else if (cleanUrl.startsWith('/reports')) {
+      this.currentRouteTitle.set('Reports & Audit');
+      this.currentRouteCategory.set('System & Tools');
+    } else if (cleanUrl.startsWith('/data-transfer')) {
+      this.currentRouteTitle.set('Data Transfer');
+      this.currentRouteCategory.set('System & Tools');
+    } else if (cleanUrl.startsWith('/recycle-bin')) {
+      this.currentRouteTitle.set('Recycle Bin');
+      this.currentRouteCategory.set('System & Tools');
+    } else if (cleanUrl.startsWith('/settings')) {
+      this.currentRouteTitle.set('Settings');
+      this.currentRouteCategory.set('System & Tools');
+    } else if (cleanUrl.startsWith('/profile')) {
+      this.currentRouteTitle.set('My Profile');
+      this.currentRouteCategory.set('User Account');
+    } else {
+      this.currentRouteTitle.set('Platform');
+      this.currentRouteCategory.set('Overview');
+    }
   }
 
   private loadCategoriesForQuickAdd(): void {
