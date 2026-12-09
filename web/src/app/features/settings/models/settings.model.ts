@@ -6,6 +6,7 @@ export interface UserProfile {
   role: string;
   timezone: string;
   locale: string;
+  hideIncomeAmounts?: boolean;
 }
 
 export interface UpdatePreferencesRequest {

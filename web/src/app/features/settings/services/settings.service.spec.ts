@@ -79,5 +79,22 @@ describe('SettingsService', () => {
     expect(req.request.method).toBe('GET');
     req.flush({ totalCount: 0, page: 1, pageSize: 25, items: [] });
   });
+
+  it('should fetch and update income privacy flag', () => {
+    service.getIncomePrivacy().subscribe(res => {
+      expect(res.hideIncomeAmounts).toBe(false);
+    });
+    const getReq = httpMock.expectOne('/api/v1/settings/income-privacy');
+    expect(getReq.request.method).toBe('GET');
+    getReq.flush({ hideIncomeAmounts: false });
+
+    service.updateIncomePrivacy(true).subscribe(res => {
+      expect(res.hideIncomeAmounts).toBe(true);
+    });
+    const putReq = httpMock.expectOne('/api/v1/settings/income-privacy');
+    expect(putReq.request.method).toBe('PUT');
+    expect(putReq.request.body).toEqual({ hideIncomeAmounts: true });
+    putReq.flush({ hideIncomeAmounts: true });
+  });
 });
 

@@ -22,6 +22,8 @@ export type ThemeName =
   | 'aurora-borealis'
   | 'sunset-amber';
 export type IconStyle = 'linear' | 'filled' | 'duotone' | 'monoline';
+export type NavigationMode = 'sidebar' | 'menu';
+export type MenuStyle = 'bar' | 'grid-strip';
 export type SidebarPosition = 'left' | 'right' | 'top' | 'collapsed';
 export type DensityMode = 'comfortable' | 'compact';
 export type DisplayCurrency = 'INR' | 'USD' | 'EUR' | 'GBP' | 'AED';
@@ -45,6 +47,20 @@ export interface IconStyleOption {
 
 export interface SidebarOption {
   id: SidebarPosition;
+  name: string;
+  description: string;
+  badge: string;
+}
+
+export interface NavigationModeOption {
+  id: NavigationMode;
+  name: string;
+  description: string;
+  badge: string;
+}
+
+export interface MenuStyleOption {
+  id: MenuStyle;
   name: string;
   description: string;
   badge: string;
@@ -95,6 +111,10 @@ export class ThemeService {
   // Professional SVG Icon style state (Linear, Filled, Duotone, Monoline)
   readonly iconStyle = signal<IconStyle>('linear');
 
+  // Navigation mode (Sidebar vs Menu) & Menu layout style (Local-only in localStorage)
+  readonly navigationMode = signal<NavigationMode>('sidebar');
+  readonly menuStyle = signal<MenuStyle>('bar');
+
   // Sidebar position state
   readonly sidebarPosition = signal<SidebarPosition>('left');
 
@@ -103,6 +123,9 @@ export class ThemeService {
 
   // Privacy Eye mode state (Mask amounts in public)
   readonly privacyMode = signal<boolean>(false);
+
+  // Strict Salary & Income Blur mode state (Hide income/salary amounts until turned OFF in Settings)
+  readonly incomeBlurMode = signal<boolean>(false);
 
   // Sound effects / haptic feedback
   readonly soundEffects = signal<boolean>(false);
@@ -328,6 +351,36 @@ export class ThemeService {
     }
   ];
 
+  readonly availableNavigationModes: NavigationModeOption[] = [
+    {
+      id: 'sidebar',
+      name: 'Sidebar Navigation',
+      description: 'Persistent vertical or docked sidebar with categorized module sections',
+      badge: 'SIDEBAR'
+    },
+    {
+      id: 'menu',
+      name: 'Top Menu & Modules Grid',
+      description: 'Full-width workspace with a top category menu bar and icon-based All Modules launcher',
+      badge: 'MENU'
+    }
+  ];
+
+  readonly availableMenuStyles: MenuStyleOption[] = [
+    {
+      id: 'bar',
+      name: 'Category Bar + All Modules Panel',
+      description: 'Clean category dropdown menus with a 1-click All Modules icon grid view',
+      badge: 'CLEAN BAR'
+    },
+    {
+      id: 'grid-strip',
+      name: 'Expanded All-Modules Icon Strip',
+      description: 'Displays every module with its icon directly below the header without dropdowns',
+      badge: 'ALL VISIBLE'
+    }
+  ];
+
   readonly availableSidebarPositions: SidebarOption[] = [
     {
       id: 'left',
@@ -378,6 +431,18 @@ export class ThemeService {
     });
 
     effect(() => {
+      const navMode = this.navigationMode();
+      document.documentElement.setAttribute('data-nav-mode', navMode);
+      localStorage.setItem('hisaab_nav_mode', navMode);
+    });
+
+    effect(() => {
+      const style = this.menuStyle();
+      document.documentElement.setAttribute('data-menu-style', style);
+      localStorage.setItem('hisaab_menu_style', style);
+    });
+
+    effect(() => {
       const dens = this.density();
       document.documentElement.setAttribute('data-density', dens);
       localStorage.setItem('hisaab_density', dens);
@@ -387,6 +452,12 @@ export class ThemeService {
       const priv = this.privacyMode();
       document.documentElement.setAttribute('data-privacy', priv ? 'masked' : 'visible');
       localStorage.setItem('hisaab_privacy', priv ? 'true' : 'false');
+    });
+
+    effect(() => {
+      const incomeBlur = this.incomeBlurMode();
+      document.documentElement.setAttribute('data-income-blur', incomeBlur ? 'masked' : 'visible');
+      localStorage.setItem('hisaab_income_blur', incomeBlur ? 'true' : 'false');
     });
 
     effect(() => {
@@ -465,11 +536,28 @@ export class ThemeService {
       this.sidebarPosition.set('left');
     }
 
+    const savedNavMode = localStorage.getItem('hisaab_nav_mode') as NavigationMode | null;
+    if (savedNavMode === 'sidebar' || savedNavMode === 'menu') {
+      this.navigationMode.set(savedNavMode);
+    } else {
+      this.navigationMode.set('sidebar');
+    }
+
+    const savedMenuStyle = localStorage.getItem('hisaab_menu_style') as MenuStyle | null;
+    if (savedMenuStyle === 'bar' || savedMenuStyle === 'grid-strip') {
+      this.menuStyle.set(savedMenuStyle);
+    } else {
+      this.menuStyle.set('bar');
+    }
+
     const savedDensity = localStorage.getItem('hisaab_density') as DensityMode | null;
     if (savedDensity) this.density.set(savedDensity);
 
     const savedPrivacy = localStorage.getItem('hisaab_privacy');
     if (savedPrivacy === 'true') this.privacyMode.set(true);
+
+    const savedIncomeBlur = localStorage.getItem('hisaab_income_blur');
+    if (savedIncomeBlur === 'true') this.incomeBlurMode.set(true);
 
     const savedCurr = localStorage.getItem('hisaab_currency') as DisplayCurrency | null;
     if (savedCurr) this.displayCurrency.set(savedCurr);
@@ -507,6 +595,20 @@ export class ThemeService {
     this.playClickSound();
   }
 
+  setNavigationMode(mode: NavigationMode): void {
+    this.navigationMode.set(mode);
+    this.playClickSound();
+  }
+
+  toggleNavigationMode(): void {
+    this.setNavigationMode(this.navigationMode() === 'sidebar' ? 'menu' : 'sidebar');
+  }
+
+  setMenuStyle(style: MenuStyle): void {
+    this.menuStyle.set(style);
+    this.playClickSound();
+  }
+
   toggleSidebarCollapse(): void {
     const next: SidebarPosition = this.sidebarPosition() === 'collapsed' ? 'left' : 'collapsed';
     this.setSidebarPosition(next);
@@ -519,6 +621,15 @@ export class ThemeService {
 
   togglePrivacy(): void {
     this.privacyMode.update(p => !p);
+    this.playClickSound();
+  }
+
+  setIncomeBlurMode(enabled: boolean): void {
+    this.incomeBlurMode.set(enabled);
+  }
+
+  toggleIncomeBlur(): void {
+    this.incomeBlurMode.update(v => !v);
     this.playClickSound();
   }
 
@@ -708,6 +819,7 @@ export class ThemeService {
           '.btn, .btn-primary, .btn-outline, .btn-secondary, .btn-danger, .btn-console-pill, .btn-action, .btn-table-action, .btn-nav, .btn-icon, .btn-today-action, .btn-retry, .btn-analytics-shortcut, ' +
           '.seg-btn, .mode-btn, .module-segment-btn, .pill-btn, .status-btn, .nav-item, .bottom-nav-item, .drawer-link, .tab-item, .tab-btn, .chip, .balance-pill, ' +
           '.setting-switch-card, .toggle-pill, .badge-item, .category-filter-item, .table-row-clickable, .theme-card, .icon-style-card, .sidebar-pos-card, .sidebar-select-card, .currency-select-card, ' +
+          '.menu-bar-item, .menu-dropdown-item, .modules-grid-item, .menu-strip-item, .nav-mode-card, ' +
           '.user-chip, .stepper-box, .stat-card, .command-item, .quick-action-btn, .card-clickable, .dropdown-item, .close-btn, .btn-close, .period-pill'
         );
 

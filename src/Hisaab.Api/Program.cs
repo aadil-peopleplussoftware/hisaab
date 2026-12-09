@@ -630,11 +630,50 @@ using (var scope = app.Services.CreateScope())
                 CONSTRAINT ""FK_khata_event_items_events"" FOREIGN KEY (""EventId"") REFERENCES khata_events (""Id"") ON DELETE CASCADE
             );
             CREATE INDEX IF NOT EXISTS ""IX_khata_event_items_UserId_EventId"" ON khata_event_items (""UserId"", ""EventId"");
+
+            ALTER TABLE ""AspNetUsers"" ADD COLUMN IF NOT EXISTS ""HideIncomeAmounts"" boolean NOT NULL DEFAULT false;
         ");
     }
     catch
     {
         // Ignored for non-Postgres providers (e.g. SQLite test runners)
+    }
+
+    // Ensure SQLite schema compatibility for newly added user columns
+    try
+    {
+        if (dbContext.Database.ProviderName?.Contains("Sqlite", StringComparison.OrdinalIgnoreCase) == true)
+        {
+            var conn = dbContext.Database.GetDbConnection();
+            if (conn.State != System.Data.ConnectionState.Open)
+            {
+                await conn.OpenAsync();
+            }
+            using var checkCmd = conn.CreateCommand();
+            checkCmd.CommandText = "PRAGMA table_info(\"AspNetUsers\");";
+            var hasCol = false;
+            using (var reader = await checkCmd.ExecuteReaderAsync())
+            {
+                while (await reader.ReadAsync())
+                {
+                    if (string.Equals(reader["name"]?.ToString(), "HideIncomeAmounts", StringComparison.OrdinalIgnoreCase))
+                    {
+                        hasCol = true;
+                        break;
+                    }
+                }
+            }
+            if (!hasCol)
+            {
+                using var alterCmd = conn.CreateCommand();
+                alterCmd.CommandText = "ALTER TABLE \"AspNetUsers\" ADD COLUMN \"HideIncomeAmounts\" INTEGER NOT NULL DEFAULT 0;";
+                await alterCmd.ExecuteNonQueryAsync();
+            }
+        }
+    }
+    catch
+    {
+        // Ignored if table check fails
     }
 
     // Initialize default roles and module rights

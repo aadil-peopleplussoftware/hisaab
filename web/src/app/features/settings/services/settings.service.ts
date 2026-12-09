@@ -25,6 +25,14 @@ export class SettingsService {
     return this.http.put<UserProfile>(`${this.baseUrl}/preferences`, payload);
   }
 
+  getIncomePrivacy(): Observable<{ hideIncomeAmounts: boolean }> {
+    return this.http.get<{ hideIncomeAmounts: boolean }>(`${this.baseUrl}/income-privacy`);
+  }
+
+  updateIncomePrivacy(hideIncomeAmounts: boolean): Observable<{ hideIncomeAmounts: boolean }> {
+    return this.http.put<{ hideIncomeAmounts: boolean }>(`${this.baseUrl}/income-privacy`, { hideIncomeAmounts });
+  }
+
   exportJson(): Observable<Blob> {
     return this.http.get(`${this.baseUrl}/export/json`, { responseType: 'blob' });
   }

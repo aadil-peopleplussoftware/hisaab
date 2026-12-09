@@ -13,7 +13,7 @@ export type StatVariant = 'income' | 'expense' | 'loan' | 'epf' | 'investment' |
       <div class="stat-header">
         <span class="stat-title" [title]="title()">{{ title() }}</span>
       </div>
-      <div class="stat-amount amount">
+      <div class="stat-amount amount" [class.income-sensitive]="incomeSensitive()">
         {{ amount() | inrCurrency }}
       </div>
       @if (subtitle()) {
@@ -105,4 +105,5 @@ export class StatCardComponent {
   readonly amount = input.required<number>();
   readonly subtitle = input<string>();
   readonly variant = input<StatVariant>('neutral');
+  readonly incomeSensitive = input<boolean>(false);
 }

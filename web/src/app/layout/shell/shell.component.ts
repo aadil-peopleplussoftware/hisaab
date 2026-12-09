@@ -1,4 +1,4 @@
-import { Component, HostListener, OnInit, inject, signal } from '@angular/core';
+import { Component, HostListener, OnInit, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule, Router, NavigationEnd } from '@angular/router';
 import { FormsModule } from '@angular/forms';
@@ -9,18 +9,15 @@ import { RoleRightsService } from '../../core/services/role-rights.service';
 import { TransactionsService } from '../../features/transactions/services/transactions.service';
 import { Category, CreateTransactionPayload, TransactionType } from '../../features/transactions/models/transaction.model';
 import { RecycleBinService } from '../../features/recycle-bin/services/recycle-bin.service';
-
-interface NavItem {
-  route: string;
-  label: string;
-  section: string;
-  svgType: string;
-}
+import { SettingsService } from '../../features/settings/services/settings.service';
+import { NAV_SECTIONS, NavItemConfig, NavSectionConfig } from './navigation.config';
 
 interface CommandItem {
   id: string;
   title: string;
   category: 'Navigation' | 'Theme' | 'Icon Pack' | 'Sidebar Layout' | 'Settings';
+  moduleKey?: string;
+  requiresAuth?: boolean;
   action: () => void;
 }
 
@@ -32,244 +29,121 @@ interface CommandItem {
     <div
       class="app-layout"
       [attr.data-sidebar]="themeService.sidebarPosition()"
+      [attr.data-nav-mode]="themeService.navigationMode()"
+      [attr.data-menu-style]="themeService.menuStyle()"
       [attr.data-density]="themeService.density()"
     >
       <!-- Desktop Side Navigation -->
-      <aside class="desktop-sidebar no-print">
-        <div class="sidebar-brand">
-          <a routerLink="/dashboard" class="brand-link" title="Hisaab Platform">
-            <div class="brand-logo">
-              <div class="brand-emblem-aura"></div>
-              <svg viewBox="0 0 32 32" width="24" height="24" fill="none">
-                <defs>
-                  <linearGradient id="brandGrad" x1="2" y1="2" x2="30" y2="30" gradientUnits="userSpaceOnUse">
-                    <stop offset="0%" stop-color="#10b981" />
-                    <stop offset="50%" stop-color="#059669" />
-                    <stop offset="100%" stop-color="#06b6d4" />
-                  </linearGradient>
-                </defs>
-                <rect x="3" y="3" width="26" height="26" rx="8" fill="url(#brandGrad)" />
-                <path d="M10 8V24M22 8V24M10 16H22" stroke="#ffffff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" />
-                <circle cx="16" cy="16" r="2.2" fill="#34d399" />
-              </svg>
-            </div>
-            <div class="brand-info">
-              <div class="brand-title-row">
-                <span class="brand-title">Hisaab</span>
-                <span class="brand-chip-pro">PRO</span>
-              </div>
-              <span class="brand-tagline">
-                <span class="pulse-beacon"></span>
-                Financial OS
-              </span>
-            </div>
-          </a>
-          <button
-            type="button"
-            class="btn-sidebar-toggle"
-            (click)="themeService.toggleSidebarCollapse()"
-            [title]="themeService.sidebarPosition() === 'collapsed' ? 'Expand Sidebar' : 'Collapse Sidebar'"
-            aria-label="Toggle Sidebar"
-          >
-            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              @if (themeService.sidebarPosition() === 'collapsed') {
-                <polyline points="9 18 15 12 9 6" />
-              } @else {
-                <polyline points="15 18 9 12 15 6" />
-              }
-            </svg>
-          </button>
-        </div>
-
-        <nav class="side-nav">
-          <!-- Section 1: OVERVIEW -->
-          <div class="nav-section-header">
-            <span class="nav-section-title">OVERVIEW</span>
-          </div>
-
-          @if (roleRightsService.canView('Dashboard')) {
-            <a routerLink="/dashboard" routerLinkActive="active" class="nav-item" title="Dashboard">
-              <div class="nav-item-indicator"></div>
-              <ng-container *ngTemplateOutlet="iconRenderer; context: { type: 'dashboard' }" />
-              <span class="nav-label">Dashboard</span>
-            </a>
-          }
-
-          @if (roleRightsService.canView('Analytics')) {
-            <a routerLink="/analytics" routerLinkActive="active" class="nav-item" title="KPI Analytics">
-              <div class="nav-item-indicator"></div>
-              <ng-container *ngTemplateOutlet="iconRenderer; context: { type: 'analytics' }" />
-              <span class="nav-label">KPI Analytics</span>
-            </a>
-          }
-
-          <!-- Section 2: FINANCE & LEDGERS -->
-          <div class="nav-section-header">
-            <span class="nav-section-title">FINANCE & LEDGERS</span>
-          </div>
-
-          @if (roleRightsService.canView('Transactions')) {
-            <a routerLink="/transactions" routerLinkActive="active" class="nav-item" title="Transactions">
-              <div class="nav-item-indicator"></div>
-              <ng-container *ngTemplateOutlet="iconRenderer; context: { type: 'transactions' }" />
-              <span class="nav-label">Transactions</span>
-            </a>
-          }
-
-          @if (roleRightsService.canView('Business')) {
-            <a routerLink="/business" routerLinkActive="active" class="nav-item" title="Business Books">
-              <div class="nav-item-indicator"></div>
-              <ng-container *ngTemplateOutlet="iconRenderer; context: { type: 'business' }" />
-              <span class="nav-label">Business Books</span>
-            </a>
-          }
-
-          @if (roleRightsService.canView('Loans')) {
-            <a routerLink="/loans" routerLinkActive="active" class="nav-item" title="Loans & Debts">
-              <div class="nav-item-indicator"></div>
-              <ng-container *ngTemplateOutlet="iconRenderer; context: { type: 'loans' }" />
-              <span class="nav-label">Loans & Debts</span>
-            </a>
-          }
-
-          <a routerLink="/khata" routerLinkActive="active" class="nav-item nav-item-khata" title="Local Khata (लेन-देन)">
-            <div class="nav-item-indicator"></div>
-            <ng-container *ngTemplateOutlet="iconRenderer; context: { type: 'khata' }" />
-            <span class="nav-label">Local Khata</span>
-            <span class="nav-badge-khata">कच्चा</span>
-          </a>
-
-          <!-- Section 3: WEALTH & MARKETS -->
-          <div class="nav-section-header">
-            <span class="nav-section-title">WEALTH & MARKETS</span>
-          </div>
-
-          @if (roleRightsService.canView('Goals')) {
-            <a routerLink="/goals" routerLinkActive="active" class="nav-item" title="Dreams & Goals">
-              <div class="nav-item-indicator"></div>
-              <ng-container *ngTemplateOutlet="iconRenderer; context: { type: 'goals' }" />
-              <span class="nav-label">Dreams & Goals</span>
-            </a>
-          }
-
-          @if (roleRightsService.canView('Investments')) {
-            <a routerLink="/investments" routerLinkActive="active" class="nav-item" title="Investments">
-              <div class="nav-item-indicator"></div>
-              <ng-container *ngTemplateOutlet="iconRenderer; context: { type: 'investments' }" />
-              <span class="nav-label">Investments</span>
-            </a>
-          }
-
-          @if (roleRightsService.canView('TradeDesk')) {
-            <a routerLink="/trade-desk" routerLinkActive="active" class="nav-item" title="Trade & IPO Desk">
-              <div class="nav-item-indicator"></div>
-              <ng-container *ngTemplateOutlet="iconRenderer; context: { type: 'tradedesk' }" />
-              <span class="nav-label">Trade & IPO Desk</span>
-            </a>
-          }
-
-          <!-- Section 4: AI INTELLIGENCE -->
-          <div class="nav-section-header">
-            <span class="nav-section-title">AI INTELLIGENCE</span>
-          </div>
-
-          @if (roleRightsService.canView('MyAssistant')) {
-            <a routerLink="/my-assistant" routerLinkActive="active" class="nav-item nav-item-ai" title="My AI Assistant">
-              <div class="nav-item-indicator"></div>
-              <ng-container *ngTemplateOutlet="iconRenderer; context: { type: 'myassistant' }" />
-              <span class="nav-label">My Assistant</span>
-              <span class="nav-badge-ai glow">BOT</span>
-            </a>
-          }
-
-          @if (roleRightsService.canView('MarketAi')) {
-            <a routerLink="/market-ai" routerLinkActive="active" class="nav-item nav-item-ai" title="AI Stock Market Hub">
-              <div class="nav-item-indicator"></div>
-              <ng-container *ngTemplateOutlet="iconRenderer; context: { type: 'marketai' }" />
-              <span class="nav-label">AI Stocks & Hub</span>
-              <span class="nav-badge-ai shimmer">AI</span>
-            </a>
-          }
-
-          <!-- Section 5: SYSTEM & TOOLS -->
-          <div class="nav-section-header">
-            <span class="nav-section-title">SYSTEM & TOOLS</span>
-          </div>
-
-          @if (roleRightsService.canView('Epfo')) {
-            <a routerLink="/epfo" routerLinkActive="active" class="nav-item" title="EPFO Passbook">
-              <div class="nav-item-indicator"></div>
-              <ng-container *ngTemplateOutlet="iconRenderer; context: { type: 'epfo' }" />
-              <span class="nav-label">EPFO Passbook</span>
-            </a>
-          }
-
-          @if (roleRightsService.canView('Reports')) {
-            <a routerLink="/reports" routerLinkActive="active" class="nav-item" title="Reports">
-              <div class="nav-item-indicator"></div>
-              <ng-container *ngTemplateOutlet="iconRenderer; context: { type: 'reports' }" />
-              <span class="nav-label">Reports</span>
-            </a>
-          }
-
-          @if (roleRightsService.canView('DataTransfer')) {
-            <a routerLink="/data-transfer" routerLinkActive="active" class="nav-item" title="Data Transfer">
-              <div class="nav-item-indicator"></div>
-              <ng-container *ngTemplateOutlet="iconRenderer; context: { type: 'datatransfer' }" />
-              <span class="nav-label">Data Transfer</span>
-            </a>
-          }
-
-          @if (roleRightsService.canView('RecycleBin')) {
-            <a routerLink="/recycle-bin" routerLinkActive="active" class="nav-item" title="Recycle Bin">
-              <div class="nav-item-indicator"></div>
-              <ng-container *ngTemplateOutlet="iconRenderer; context: { type: 'recyclebin' }" />
-              <span class="nav-label">Recycle Bin</span>
-              @if (recycleBinService.moduleCounts().all > 0) {
-                <span class="nav-badge-pill">{{ recycleBinService.moduleCounts().all }}</span>
-              }
-            </a>
-          }
-
-          @if (roleRightsService.canView('Settings')) {
-            <a routerLink="/settings" routerLinkActive="active" class="nav-item" title="Settings">
-              <div class="nav-item-indicator"></div>
-              <ng-container *ngTemplateOutlet="iconRenderer; context: { type: 'settings' }" />
-              <span class="nav-label">Settings</span>
-            </a>
-          }
-        </nav>
-
-        <!-- User profile widget at bottom of sidebar -->
-        <div class="sidebar-user">
-          @if (authService.isAuthenticated()) {
-            <div class="user-chip-premium" routerLink="/profile" title="View Profile & Account Settings">
-              <div class="user-avatar-wrap">
-                <div class="user-avatar-premium">
-                  {{ (authService.currentUser()?.fullName || 'U')[0].toUpperCase() }}
-                </div>
-                <span class="avatar-status-dot"></span>
-              </div>
-              <div class="user-details">
-                <span class="user-name">{{ authService.currentUser()?.fullName || 'User' }}</span>
-                <span class="user-role-badge">Personal Account</span>
-              </div>
-              <div class="user-chip-chevron">
-                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2">
-                  <polyline points="9 18 15 12 9 6" />
+      @if (themeService.navigationMode() === 'sidebar') {
+        <aside class="desktop-sidebar no-print">
+          <div class="sidebar-brand">
+            <a routerLink="/dashboard" class="brand-link" title="Hisaab Platform">
+              <div class="brand-logo">
+                <div class="brand-emblem-aura"></div>
+                <svg viewBox="0 0 32 32" width="24" height="24" fill="none">
+                  <defs>
+                    <linearGradient id="brandGrad" x1="2" y1="2" x2="30" y2="30" gradientUnits="userSpaceOnUse">
+                      <stop offset="0%" stop-color="#10b981" />
+                      <stop offset="50%" stop-color="#059669" />
+                      <stop offset="100%" stop-color="#06b6d4" />
+                    </linearGradient>
+                  </defs>
+                  <rect x="3" y="3" width="26" height="26" rx="8" fill="url(#brandGrad)" />
+                  <path d="M10 8V24M22 8V24M10 16H22" stroke="#ffffff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" />
+                  <circle cx="16" cy="16" r="2.2" fill="#34d399" />
                 </svg>
               </div>
-            </div>
-          } @else {
-            <a routerLink="/auth/login" class="btn-signin-full">
-              <span>Sign In</span>
-              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2">
-                <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3"/>
-              </svg>
+              <div class="brand-info">
+                <div class="brand-title-row">
+                  <span class="brand-title">Hisaab</span>
+                  <span class="brand-chip-pro">PRO</span>
+                </div>
+                <span class="brand-tagline">
+                  <span class="pulse-beacon"></span>
+                  Financial OS
+                </span>
+              </div>
             </a>
-          }
-        </div>
-      </aside>
+            <button
+              type="button"
+              class="btn-sidebar-toggle"
+              (click)="themeService.toggleSidebarCollapse()"
+              [title]="themeService.sidebarPosition() === 'collapsed' ? 'Expand Sidebar' : 'Collapse Sidebar'"
+              aria-label="Toggle Sidebar"
+            >
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                @if (themeService.sidebarPosition() === 'collapsed') {
+                  <polyline points="9 18 15 12 9 6" />
+                } @else {
+                  <polyline points="15 18 9 12 15 6" />
+                }
+              </svg>
+            </button>
+          </div>
+
+          <nav class="side-nav">
+            @for (sec of sidebarSections(); track sec.id) {
+              <div class="nav-section-header">
+                <span class="nav-section-title">{{ sec.title }}</span>
+              </div>
+
+              @for (item of sec.items; track item.id) {
+                <a
+                  [routerLink]="item.route"
+                  routerLinkActive="active"
+                  class="nav-item"
+                  [class.nav-item-khata]="item.badgeVariant === 'khata'"
+                  [class.nav-item-ai]="item.badgeVariant === 'ai' || item.badgeVariant === 'ai-glow'"
+                  [title]="item.label"
+                >
+                  <div class="nav-item-indicator"></div>
+                  <ng-container *ngTemplateOutlet="iconRenderer; context: { type: item.iconType }" />
+                  <span class="nav-label">{{ item.label }}</span>
+                  @if (item.hasRecycleCount && recycleBinService.moduleCounts().all > 0) {
+                    <span class="nav-badge-pill">{{ recycleBinService.moduleCounts().all }}</span>
+                  } @else if (item.badge) {
+                    @if (item.badgeVariant === 'khata') {
+                      <span class="nav-badge-khata">{{ item.badge }}</span>
+                    } @else {
+                      <span class="nav-badge-ai" [class.glow]="item.badgeVariant === 'ai-glow'" [class.shimmer]="item.badgeVariant === 'ai'">{{ item.badge }}</span>
+                    }
+                  }
+                </a>
+              }
+            }
+          </nav>
+
+          <!-- User profile widget at bottom of sidebar -->
+          <div class="sidebar-user">
+            @if (authService.isAuthenticated()) {
+              <div class="user-chip-premium" routerLink="/profile" title="View Profile & Account Settings">
+                <div class="user-avatar-wrap">
+                  <div class="user-avatar-premium">
+                    {{ (authService.currentUser()?.fullName || 'U')[0].toUpperCase() }}
+                  </div>
+                  <span class="avatar-status-dot"></span>
+                </div>
+                <div class="user-details">
+                  <span class="user-name">{{ authService.currentUser()?.fullName || 'User' }}</span>
+                  <span class="user-role-badge">Personal Account</span>
+                </div>
+                <div class="user-chip-chevron">
+                  <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2">
+                    <polyline points="9 18 15 12 9 6" />
+                  </svg>
+                </div>
+              </div>
+            } @else {
+              <a routerLink="/auth/login" class="btn-signin-full">
+                <span>Sign In</span>
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3"/>
+                </svg>
+              </a>
+            }
+          </div>
+        </aside>
+      }
 
       <!-- Main Shell Area -->
       <div class="main-wrapper">
@@ -288,18 +162,52 @@ interface CommandItem {
               </svg>
             </button>
 
-            <button
-              type="button"
-              class="desktop-sidebar-trigger desktop-only"
-              (click)="themeService.toggleSidebarCollapse()"
-              [title]="themeService.sidebarPosition() === 'collapsed' ? 'Expand Sidebar' : 'Collapse Sidebar'"
-              aria-label="Toggle Sidebar"
-            >
-              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <rect x="3" y="3" width="18" height="18" rx="3" ry="3"/>
-                <line x1="9" y1="3" x2="9" y2="21"/>
-              </svg>
-            </button>
+            @if (themeService.navigationMode() === 'sidebar') {
+              <button
+                type="button"
+                class="desktop-sidebar-trigger desktop-only"
+                (click)="themeService.toggleSidebarCollapse()"
+                [title]="themeService.sidebarPosition() === 'collapsed' ? 'Expand Sidebar' : 'Collapse Sidebar'"
+                aria-label="Toggle Sidebar"
+              >
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="3" y="3" width="18" height="18" rx="3" ry="3"/>
+                  <line x1="9" y1="3" x2="9" y2="21"/>
+                </svg>
+              </button>
+            } @else {
+              <a routerLink="/dashboard" class="header-brand-desktop desktop-only" title="Hisaab Platform">
+                <div class="brand-logo sm">
+                  <svg viewBox="0 0 32 32" width="22" height="22" fill="none">
+                    <rect x="2" y="2" width="28" height="28" rx="7" fill="#10b981" />
+                    <path d="M10 8V24M22 8V24M10 16H22" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round" />
+                  </svg>
+                </div>
+                <span class="desktop-app-name">Hisaab</span>
+              </a>
+
+              <button
+                type="button"
+                class="desktop-menu-launcher-btn desktop-only"
+                [class.active]="isAllModulesOpen()"
+                (click)="toggleAllModulesMenu($event)"
+                title="Open All Modules Menu (Alt + M)"
+                aria-label="Open All Modules Menu"
+              >
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2">
+                  <rect x="3" y="3" width="4" height="4" rx="0.8" />
+                  <rect x="10" y="3" width="4" height="4" rx="0.8" />
+                  <rect x="17" y="3" width="4" height="4" rx="0.8" />
+                  <rect x="3" y="10" width="4" height="4" rx="0.8" />
+                  <rect x="10" y="10" width="4" height="4" rx="0.8" />
+                  <rect x="17" y="10" width="4" height="4" rx="0.8" />
+                  <rect x="3" y="17" width="4" height="4" rx="0.8" />
+                  <rect x="10" y="17" width="4" height="4" rx="0.8" />
+                  <rect x="17" y="17" width="4" height="4" rx="0.8" />
+                </svg>
+                <span>Menu</span>
+              </button>
+            }
 
             <div class="header-brand-mobile">
               <div class="brand-logo sm">
@@ -465,6 +373,158 @@ interface CommandItem {
           </div>
         </header>
 
+        <!-- Desktop Menu Mode Bar & All-Modules Launcher -->
+        @if (themeService.navigationMode() === 'menu') {
+          <nav class="top-menu-bar no-print" aria-label="Module Navigation Menu">
+            @if (themeService.menuStyle() === 'bar') {
+              <div class="menu-bar-inner">
+                <button
+                  type="button"
+                  class="menu-bar-item menu-all-trigger"
+                  [class.active]="isAllModulesOpen()"
+                  (click)="toggleAllModulesMenu($event)"
+                  title="View all modules with icons (Alt + M)"
+                >
+                  <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2">
+                    <rect x="3" y="3" width="4" height="4" rx="0.8" />
+                    <rect x="10" y="3" width="4" height="4" rx="0.8" />
+                    <rect x="17" y="3" width="4" height="4" rx="0.8" />
+                    <rect x="3" y="10" width="4" height="4" rx="0.8" />
+                    <rect x="10" y="10" width="4" height="4" rx="0.8" />
+                    <rect x="17" y="10" width="4" height="4" rx="0.8" />
+                    <rect x="3" y="17" width="4" height="4" rx="0.8" />
+                    <rect x="10" y="17" width="4" height="4" rx="0.8" />
+                    <rect x="17" y="17" width="4" height="4" rx="0.8" />
+                  </svg>
+                  <span>All Modules</span>
+                  <span class="menu-count-chip">{{ allVisibleItems().length }}</span>
+                </button>
+
+                <span class="menu-bar-divider" aria-hidden="true"></span>
+
+                <div class="menu-categories-row">
+                  @for (sec of menuSections(); track sec.id) {
+                    <div class="menu-cat-wrap">
+                      <button
+                        type="button"
+                        class="menu-bar-item"
+                        [class.active]="openMenuSectionId() === sec.id || isSectionActive(sec)"
+                        (click)="toggleMenuSection(sec.id, $event)"
+                      >
+                        <span>{{ sec.menuLabel }}</span>
+                        <svg class="menu-chevron" [class.rotated]="openMenuSectionId() === sec.id" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2">
+                          <polyline points="6 9 12 15 18 9" />
+                        </svg>
+                      </button>
+
+                      @if (openMenuSectionId() === sec.id) {
+                        <div class="menu-dropdown-panel" (click)="$event.stopPropagation()">
+                          <div class="menu-dropdown-heading">{{ sec.title }}</div>
+                          @for (item of sec.items; track item.id) {
+                            <a
+                              [routerLink]="item.route"
+                              routerLinkActive="active"
+                              class="menu-dropdown-item"
+                              (click)="closeMenus()"
+                            >
+                              <ng-container *ngTemplateOutlet="iconRenderer; context: { type: item.iconType }" />
+                              <span class="menu-item-label">{{ item.label }}</span>
+                              @if (item.hasRecycleCount && recycleBinService.moduleCounts().all > 0) {
+                                <span class="nav-badge-pill">{{ recycleBinService.moduleCounts().all }}</span>
+                              } @else if (item.badge) {
+                                <span [class]="item.badgeVariant === 'khata' ? 'nav-badge-khata' : 'nav-badge-ai'">{{ item.badge }}</span>
+                              }
+                            </a>
+                          }
+                        </div>
+                      }
+                    </div>
+                  }
+                </div>
+
+                <a routerLink="/settings" class="menu-bar-settings-hint" title="Switch between Sidebar and Menu in Settings">
+                  <ng-container *ngTemplateOutlet="iconRenderer; context: { type: 'settings' }" />
+                  <span>Layout</span>
+                </a>
+              </div>
+            } @else {
+              <!-- Expanded All-Modules Icon Strip -->
+              <div class="menu-strip-inner">
+                @for (sec of menuSections(); track sec.id; let last = $last) {
+                  <div class="menu-strip-group">
+                    @for (item of sec.items; track item.id) {
+                      <a
+                        [routerLink]="item.route"
+                        routerLinkActive="active"
+                        class="menu-strip-item"
+                        [title]="item.label + ' (' + sec.menuLabel + ')'"
+                      >
+                        <ng-container *ngTemplateOutlet="iconRenderer; context: { type: item.iconType }" />
+                        <span class="menu-strip-label">{{ item.shortLabel || item.label }}</span>
+                        @if (item.hasRecycleCount && recycleBinService.moduleCounts().all > 0) {
+                          <span class="nav-badge-pill">{{ recycleBinService.moduleCounts().all }}</span>
+                        } @else if (item.badge) {
+                          <span [class]="item.badgeVariant === 'khata' ? 'nav-badge-khata' : 'nav-badge-ai'">{{ item.badge }}</span>
+                        }
+                      </a>
+                    }
+                  </div>
+                  @if (!last) {
+                    <span class="menu-strip-sep" aria-hidden="true"></span>
+                  }
+                }
+              </div>
+            }
+
+            <!-- All Modules Icon Grid Panel -->
+            @if (isAllModulesOpen()) {
+              <div class="all-modules-backdrop" (click)="closeMenus()"></div>
+              <div class="all-modules-panel" (click)="$event.stopPropagation()">
+                <div class="all-modules-header">
+                  <div class="all-modules-title-group">
+                    <span class="all-modules-title">All Modules</span>
+                    <span class="all-modules-count">{{ allVisibleItems().length }} modules</span>
+                  </div>
+                  <div class="all-modules-actions">
+                    <a routerLink="/settings" class="all-modules-settings-link" (click)="closeMenus()">
+                      Navigation Settings
+                    </a>
+                    <button type="button" class="btn-close-cmd" (click)="closeMenus()">Esc</button>
+                  </div>
+                </div>
+
+                <div class="all-modules-sections">
+                  @for (sec of menuSections(); track sec.id) {
+                    <div class="all-modules-section">
+                      <div class="all-modules-sec-title">{{ sec.title }}</div>
+                      <div class="all-modules-grid">
+                        @for (item of sec.items; track item.id) {
+                          <a
+                            [routerLink]="item.route"
+                            routerLinkActive="active"
+                            class="modules-grid-item"
+                            (click)="closeMenus()"
+                          >
+                            <span class="modules-grid-icon">
+                              <ng-container *ngTemplateOutlet="iconRenderer; context: { type: item.iconType }" />
+                            </span>
+                            <span class="modules-grid-label">{{ item.label }}</span>
+                            @if (item.hasRecycleCount && recycleBinService.moduleCounts().all > 0) {
+                              <span class="nav-badge-pill">{{ recycleBinService.moduleCounts().all }}</span>
+                            } @else if (item.badge) {
+                              <span [class]="item.badgeVariant === 'khata' ? 'nav-badge-khata' : 'nav-badge-ai'">{{ item.badge }}</span>
+                            }
+                          </a>
+                        }
+                      </div>
+                    </div>
+                  }
+                </div>
+              </div>
+            }
+          </nav>
+        }
+
         <!-- Routed Main Content -->
         <main class="page-content">
           <router-outlet />
@@ -548,25 +608,66 @@ interface CommandItem {
                 </div>
               </div>
 
-              <!-- Section 3: Sidebar Position Selection -->
+              <!-- Section 3: Navigation Mode (Sidebar vs Menu) -->
               <div class="studio-section">
-                <label class="studio-section-label">Sidebar Position & Layout</label>
+                <label class="studio-section-label">Navigation Mode (Local Only)</label>
                 <div class="sidebar-pos-grid">
-                  @for (sp of themeService.availableSidebarPositions; track sp.id) {
+                  @for (nm of themeService.availableNavigationModes; track nm.id) {
                     <div
                       class="sidebar-pos-card"
-                      [class.active]="themeService.sidebarPosition() === sp.id"
-                      (click)="themeService.setSidebarPosition(sp.id)"
+                      [class.active]="themeService.navigationMode() === nm.id"
+                      (click)="themeService.setNavigationMode(nm.id)"
                     >
-                      <span class="pos-badge-pill">{{ sp.badge }}</span>
+                      <span class="pos-badge-pill">{{ nm.badge }}</span>
                       <div class="pos-meta-col">
-                        <span class="pos-name">{{ sp.name }}</span>
-                        <span class="pos-desc">{{ sp.description }}</span>
+                        <span class="pos-name">{{ nm.name }}</span>
+                        <span class="pos-desc">{{ nm.description }}</span>
                       </div>
                     </div>
                   }
                 </div>
               </div>
+
+              <!-- Section 3b: Sidebar Position or Menu Style -->
+              @if (themeService.navigationMode() === 'sidebar') {
+                <div class="studio-section">
+                  <label class="studio-section-label">Sidebar Position & Layout</label>
+                  <div class="sidebar-pos-grid">
+                    @for (sp of themeService.availableSidebarPositions; track sp.id) {
+                      <div
+                        class="sidebar-pos-card"
+                        [class.active]="themeService.sidebarPosition() === sp.id"
+                        (click)="themeService.setSidebarPosition(sp.id)"
+                      >
+                        <span class="pos-badge-pill">{{ sp.badge }}</span>
+                        <div class="pos-meta-col">
+                          <span class="pos-name">{{ sp.name }}</span>
+                          <span class="pos-desc">{{ sp.description }}</span>
+                        </div>
+                      </div>
+                    }
+                  </div>
+                </div>
+              } @else {
+                <div class="studio-section">
+                  <label class="studio-section-label">Menu Layout Style</label>
+                  <div class="sidebar-pos-grid">
+                    @for (ms of themeService.availableMenuStyles; track ms.id) {
+                      <div
+                        class="sidebar-pos-card"
+                        [class.active]="themeService.menuStyle() === ms.id"
+                        (click)="themeService.setMenuStyle(ms.id)"
+                      >
+                        <span class="pos-badge-pill">{{ ms.badge }}</span>
+                        <div class="pos-meta-col">
+                          <span class="pos-name">{{ ms.name }}</span>
+                          <span class="pos-desc">{{ ms.description }}</span>
+                        </div>
+                      </div>
+                    }
+                  </div>
+                </div>
+              }
 
               <!-- Section 4: Advanced Density, Privacy, and Haptic Sound -->
               <div class="studio-section">
@@ -794,129 +895,26 @@ interface CommandItem {
             </div>
 
             <nav class="drawer-nav">
-              @if (roleRightsService.canView('Dashboard')) {
-                <a routerLink="/dashboard" (click)="closeMobileMenu()" class="drawer-link">
-                  <ng-container *ngTemplateOutlet="iconRenderer; context: { type: 'dashboard' }" />
-                  <span>Dashboard</span>
-                </a>
-              }
-
-              @if (roleRightsService.canView('Analytics')) {
-                <a routerLink="/analytics" (click)="closeMobileMenu()" class="drawer-link">
-                  <ng-container *ngTemplateOutlet="iconRenderer; context: { type: 'analytics' }" />
-                  <span>KPI Analytics</span>
-                </a>
-              }
-
-              @if (roleRightsService.canView('Transactions')) {
-                <a routerLink="/transactions" (click)="closeMobileMenu()" class="drawer-link">
-                  <ng-container *ngTemplateOutlet="iconRenderer; context: { type: 'transactions' }" />
-                  <span>Income & Expenses</span>
-                </a>
-              }
-
-              @if (roleRightsService.canView('Loans')) {
-                <a routerLink="/loans" (click)="closeMobileMenu()" class="drawer-link">
-                  <ng-container *ngTemplateOutlet="iconRenderer; context: { type: 'loans' }" />
-                  <span>Loans</span>
-                </a>
-              }
-
-              <a routerLink="/khata" (click)="closeMobileMenu()" class="drawer-link">
-                <ng-container *ngTemplateOutlet="iconRenderer; context: { type: 'khata' }" />
-                <span>Local Khata (लेन-देन)</span>
-              </a>
-
-              @if (roleRightsService.canView('Goals')) {
-                <a routerLink="/goals" (click)="closeMobileMenu()" class="drawer-link">
-                  <ng-container *ngTemplateOutlet="iconRenderer; context: { type: 'goals' }" />
-                  <span>Dreams & Goals</span>
-                </a>
-              }
-
-              @if (roleRightsService.canView('Epfo')) {
-                <a routerLink="/epfo" (click)="closeMobileMenu()" class="drawer-link">
-                  <ng-container *ngTemplateOutlet="iconRenderer; context: { type: 'epfo' }" />
-                  <span>EPFO Passbook</span>
-                </a>
-              }
-
-              @if (roleRightsService.canView('Investments')) {
-                <a routerLink="/investments" (click)="closeMobileMenu()" class="drawer-link">
-                  <ng-container *ngTemplateOutlet="iconRenderer; context: { type: 'investments' }" />
-                  <span>Investments</span>
-                </a>
-              }
-
-              @if (roleRightsService.canView('TradeDesk')) {
-                <a routerLink="/trade-desk" (click)="closeMobileMenu()" class="drawer-link">
-                  <ng-container *ngTemplateOutlet="iconRenderer; context: { type: 'tradedesk' }" />
-                  <span>Trade & IPO Desk</span>
-                  <span class="nav-badge-pill" style="background: var(--color-income-bg); color: var(--color-income); font-weight: 700; font-size: 10px;">IPO</span>
-                </a>
-              }
-
-              @if (roleRightsService.canView('MyAssistant')) {
-                <a routerLink="/my-assistant" (click)="closeMobileMenu()" class="drawer-link">
-                  <ng-container *ngTemplateOutlet="iconRenderer; context: { type: 'myassistant' }" />
-                  <span>My Assistant</span>
-                  <span class="nav-badge-pill" style="background: var(--color-accent-subtle); color: var(--color-accent-fg); font-weight: 700; font-size: 10px;">BOT</span>
-                </a>
-              }
-
-              @if (roleRightsService.canView('MarketAi')) {
-                <a routerLink="/market-ai" (click)="closeMobileMenu()" class="drawer-link drawer-market-ai">
-                  <span class="drawer-ai-icon">✨</span>
-                  <span>AI Stocks & Market Hub</span>
-                  <span class="nav-badge-ai">AI</span>
-                </a>
-              }
-
-              @if (roleRightsService.canView('Business')) {
-                <a routerLink="/business" (click)="closeMobileMenu()" class="drawer-link">
-                  <ng-container *ngTemplateOutlet="iconRenderer; context: { type: 'business' }" />
-                  <span>Business & Ventures</span>
-                </a>
-              }
-
-              @if (roleRightsService.canView('Reports')) {
-                <a routerLink="/reports" (click)="closeMobileMenu()" class="drawer-link">
-                  <ng-container *ngTemplateOutlet="iconRenderer; context: { type: 'reports' }" />
-                  <span>Reports & PDF</span>
-                </a>
-              }
-
-              @if (roleRightsService.canView('DataTransfer')) {
-                <a routerLink="/data-transfer" (click)="closeMobileMenu()" class="drawer-link">
-                  <ng-container *ngTemplateOutlet="iconRenderer; context: { type: 'datatransfer' }" />
-                  <span>Data Transfer</span>
-                </a>
-              }
-
-              @if (roleRightsService.canView('RecycleBin')) {
-                <a routerLink="/recycle-bin" (click)="closeMobileMenu()" class="drawer-link">
-                  <ng-container *ngTemplateOutlet="iconRenderer; context: { type: 'recyclebin' }" />
-                  <span>Recycle Bin</span>
-                  @if (recycleBinService.moduleCounts().all > 0) {
+              @for (item of allVisibleItems(); track item.id) {
+                <a
+                  [routerLink]="item.route"
+                  routerLinkActive="active"
+                  (click)="closeMobileMenu()"
+                  class="drawer-link"
+                >
+                  <ng-container *ngTemplateOutlet="iconRenderer; context: { type: item.iconType }" />
+                  <span>{{ item.label }}</span>
+                  @if (item.hasRecycleCount && recycleBinService.moduleCounts().all > 0) {
                     <span class="nav-badge-pill">{{ recycleBinService.moduleCounts().all }}</span>
+                  } @else if (item.badge) {
+                    @if (item.badgeVariant === 'khata') {
+                      <span class="nav-badge-khata">{{ item.badge }}</span>
+                    } @else {
+                      <span class="nav-badge-ai">{{ item.badge }}</span>
+                    }
                   }
                 </a>
               }
-
-              @if (roleRightsService.canView('Settings')) {
-                <a routerLink="/settings" (click)="closeMobileMenu()" class="drawer-link">
-                  <ng-container *ngTemplateOutlet="iconRenderer; context: { type: 'settings' }" />
-                  <span>Settings</span>
-                </a>
-              }
-
-              <a routerLink="/profile" (click)="closeMobileMenu()" class="drawer-link">
-                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
-                  <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
-                  <circle cx="12" cy="7" r="4" />
-                </svg>
-                <span>My Profile</span>
-              </a>
             </nav>
 
             <div class="drawer-footer">
@@ -991,6 +989,9 @@ interface CommandItem {
                 @case ('analytics') {
                   <path d="M19 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2zM9 17H7v-7h2v7zm4 0h-2V7h2v10zm4 0h-2v-4h2v4z" />
                 }
+                @case ('transaction-kpi') {
+                  <path d="M12 2a10 10 0 1 0 10 10h-8a2 2 0 0 1-2-2V2zm2 0v8h8a10 10 0 0 0-8-8z" />
+                }
                 @case ('transactions') {
                   <path d="M2 5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5zm2 3h16V6H4v2zm0 4v7h16v-7H4z" />
                 }
@@ -1033,6 +1034,9 @@ interface CommandItem {
                 @case ('settings') {
                   <path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zm8.94 3a8.97 8.97 0 0 0-.46-1.74l2.1-1.63-2-3.46-2.52 1a8.96 8.96 0 0 0-1.52-.88L16.2 1.6h-4l-.44 2.69c-.54.24-1.05.54-1.52.88l-2.52-1-2 3.46 2.1 1.63A8.97 8.97 0 0 0 7.36 11l-2.69.44v4l2.69.44c.12.6.28 1.18.46 1.74l-2.1 1.63 2 3.46 2.52-1c.47.34.98.64 1.52.88l.44 2.69h4l.44-2.69c.54-.24 1.05-.54 1.52-.88l2.52 1 2-3.46-2.1-1.63c.18-.56.34-1.14.46-1.74l2.69-.44v-4l-2.69-.44z" />
                 }
+                @case ('profile') {
+                  <path d="M12 2a5 5 0 1 0 0 10 5 5 0 0 0 0-10zm0 12c-5.33 0-8 2.67-8 6v2h16v-2c0-3.33-2.67-6-8-6z" />
+                }
               }
             </svg>
           }
@@ -1052,6 +1056,11 @@ interface CommandItem {
                     <line x1="18" y1="20" x2="18" y2="10" />
                     <line x1="12" y1="20" x2="12" y2="4" />
                     <line x1="6" y1="20" x2="6" y2="14" />
+                  }
+                  @case ('transaction-kpi') {
+                    <circle cx="12" cy="12" r="9" fill="currentColor" fill-opacity="0.2" />
+                    <path d="M12 3v9h9" />
+                    <path d="M8 15l3-3 2 2 4-4" />
                   }
                   @case ('transactions') {
                     <rect width="20" height="14" x="2" y="5" rx="2" fill="currentColor" fill-opacity="0.2" />
@@ -1126,6 +1135,10 @@ interface CommandItem {
                     <circle cx="12" cy="12" r="8" fill="currentColor" fill-opacity="0.2" />
                     <circle cx="12" cy="12" r="3" />
                   }
+                  @case ('profile') {
+                    <circle cx="12" cy="7" r="4" fill="currentColor" fill-opacity="0.25" />
+                    <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+                  }
                 }
               </svg>
             </span>
@@ -1145,6 +1158,10 @@ interface CommandItem {
                   <line x1="18" y1="20" x2="18" y2="10" />
                   <line x1="12" y1="20" x2="12" y2="4" />
                   <line x1="6" y1="20" x2="6" y2="14" />
+                }
+                @case ('transaction-kpi') {
+                  <path d="M21.21 15.89A10 10 0 1 1 8 2.83" />
+                  <path d="M22 12A10 10 0 0 0 12 2v10z" />
                 }
                 @case ('transactions') {
                   <rect width="20" height="14" x="2" y="5" rx="1.5" />
@@ -1219,6 +1236,10 @@ interface CommandItem {
                   <circle cx="12" cy="12" r="3" />
                   <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z" />
                 }
+                @case ('profile') {
+                  <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+                  <circle cx="12" cy="7" r="4" />
+                }
               }
             </svg>
           }
@@ -1235,6 +1256,10 @@ interface CommandItem {
                 @case ('analytics') {
                   <path d="M3 3v18h18" />
                   <path d="m19 9-5 5-4-4-3 3" />
+                }
+                @case ('transaction-kpi') {
+                  <path d="M21.21 15.89A10 10 0 1 1 8 2.83" />
+                  <path d="M22 12A10 10 0 0 0 12 2v10z" />
                 }
                 @case ('transactions') {
                   <path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" />
@@ -1308,6 +1333,10 @@ interface CommandItem {
                 @case ('settings') {
                   <circle cx="12" cy="12" r="3" />
                   <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06-.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z" />
+                }
+                @case ('profile') {
+                  <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+                  <circle cx="12" cy="7" r="4" />
                 }
               }
             </svg>
@@ -1723,46 +1752,45 @@ interface CommandItem {
         &:focus-visible {
           box-shadow: 0 0 0 2px var(--color-primary);
         }
+      }
 
-        .nav-badge-pill {
-          margin-left: auto;
-          font-size: 10px;
-          font-weight: 700;
-          padding: 2px 6px;
-          border-radius: 9999px;
-          background: var(--color-notif-bg, #fef2f2);
-          color: var(--color-notif-fg, #dc2626);
-          line-height: 1;
-        }
+      .nav-badge-pill {
+        margin-left: auto;
+        font-size: 10px;
+        font-weight: 700;
+        padding: 2px 6px;
+        border-radius: 9999px;
+        background: var(--color-notif-bg, #fef2f2);
+        color: var(--color-notif-fg, #dc2626);
+        line-height: 1;
+        flex-shrink: 0;
+      }
 
-        .nav-badge-ai {
-          margin-left: auto;
-          font-size: 9.5px;
-          font-weight: 800;
-          padding: 2px 7px;
-          border-radius: 9999px;
-          background: linear-gradient(135deg, #6366f1, #8b5cf6 50%, #ec4899 100%);
-          color: #ffffff;
-          line-height: 1;
-          letter-spacing: 0.06em;
-          box-shadow: 0 0 10px rgba(99, 102, 241, 0.35);
+      .nav-badge-ai {
+        margin-left: auto;
+        font-size: 9.5px;
+        font-weight: 700;
+        padding: 2px 6px;
+        border-radius: 9999px;
+        background: var(--color-accent-subtle);
+        color: var(--color-primary);
+        border: 1px solid rgba(99, 102, 241, 0.25);
+        line-height: 1;
+        letter-spacing: 0.04em;
+        flex-shrink: 0;
+      }
 
-          &.glow {
-            animation: aiPulse 2.5s infinite alternate;
-          }
-        }
-
-        .nav-badge-khata {
-          margin-left: auto;
-          font-size: 10px;
-          font-weight: 700;
-          padding: 2px 7px;
-          border-radius: 6px;
-          background: rgba(245, 158, 11, 0.15);
-          color: #d97706;
-          border: 1px solid rgba(245, 158, 11, 0.3);
-          line-height: 1;
-        }
+      .nav-badge-khata {
+        margin-left: auto;
+        font-size: 10px;
+        font-weight: 700;
+        padding: 2px 6px;
+        border-radius: 5px;
+        background: rgba(245, 158, 11, 0.14);
+        color: #d97706;
+        border: 1px solid rgba(245, 158, 11, 0.28);
+        line-height: 1;
+        flex-shrink: 0;
       }
 
       @keyframes aiPulse {
@@ -2889,6 +2917,12 @@ interface CommandItem {
         font-weight: 500;
         transition: all 0.15s ease;
 
+        .nav-icon {
+          width: 18px;
+          height: 18px;
+          flex-shrink: 0;
+        }
+
         &:hover {
           background: var(--color-nav-hover-bg, var(--color-bg-hover));
           color: var(--color-nav-hover-fg, var(--color-text-main));
@@ -2973,6 +3007,471 @@ interface CommandItem {
         }
       }
 
+      /* Menu Mode: Desktop Brand, Bar, Dropdowns, Icon Strip & All-Modules Panel */
+      .app-layout[data-nav-mode='menu'] {
+        flex-direction: column !important;
+      }
+
+      .header-brand-desktop {
+        display: none;
+        align-items: center;
+        gap: 0.55rem;
+        text-decoration: none;
+        padding-right: 0.35rem;
+
+        @media (min-width: 900px) {
+          display: inline-flex;
+        }
+      }
+
+      .desktop-app-name {
+        font-size: 1.05rem;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+        color: var(--color-header-fg, var(--color-text-main));
+      }
+
+      .desktop-menu-launcher-btn {
+        display: none;
+        align-items: center;
+        gap: 6px;
+        height: 32px;
+        padding: 0 10px;
+        border-radius: var(--radius-md);
+        border: 1px solid var(--color-header-btn-border, var(--color-border));
+        background: var(--color-header-btn-bg, var(--color-canvas-subtle));
+        color: var(--color-header-btn-fg, var(--color-text-main));
+        font-size: 12.5px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+
+        @media (min-width: 900px) {
+          display: inline-flex;
+        }
+
+        &:hover,
+        &.active {
+          border-color: var(--color-primary);
+          color: var(--color-primary);
+          background: var(--color-bg-card);
+        }
+      }
+
+      .top-menu-bar {
+        display: none;
+        position: relative;
+        z-index: 24;
+        background: var(--color-header-bg, var(--color-bg-card));
+        border-bottom: 1px solid var(--color-header-border, var(--color-border));
+        color: var(--color-header-fg, var(--color-text-main));
+
+        @media (min-width: 900px) {
+          display: block;
+        }
+      }
+
+      .menu-bar-inner {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 6px 1.4rem;
+        min-height: 44px;
+      }
+
+      .menu-bar-divider {
+        width: 1px;
+        height: 20px;
+        background: var(--color-header-border, var(--color-border));
+        flex-shrink: 0;
+      }
+
+      .menu-categories-row {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        flex: 1;
+        flex-wrap: wrap;
+      }
+
+      .menu-cat-wrap {
+        position: relative;
+      }
+
+      .menu-bar-item {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        height: 32px;
+        padding: 0 11px;
+        border-radius: var(--radius-md);
+        border: 1px solid transparent;
+        background: transparent;
+        color: var(--color-header-btn-fg, var(--color-text-secondary));
+        font-size: 13px;
+        font-weight: 500;
+        cursor: pointer;
+        transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+
+        &:hover {
+          background: var(--color-nav-hover-bg, var(--color-bg-hover));
+          color: var(--color-nav-hover-fg, var(--color-text-main));
+        }
+
+        &.active {
+          background: var(--color-nav-active-bg, var(--color-accent-subtle));
+          color: var(--color-nav-active-fg, var(--color-primary));
+          border-color: rgba(16, 185, 129, 0.22);
+          font-weight: 600;
+        }
+
+        &.menu-all-trigger {
+          border-color: var(--color-header-btn-border, var(--color-border));
+          background: var(--color-header-btn-bg, var(--color-canvas-subtle));
+          font-weight: 600;
+        }
+      }
+
+      .menu-count-chip {
+        font-size: 10.5px;
+        font-family: var(--font-family-mono);
+        font-weight: 700;
+        padding: 1px 6px;
+        border-radius: 9999px;
+        background: var(--color-accent-subtle);
+        color: var(--color-primary);
+      }
+
+      .menu-chevron {
+        transition: transform 0.15s ease;
+        opacity: 0.7;
+
+        &.rotated {
+          transform: rotate(180deg);
+        }
+      }
+
+      .menu-bar-settings-hint {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        height: 30px;
+        padding: 0 10px;
+        border-radius: var(--radius-md);
+        border: 1px solid var(--color-header-btn-border, var(--color-border));
+        color: var(--color-header-tool-fg, var(--color-text-muted));
+        text-decoration: none;
+        font-size: 12px;
+        font-weight: 500;
+        flex-shrink: 0;
+        transition: all 0.15s ease;
+
+        .nav-icon {
+          width: 14px;
+          height: 14px;
+        }
+
+        &:hover {
+          color: var(--color-header-fg, var(--color-text-main));
+          border-color: var(--color-primary);
+        }
+      }
+
+      .menu-dropdown-panel {
+        position: absolute;
+        top: calc(100% + 6px);
+        left: 0;
+        min-width: 240px;
+        padding: 6px;
+        border-radius: var(--radius-lg);
+        background: var(--color-bg-card);
+        border: 1px solid var(--color-border);
+        box-shadow: var(--shadow-lg);
+        z-index: 95;
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+      }
+
+      .menu-dropdown-heading {
+        padding: 6px 10px 4px;
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        color: var(--color-text-muted);
+        font-family: var(--font-family-mono);
+      }
+
+      .menu-dropdown-item {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 8px 10px;
+        border-radius: var(--radius-md);
+        text-decoration: none;
+        color: var(--color-text-main);
+        font-size: 13px;
+        font-weight: 500;
+        transition: background 0.12s ease, color 0.12s ease;
+
+        .nav-icon {
+          width: 17px;
+          height: 17px;
+          color: var(--color-text-muted);
+          flex-shrink: 0;
+        }
+
+        .menu-item-label {
+          flex: 1;
+        }
+
+        &:hover {
+          background: var(--color-bg-hover);
+          .nav-icon {
+            color: var(--color-primary);
+          }
+        }
+
+        &.active {
+          background: var(--color-accent-subtle);
+          color: var(--color-primary);
+          font-weight: 600;
+
+          .nav-icon {
+            color: var(--color-primary);
+          }
+        }
+      }
+
+      /* Expanded All-Modules Icon Strip */
+      .menu-strip-inner {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 6px 8px;
+        padding: 8px 1.4rem;
+      }
+
+      .menu-strip-group {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 4px;
+      }
+
+      .menu-strip-sep {
+        width: 1px;
+        height: 20px;
+        background: var(--color-header-border, var(--color-border));
+        margin: 0 2px;
+      }
+
+      .menu-strip-item {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        height: 32px;
+        padding: 0 10px;
+        border-radius: var(--radius-md);
+        border: 1px solid transparent;
+        color: var(--color-header-btn-fg, var(--color-text-secondary));
+        text-decoration: none;
+        font-size: 12.5px;
+        font-weight: 500;
+        transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+
+        .nav-icon {
+          width: 15px;
+          height: 15px;
+          color: var(--color-sidebar-nav-icon, var(--color-text-muted));
+          flex-shrink: 0;
+        }
+
+        &:hover {
+          background: var(--color-nav-hover-bg, var(--color-bg-hover));
+          color: var(--color-nav-hover-fg, var(--color-text-main));
+
+          .nav-icon {
+            color: var(--color-primary);
+          }
+        }
+
+        &.active {
+          background: var(--color-nav-active-bg, var(--color-accent-subtle));
+          color: var(--color-nav-active-fg, var(--color-primary));
+          border-color: rgba(16, 185, 129, 0.28);
+          font-weight: 600;
+
+          .nav-icon {
+            color: var(--color-nav-active-icon, var(--color-primary));
+          }
+        }
+
+        .nav-badge-pill,
+        .nav-badge-ai,
+        .nav-badge-khata {
+          font-size: 9px;
+          padding: 1px 5px;
+        }
+      }
+
+      /* All Modules Categorized Icon Grid Panel */
+      .all-modules-backdrop {
+        position: fixed;
+        inset: 0;
+        background: rgba(15, 23, 42, 0.35);
+        z-index: 90;
+      }
+
+      .all-modules-panel {
+        position: absolute;
+        top: calc(100% + 8px);
+        left: 1.4rem;
+        right: 1.4rem;
+        max-width: 1120px;
+        max-height: calc(100vh - 140px);
+        overflow-y: auto;
+        background: var(--color-bg-card);
+        border: 1px solid var(--color-border);
+        border-radius: var(--radius-lg);
+        box-shadow: var(--shadow-lg);
+        z-index: 96;
+        padding: 16px 20px 20px;
+        color: var(--color-text-main);
+      }
+
+      .all-modules-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding-bottom: 12px;
+        margin-bottom: 14px;
+        border-bottom: 1px solid var(--color-border);
+      }
+
+      .all-modules-title-group {
+        display: flex;
+        align-items: baseline;
+        gap: 10px;
+      }
+
+      .all-modules-title {
+        font-size: 14px;
+        font-weight: 700;
+        color: var(--color-text-main);
+      }
+
+      .all-modules-count {
+        font-size: 11.5px;
+        color: var(--color-text-muted);
+      }
+
+      .all-modules-actions {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .all-modules-settings-link {
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--color-primary);
+        text-decoration: none;
+        padding: 4px 10px;
+        border-radius: var(--radius-sm);
+        border: 1px solid var(--color-border);
+
+        &:hover {
+          background: var(--color-bg-hover);
+        }
+      }
+
+      .all-modules-sections {
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+      }
+
+      .all-modules-sec-title {
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        color: var(--color-text-muted);
+        font-family: var(--font-family-mono);
+        margin-bottom: 8px;
+      }
+
+      .all-modules-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(185px, 1fr));
+        gap: 8px;
+      }
+
+      .modules-grid-item {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 9px 11px;
+        border-radius: var(--radius-md);
+        border: 1px solid var(--color-border);
+        background: var(--color-canvas-subtle);
+        color: var(--color-text-main);
+        text-decoration: none;
+        font-size: 13px;
+        font-weight: 500;
+        transition: border-color 0.14s ease, background 0.14s ease;
+
+        .modules-grid-icon {
+          width: 30px;
+          height: 30px;
+          border-radius: var(--radius-sm);
+          background: var(--color-bg-card);
+          border: 1px solid var(--color-border);
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          flex-shrink: 0;
+          color: var(--color-text-secondary);
+
+          .nav-icon {
+            width: 17px;
+            height: 17px;
+          }
+        }
+
+        .modules-grid-label {
+          flex: 1;
+          min-width: 0;
+          white-space: nowrap;
+          overflow: hidden;
+          text-overflow: ellipsis;
+        }
+
+        &:hover {
+          background: var(--color-bg-card);
+          border-color: var(--color-primary);
+
+          .modules-grid-icon {
+            color: var(--color-primary);
+            border-color: var(--color-primary);
+          }
+        }
+
+        &.active {
+          background: var(--color-bg-card);
+          border-color: var(--color-primary);
+          box-shadow: 0 0 0 1px var(--color-primary);
+          color: var(--color-primary);
+          font-weight: 600;
+
+          .modules-grid-icon {
+            background: var(--color-accent-subtle);
+            color: var(--color-primary);
+            border-color: var(--color-primary);
+          }
+        }
+      }
+
       @keyframes slideIn {
         from {
           transform: translateX(-100%);
@@ -2989,15 +3488,37 @@ export class ShellComponent implements OnInit {
   readonly authService = inject(AuthService);
   readonly roleRightsService = inject(RoleRightsService);
   readonly recycleBinService = inject(RecycleBinService);
+  private readonly settingsService = inject(SettingsService);
   private readonly transactionsService = inject(TransactionsService);
   private readonly router = inject(Router);
 
   readonly currentRouteTitle = signal<string>('Financial Dashboard');
   readonly currentRouteCategory = signal<string>('Overview');
+  readonly currentCleanUrl = signal<string>('/dashboard');
 
   readonly isMobileMenuOpen = signal<boolean>(false);
+  readonly isAllModulesOpen = signal<boolean>(false);
+  readonly openMenuSectionId = signal<string | null>(null);
   commandQuery = '';
   filteredCommands: CommandItem[] = [];
+
+  readonly sidebarSections = computed<NavSectionConfig[]>(() =>
+    NAV_SECTIONS.map(sec => ({
+      ...sec,
+      items: sec.items.filter(item => item.showInSidebar !== false && this.canViewItem(item))
+    })).filter(sec => sec.items.length > 0)
+  );
+
+  readonly menuSections = computed<NavSectionConfig[]>(() =>
+    NAV_SECTIONS.map(sec => ({
+      ...sec,
+      items: sec.items.filter(item => this.canViewItem(item))
+    })).filter(sec => sec.items.length > 0)
+  );
+
+  readonly allVisibleItems = computed<NavItemConfig[]>(() =>
+    this.menuSections().flatMap(sec => sec.items)
+  );
 
   // Quick Add State
   quickTxnType: TransactionType = 2; // 2 = Expense, 1 = Income
@@ -3012,89 +3533,27 @@ export class ShellComponent implements OnInit {
 
   // Commands registry
   readonly allCommands: CommandItem[] = [
+    ...NAV_SECTIONS.flatMap(sec =>
+      sec.items.map(item => ({
+        id: `goto-${item.id}`,
+        title: `Go to ${item.label}`,
+        category: 'Navigation' as const,
+        moduleKey: item.moduleKey,
+        requiresAuth: item.requiresAuth,
+        action: () => this.router.navigate([item.route])
+      }))
+    ),
     {
-      id: 'goto-dashboard',
-      title: 'Go to Financial Dashboard',
-      category: 'Navigation',
-      action: () => this.router.navigate(['/dashboard'])
+      id: 'nav-mode-menu',
+      title: 'Navigation: Switch to Top Menu & Modules Grid (Local)',
+      category: 'Sidebar Layout',
+      action: () => this.themeService.setNavigationMode('menu')
     },
     {
-      id: 'goto-analytics',
-      title: 'Go to KPI Analytics & Diagnostics',
-      category: 'Navigation',
-      action: () => this.router.navigate(['/analytics'])
-    },
-    {
-      id: 'goto-transactions',
-      title: 'Go to Income & Expenses',
-      category: 'Navigation',
-      action: () => this.router.navigate(['/transactions'])
-    },
-    {
-      id: 'goto-loans',
-      title: 'Go to Loans Given & Taken',
-      category: 'Navigation',
-      action: () => this.router.navigate(['/loans'])
-    },
-    {
-      id: 'goto-khata',
-      title: 'Go to Local Khata (कच्चा/पक्का लेन-देन व शॉपिंग)',
-      category: 'Navigation',
-      action: () => this.router.navigate(['/khata'])
-    },
-    {
-      id: 'goto-epfo',
-      title: 'Go to EPFO Passbook',
-      category: 'Navigation',
-      action: () => this.router.navigate(['/epfo'])
-    },
-    {
-      id: 'goto-investments',
-      title: 'Go to Investments Portfolio',
-      category: 'Navigation',
-      action: () => this.router.navigate(['/investments'])
-    },
-    {
-      id: 'goto-my-assistant',
-      title: 'Go to My Assistant (Stock Market Agent & Bot)',
-      category: 'Navigation',
-      action: () => this.router.navigate(['/my-assistant'])
-    },
-    {
-      id: 'goto-business',
-      title: 'Go to Business & Ventures',
-      category: 'Navigation',
-      action: () => this.router.navigate(['/business'])
-    },
-    {
-      id: 'goto-goals',
-      title: 'Go to Dreams & Goals Planner',
-      category: 'Navigation',
-      action: () => this.router.navigate(['/goals'])
-    },
-    {
-      id: 'goto-reports',
-      title: 'Go to Financial Reports & PDF',
-      category: 'Navigation',
-      action: () => this.router.navigate(['/reports'])
-    },
-    {
-      id: 'goto-data-transfer',
-      title: 'Go to Data Import & Export',
-      category: 'Navigation',
-      action: () => this.router.navigate(['/data-transfer'])
-    },
-    {
-      id: 'goto-recycle-bin',
-      title: 'Go to Recycle Bin (Trash)',
-      category: 'Navigation',
-      action: () => this.router.navigate(['/recycle-bin'])
-    },
-    {
-      id: 'goto-settings',
-      title: 'Go to System Settings',
-      category: 'Navigation',
-      action: () => this.router.navigate(['/settings'])
+      id: 'nav-mode-sidebar',
+      title: 'Navigation: Switch to Sidebar Mode (Local)',
+      category: 'Sidebar Layout',
+      action: () => this.themeService.setNavigationMode('sidebar')
     },
     {
       id: 'theme-linear-contrast',
@@ -3262,6 +3721,12 @@ export class ShellComponent implements OnInit {
     this.roleRightsService.loadMyRights().subscribe({
       error: () => {}
     });
+    if (this.authService.isAuthenticated()) {
+      this.settingsService.getIncomePrivacy().subscribe({
+        next: (res) => this.themeService.setIncomeBlurMode(!!res.hideIncomeAmounts),
+        error: () => {}
+      });
+    }
     this.loadCategoriesForQuickAdd();
 
     this.router.events.pipe(filter(e => e instanceof NavigationEnd)).subscribe((event: any) => {
@@ -3272,60 +3737,58 @@ export class ShellComponent implements OnInit {
 
   private updateCurrentRouteMeta(url: string): void {
     const cleanUrl = url.split('?')[0].split('#')[0];
-    if (cleanUrl.startsWith('/dashboard')) {
-      this.currentRouteTitle.set('Dashboard');
-      this.currentRouteCategory.set('Overview');
-    } else if (cleanUrl.startsWith('/analytics')) {
-      this.currentRouteTitle.set('KPI Analytics');
-      this.currentRouteCategory.set('Overview');
-    } else if (cleanUrl.startsWith('/transactions')) {
-      this.currentRouteTitle.set('Transactions');
-      this.currentRouteCategory.set('Ledgers & Cash');
-    } else if (cleanUrl.startsWith('/business')) {
-      this.currentRouteTitle.set('Business Books');
-      this.currentRouteCategory.set('Ledgers & Cash');
-    } else if (cleanUrl.startsWith('/loans')) {
-      this.currentRouteTitle.set('Loans & Debts');
-      this.currentRouteCategory.set('Ledgers & Cash');
-    } else if (cleanUrl.startsWith('/khata')) {
-      this.currentRouteTitle.set('Local Khata (लेन-देन)');
-      this.currentRouteCategory.set('Ledgers & Cash');
-    } else if (cleanUrl.startsWith('/goals')) {
-      this.currentRouteTitle.set('Dreams & Goals');
-      this.currentRouteCategory.set('Wealth & Markets');
-    } else if (cleanUrl.startsWith('/investments')) {
-      this.currentRouteTitle.set('Investments');
-      this.currentRouteCategory.set('Wealth & Markets');
-    } else if (cleanUrl.startsWith('/trade-desk')) {
-      this.currentRouteTitle.set('Trade & IPO Desk');
-      this.currentRouteCategory.set('Wealth & Markets');
-    } else if (cleanUrl.startsWith('/my-assistant')) {
-      this.currentRouteTitle.set('My AI Assistant');
-      this.currentRouteCategory.set('AI Intelligence');
-    } else if (cleanUrl.startsWith('/market-ai')) {
-      this.currentRouteTitle.set('AI Stocks & Hub');
-      this.currentRouteCategory.set('AI Intelligence');
-    } else if (cleanUrl.startsWith('/epfo')) {
-      this.currentRouteTitle.set('EPFO Passbook');
-      this.currentRouteCategory.set('System & Tools');
-    } else if (cleanUrl.startsWith('/reports')) {
-      this.currentRouteTitle.set('Reports & Audit');
-      this.currentRouteCategory.set('System & Tools');
-    } else if (cleanUrl.startsWith('/data-transfer')) {
-      this.currentRouteTitle.set('Data Transfer');
-      this.currentRouteCategory.set('System & Tools');
-    } else if (cleanUrl.startsWith('/recycle-bin')) {
-      this.currentRouteTitle.set('Recycle Bin');
-      this.currentRouteCategory.set('System & Tools');
-    } else if (cleanUrl.startsWith('/settings')) {
-      this.currentRouteTitle.set('Settings');
-      this.currentRouteCategory.set('System & Tools');
-    } else if (cleanUrl.startsWith('/profile')) {
-      this.currentRouteTitle.set('My Profile');
-      this.currentRouteCategory.set('User Account');
-    } else {
-      this.currentRouteTitle.set('Platform');
-      this.currentRouteCategory.set('Overview');
+    this.currentCleanUrl.set(cleanUrl);
+    this.closeMenus();
+
+    for (const sec of NAV_SECTIONS) {
+      const match = sec.items.find(item => cleanUrl.startsWith(item.route));
+      if (match) {
+        this.currentRouteTitle.set(match.label);
+        this.currentRouteCategory.set(match.breadcrumbCategory);
+        return;
+      }
+    }
+
+    this.currentRouteTitle.set('Platform');
+    this.currentRouteCategory.set('Overview');
+  }
+
+  canViewItem(item: NavItemConfig): boolean {
+    if (item.requiresAuth && !this.authService.isAuthenticated()) {
+      return false;
+    }
+    if (item.moduleKey) {
+      return this.roleRightsService.canView(item.moduleKey);
+    }
+    return true;
+  }
+
+  toggleAllModulesMenu(event?: Event): void {
+    event?.stopPropagation();
+    this.openMenuSectionId.set(null);
+    this.isAllModulesOpen.update(v => !v);
+  }
+
+  toggleMenuSection(sectionId: string, event?: Event): void {
+    event?.stopPropagation();
+    this.isAllModulesOpen.set(false);
+    this.openMenuSectionId.update(curr => (curr === sectionId ? null : sectionId));
+  }
+
+  closeMenus(): void {
+    this.isAllModulesOpen.set(false);
+    this.openMenuSectionId.set(null);
+  }
+
+  isSectionActive(sec: NavSectionConfig): boolean {
+    const url = this.currentCleanUrl();
+    return sec.items.some(item => url.startsWith(item.route));
+  }
+
+  @HostListener('document:click')
+  onDocumentClick(): void {
+    if (this.openMenuSectionId() || this.isAllModulesOpen()) {
+      this.closeMenus();
     }
   }
 
@@ -3371,6 +3834,16 @@ export class ShellComponent implements OnInit {
       this.themeService.closeCustomizer();
       this.themeService.closeQuickAdd();
       this.closeMobileMenu();
+      this.closeMenus();
+      return;
+    }
+
+    // Alt+M toggles All Modules menu when in Menu mode
+    if (event.altKey && event.key.toLowerCase() === 'm') {
+      event.preventDefault();
+      if (this.themeService.navigationMode() === 'menu') {
+        this.toggleAllModulesMenu();
+      }
       return;
     }
 
@@ -3407,20 +3880,8 @@ export class ShellComponent implements OnInit {
   filterCommands(): void {
     const q = this.commandQuery.trim().toLowerCase();
     const visible = this.allCommands.filter(c => {
-      if (c.id === 'goto-dashboard' && !this.roleRightsService.canView('Dashboard')) return false;
-      if (c.id === 'goto-analytics' && !this.roleRightsService.canView('Analytics')) return false;
-      if (c.id === 'goto-transactions' && !this.roleRightsService.canView('Transactions')) return false;
-      if (c.id === 'goto-loans' && !this.roleRightsService.canView('Loans')) return false;
-      if (c.id === 'goto-epfo' && !this.roleRightsService.canView('Epfo')) return false;
-      if (c.id === 'goto-investments' && !this.roleRightsService.canView('Investments')) return false;
-      if (c.id === 'goto-my-assistant' && !this.roleRightsService.canView('MyAssistant')) return false;
-      if (c.id === 'goto-market-ai' && !this.roleRightsService.canView('MarketAi')) return false;
-      if (c.id === 'goto-business' && !this.roleRightsService.canView('Business')) return false;
-      if (c.id === 'goto-goals' && !this.roleRightsService.canView('Goals')) return false;
-      if (c.id === 'goto-reports' && !this.roleRightsService.canView('Reports')) return false;
-      if (c.id === 'goto-settings' && !this.roleRightsService.canView('Settings')) return false;
-      if (c.id === 'goto-data-transfer' && !this.roleRightsService.canView('DataTransfer')) return false;
-      if (c.id === 'goto-recycle-bin' && !this.roleRightsService.canView('RecycleBin')) return false;
+      if (c.requiresAuth && !this.authService.isAuthenticated()) return false;
+      if (c.moduleKey && !this.roleRightsService.canView(c.moduleKey)) return false;
       return true;
     });
 

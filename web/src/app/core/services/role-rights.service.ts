@@ -123,6 +123,7 @@ export class RoleRightsService {
 
     // Normalized key checks for hyphenated / alternate variants
     if (key === 'kpi analytics' || key === 'analytics') return rights['analytics'] || rights['reports'];
+    if (key === 'transactionkpi' || key === 'transaction-kpi' || key === 'transaction kpi') return rights['transactionkpi'] || rights['transactions'];
     if (key === 'ai stocks & hub' || key === 'market-ai' || key === 'marketai') return rights['marketai'] || rights['investments'];
     if (key === 'datatransfer' || key === 'data-transfer') return rights['datatransfer'] || rights['reports'] || rights['settings'];
     if (key === 'recyclebin' || key === 'recycle-bin') return rights['recyclebin'] || rights['settings'] || rights['transactions'];

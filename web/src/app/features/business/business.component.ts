@@ -154,7 +154,7 @@ import {
                 <span class="card-label">GROSS REVENUE</span>
                 <span class="trend-pill positive">Inflow</span>
               </div>
-              <div class="card-value">{{ summary.grossRevenue | inrCurrency }}</div>
+              <div class="card-value income-sensitive">{{ summary.grossRevenue | inrCurrency }}</div>
               <div class="card-footer">
                 <span class="footer-text">Total client billing & receipts</span>
               </div>
@@ -427,8 +427,8 @@ import {
 
                       <!-- Tax & Base -->
                       <td>
-                        <div class="cell-main">{{ t.amount | inrCurrency }}</div>
-                        <div class="cell-sub tax-info">
+                        <div class="cell-main" [class.income-sensitive]="t.type === 1">{{ t.amount | inrCurrency }}</div>
+                        <div class="cell-sub tax-info" [class.income-sensitive]="t.type === 1">
                           Tax ({{ t.taxRatePercent }}%): {{ t.taxAmount | inrCurrency }}
                         </div>
                       </td>
@@ -439,6 +439,7 @@ import {
                           class="amount-display font-semibold"
                           [class.text-income]="t.type === 1"
                           [class.text-expense]="t.type === 2"
+                          [class.income-sensitive]="t.type === 1"
                         >
                           {{ t.type === 1 ? '+' : '-' }}{{ t.totalAmount | inrCurrency }}
                         </div>

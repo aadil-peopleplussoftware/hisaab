@@ -2020,6 +2020,16 @@ select option {
   }
 }
 
+/* Strict Salary & Income Blur Flag (No hover reveal until turned OFF in Settings) */
+[data-income-blur='masked'] {
+  .income-sensitive,
+  [data-income-sensitive='true'] {
+    filter: blur(8px) !important;
+    user-select: none !important;
+    -webkit-user-select: none !important;
+  }
+}
+
 /* Compact Data Density Mode */
 [data-density='compact'] {
   table.data-table tbody td,

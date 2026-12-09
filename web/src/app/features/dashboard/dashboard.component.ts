@@ -8,6 +8,7 @@ import { InrCurrencyPipe } from '../../shared/pipes/inr-currency.pipe';
 import { StatCardComponent } from '../../shared/components/stat-card/stat-card.component';
 import { PeriodFilterComponent } from '../../shared/components/period-filter/period-filter.component';
 import { RoleRightsService } from '../../core/services/role-rights.service';
+import { ThemeService } from '../../core/services/theme.service';
 
 @Component({
   selector: 'app-dashboard',
@@ -190,6 +191,7 @@ import { RoleRightsService } from '../../core/services/role-rights.service';
             [amount]="d.monthlyOverview.totalIncome"
             subtitle="Recorded in {{ d.selectedMonth }}"
             variant="income"
+            [incomeSensitive]="true"
           />
           <app-stat-card
             title="Total Expenses"
@@ -246,7 +248,7 @@ import { RoleRightsService } from '../../core/services/role-rights.service';
                     <div
                       class="bar bar-income"
                       [style.height.%]="getBarHeight(t.income)"
-                      [title]="'Income: ' + (t.income | inrCurrency)"
+                      [title]="themeService.incomeBlurMode() ? 'Income: Hidden' : 'Income: ' + (t.income | inrCurrency)"
                     ></div>
                   </div>
                   <!-- Expense Bar -->
@@ -398,7 +400,9 @@ import { RoleRightsService } from '../../core/services/role-rights.service';
                         </td>
                         <td class="note-cell">{{ tx.note || '—' }}</td>
                         <td class="text-right amount-cell" [class.income]="tx.type === 1" [class.expense]="tx.type === 2">
-                          {{ tx.type === 1 ? '+' : '-' }}{{ tx.formattedAmount }}
+                          <span [class.income-sensitive]="tx.type === 1">
+                            {{ tx.type === 1 ? '+' : '-' }}{{ tx.formattedAmount }}
+                          </span>
                         </td>
                       </tr>
                     }
@@ -1441,6 +1445,7 @@ import { RoleRightsService } from '../../core/services/role-rights.service';
 export class DashboardComponent implements OnInit {
   private readonly dashboardService = inject(DashboardService);
   public readonly roleRightsService = inject(RoleRightsService);
+  public readonly themeService = inject(ThemeService);
 
   readonly selectedMonth = signal<string>(this.getCurrentMonthString());
   readonly periodFilter = signal<PeriodFilterParams>({

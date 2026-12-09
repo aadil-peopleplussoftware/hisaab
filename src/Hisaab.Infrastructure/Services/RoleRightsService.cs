@@ -18,6 +18,7 @@ public class RoleRightsService : IRoleRightsService
         ("Dashboard", "Dashboard", "Overview dashboard, quick balance stats, and financial health summary"),
         ("Analytics", "KPI Analytics", "Visual financial charts, net worth trends, and KPI analytics"),
         ("Transactions", "Transactions", "Manage daily income, expense entries, and account balances"),
+        ("TransactionKpi", "Transaction KPI", "Transaction-only income and expense KPIs, date-filtered charts, counts, and category analytics"),
         ("Khata", "Local Khata (लेन-देन)", "Manage local borrower/lender ledgers, IN/OUT passbooks, and group shopping expenses"),
         ("Business", "Business", "Manage client invoices, tax rates, GST, and counterparty ledgers"),
         ("Loans", "Loans", "Track lent/borrowed balances, interest, and EMI payment schedules"),
@@ -392,7 +393,7 @@ public class RoleRightsService : IRoleRightsService
         if (r == "accountant")
         {
             // Financial ledgers, invoices, taxes, loans, reports
-            if (m is "dashboard" or "transactions" or "categories" or "business" or "loans" or "reports" or "analytics" or "datatransfer" or "recyclebin")
+            if (m is "dashboard" or "transactions" or "transactionkpi" or "categories" or "business" or "loans" or "reports" or "analytics" or "datatransfer" or "recyclebin")
             {
                 return (true, true, true, false, true);
             }

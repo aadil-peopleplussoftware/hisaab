@@ -47,6 +47,15 @@ public interface IIdentityService
         string locale,
         CancellationToken cancellationToken = default);
 
+    Task<Result<bool>> GetIncomePrivacyAsync(
+        Guid userId,
+        CancellationToken cancellationToken = default);
+
+    Task<Result<bool>> UpdateIncomePrivacyAsync(
+        Guid userId,
+        bool hideIncomeAmounts,
+        CancellationToken cancellationToken = default);
+
     Task<Result> ChangePasswordAsync(
         Guid userId,
         string currentPassword,

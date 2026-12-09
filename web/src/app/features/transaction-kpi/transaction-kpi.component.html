@@ -1,0 +1,703 @@
+<div class="txn-kpi-page">
+  <!-- Header -->
+  <header class="kpi-header no-print">
+    <div class="kpi-header-left">
+      <div class="header-badges">
+        <span class="badge-pill">TRANSACTIONS ONLY · INCOME &amp; EXPENSE</span>
+        @if (kpiData(); as k) {
+          <span class="period-chip">{{ k.periodLabel }}</span>
+        }
+        @if (themeService.incomeBlurMode()) {
+          <span class="privacy-active-chip" title="Salary & Income amounts are strictly blurred in Settings">
+            🔒 Income Blur ON
+          </span>
+        }
+      </div>
+      <h1 class="kpi-title">Transaction KPI &amp; Cashflow Studio</h1>
+      <p class="kpi-subtitle">
+        Detailed Income vs Expense KPIs, transaction counts, category breakdowns, and interactive charts filtered strictly by transaction date.
+      </p>
+    </div>
+
+    <div class="kpi-header-actions">
+      <button type="button" class="btn-kpi outlined" (click)="loadKpi()" [disabled]="loading()">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2">
+          <polyline points="23 4 23 10 17 10"></polyline>
+          <polyline points="1 20 1 14 7 14"></polyline>
+          <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
+        </svg>
+        <span>{{ loading() ? 'Refreshing...' : 'Refresh' }}</span>
+      </button>
+
+      <a routerLink="/transactions" class="btn-kpi primary">
+        <span>Open Transactions →</span>
+      </a>
+    </div>
+  </header>
+
+  <!-- Date Filter Bar (Days / Month / Year / Custom / Overall) -->
+  <section class="date-filter-card no-print">
+    <div class="filter-modes-row">
+      <button type="button" class="mode-pill" [class.active]="activeMode() === 'day'" (click)="setMode('day')">
+        Day / Today
+      </button>
+      <button type="button" class="mode-pill" [class.active]="activeMode() === 'last7'" (click)="setMode('last7')">
+        Last 7 Days
+      </button>
+      <button type="button" class="mode-pill" [class.active]="activeMode() === 'last30'" (click)="setMode('last30')">
+        Last 30 Days
+      </button>
+      <button type="button" class="mode-pill" [class.active]="activeMode() === 'days'" (click)="setMode('days')">
+        N Days
+      </button>
+      <button type="button" class="mode-pill" [class.active]="activeMode() === 'month'" (click)="setMode('month')">
+        Month
+      </button>
+      <button type="button" class="mode-pill" [class.active]="activeMode() === 'year'" (click)="setMode('year')">
+        Year
+      </button>
+      <button type="button" class="mode-pill" [class.active]="activeMode() === 'custom'" (click)="setMode('custom')">
+        Custom Range
+      </button>
+      <button type="button" class="mode-pill overall" [class.active]="activeMode() === 'all'" (click)="setMode('all')">
+        ♾️ Overall (All Time)
+      </button>
+    </div>
+
+    <div class="filter-controls-row">
+      @switch (activeMode()) {
+        @case ('day') {
+          <div class="stepper-group">
+            <button type="button" class="step-btn" (click)="prevDay()" title="Previous Day">‹</button>
+            <div class="date-display-wrap">
+              <span class="date-display-label">{{ formatDayLabel(selectedDate()) }}</span>
+              <input type="date" class="native-overlay-input" [value]="selectedDate()" (change)="onDateChange($event)" aria-label="Select Date" />
+            </div>
+            <button type="button" class="step-btn" (click)="nextDay()" title="Next Day">›</button>
+            <button type="button" class="quick-jump-btn" (click)="setToday()">Today</button>
+          </div>
+        }
+
+        @case ('last7') {
+          <div class="active-range-pill">
+            <span>Rolling 7-Day Window (Including Today)</span>
+          </div>
+        }
+
+        @case ('last30') {
+          <div class="active-range-pill">
+            <span>Rolling 30-Day Window (Including Today)</span>
+          </div>
+        }
+
+        @case ('days') {
+          <div class="custom-days-group">
+            <span class="ctrl-lbl">Last</span>
+            <input type="number" min="1" max="3650" class="days-input" [ngModel]="customDays()" (ngModelChange)="customDays.set($event)" (keyup.enter)="applyCustomDays(customDays())" />
+            <span class="ctrl-lbl">days</span>
+            <button type="button" class="btn-apply-sm" (click)="applyCustomDays(customDays())">Apply</button>
+            <div class="quick-days-chips">
+              <button type="button" class="mini-chip" (click)="applyCustomDays(14)">14d</button>
+              <button type="button" class="mini-chip" (click)="applyCustomDays(60)">60d</button>
+              <button type="button" class="mini-chip" (click)="applyCustomDays(90)">90d</button>
+              <button type="button" class="mini-chip" (click)="applyCustomDays(180)">180d</button>
+            </div>
+          </div>
+        }
+
+        @case ('month') {
+          <div class="stepper-group">
+            <button type="button" class="step-btn" (click)="prevMonth()" title="Previous Month">‹</button>
+            <div class="date-display-wrap">
+              <span class="date-display-label">{{ formatMonthLabel(selectedMonth()) }}</span>
+              <input type="month" class="native-overlay-input" [value]="selectedMonth()" (change)="onMonthChange($event)" aria-label="Select Month" />
+            </div>
+            <button type="button" class="step-btn" (click)="nextMonth()" title="Next Month">›</button>
+          </div>
+        }
+
+        @case ('year') {
+          <div class="stepper-group">
+            <button type="button" class="step-btn" (click)="prevYear()" title="Previous Year">‹</button>
+            <select class="year-select" [ngModel]="selectedYear()" (ngModelChange)="onYearSelect($event)" aria-label="Select Year">
+              @for (y of availableYears; track y) {
+                <option [value]="y">Year {{ y }}</option>
+              }
+            </select>
+            <button type="button" class="step-btn" (click)="nextYear()" title="Next Year">›</button>
+          </div>
+        }
+
+        @case ('custom') {
+          <div class="custom-range-group">
+            <label class="range-field">
+              <span>From</span>
+              <input type="date" class="range-input" [ngModel]="customStartDate()" (ngModelChange)="customStartDate.set($event)" />
+            </label>
+            <span class="range-arrow">→</span>
+            <label class="range-field">
+              <span>To</span>
+              <input type="date" class="range-input" [ngModel]="customEndDate()" (ngModelChange)="customEndDate.set($event)" />
+            </label>
+            <button type="button" class="btn-apply-sm" (click)="applyCustomRange()">Apply Range</button>
+          </div>
+        }
+
+        @case ('all') {
+          <div class="active-range-pill overall">
+            <span>♾️ Complete Lifetime Transaction History</span>
+          </div>
+        }
+      }
+
+      @if (kpiData(); as k) {
+        <div class="period-meta-summary">
+          <span><strong>{{ k.totalDaysInPeriod }}</strong> day(s) in window</span>
+          <span>•</span>
+          <span><strong>{{ k.summary.activeDaysCount }}</strong> active day(s)</span>
+        </div>
+      }
+    </div>
+  </section>
+
+  <!-- Loading -->
+  @if (loading()) {
+    <div class="kpi-loading-card">
+      <div class="spinner"></div>
+      <div>
+        <h4>Analyzing Transactions...</h4>
+        <p>Computing Income/Expense KPIs, counts, category shares, and visual charts.</p>
+      </div>
+    </div>
+  }
+
+  <!-- Error -->
+  @if (error()) {
+    <div class="kpi-error-card">
+      <span>{{ error() }}</span>
+      <button type="button" class="btn-kpi outlined sm" (click)="loadKpi()">Retry</button>
+    </div>
+  }
+
+  @if (!loading() && kpiData(); as k) {
+    <!-- ======================================================== -->
+    <!-- PRIMARY KPI & COUNT CARDS                                -->
+    <!-- ======================================================== -->
+    <section class="hero-kpi-grid">
+      <!-- Total Income -->
+      <div class="kpi-hero-card income-card">
+        <div class="kpi-card-top">
+          <span class="kpi-lbl">TOTAL INCOME</span>
+          <span class="count-pill income">{{ k.summary.incomeTransactionCount }} txns</span>
+        </div>
+        <div class="kpi-main-val text-income amount income-sensitive">
+          {{ k.summary.totalIncome | inrCurrency }}
+        </div>
+        <div class="kpi-card-foot">
+          <span>Avg / txn: <strong class="income-sensitive">{{ k.summary.averageIncomePerTransaction | inrCurrency }}</strong></span>
+          <span>{{ k.summary.incomeDaysCount }} income day(s)</span>
+        </div>
+      </div>
+
+      <!-- Total Expense -->
+      <div class="kpi-hero-card expense-card">
+        <div class="kpi-card-top">
+          <span class="kpi-lbl">TOTAL EXPENSE</span>
+          <span class="count-pill expense">{{ k.summary.expenseTransactionCount }} txns</span>
+        </div>
+        <div class="kpi-main-val text-expense amount">
+          {{ k.summary.totalExpense | inrCurrency }}
+        </div>
+        <div class="kpi-card-foot">
+          <span>Avg / txn: <strong>{{ k.summary.averageExpensePerTransaction | inrCurrency }}</strong></span>
+          <span>{{ k.summary.expenseDaysCount }} spend day(s)</span>
+        </div>
+      </div>
+
+      <!-- Net Cashflow -->
+      <div class="kpi-hero-card net-card">
+        <div class="kpi-card-top">
+          <span class="kpi-lbl">NET CASHFLOW</span>
+          <span class="count-pill" [class.income]="k.summary.netBalance >= 0" [class.expense]="k.summary.netBalance < 0">
+            {{ k.summary.savingsRatePercentage | number:'1.1-1' }}% saved
+          </span>
+        </div>
+        <div class="kpi-main-val amount" [class.text-income]="k.summary.netBalance >= 0" [class.text-expense]="k.summary.netBalance < 0">
+          {{ k.summary.netBalance | inrCurrency }}
+        </div>
+        <div class="kpi-card-foot">
+          <span>Income/Expense Ratio: <strong>{{ k.summary.incomeToExpenseRatio >= 999 ? '∞' : (k.summary.incomeToExpenseRatio | number:'1.2-2') + 'x' }}</strong></span>
+        </div>
+      </div>
+
+      <!-- Transaction Counts & Activity Mix -->
+      <div class="kpi-hero-card counts-card">
+        <div class="kpi-card-top">
+          <span class="kpi-lbl">TRANSACTION COUNTS</span>
+          <span class="count-pill neutral">{{ k.summary.activeDaysCount }}/{{ k.totalDaysInPeriod }} active days</span>
+        </div>
+        <div class="kpi-main-val">
+          {{ k.summary.totalTransactionCount }} <span class="unit-sm">Total</span>
+        </div>
+        <div class="count-split-bar" title="Income vs Expense Transaction Count Split">
+          <div class="split-inc" [style.width.%]="incomeCountPercentage()"></div>
+          <div class="split-exp" [style.width.%]="expenseCountPercentage()"></div>
+        </div>
+        <div class="kpi-card-foot">
+          <span class="text-income">↑ {{ k.summary.incomeTransactionCount }} Income ({{ incomeCountPercentage() }}%)</span>
+          <span class="text-expense">↓ {{ k.summary.expenseTransactionCount }} Expense ({{ expenseCountPercentage() }}%)</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================== -->
+    <!-- SECONDARY VELOCITY & PEAK KPI STRIP                      -->
+    <!-- ======================================================== -->
+    <section class="secondary-kpi-strip">
+      <div class="mini-kpi-cell">
+        <span class="mini-lbl">DAILY AVG INCOME</span>
+        <div class="mini-val text-income income-sensitive">{{ k.summary.dailyAverageIncome | inrCurrency }}<span class="per">/day</span></div>
+      </div>
+      <div class="mini-kpi-cell">
+        <span class="mini-lbl">DAILY AVG EXPENSE</span>
+        <div class="mini-val text-expense">{{ k.summary.dailyAverageExpense | inrCurrency }}<span class="per">/day</span></div>
+      </div>
+      <div class="mini-kpi-cell">
+        <span class="mini-lbl">HIGHEST SINGLE INCOME</span>
+        <div class="mini-val text-income income-sensitive">{{ k.summary.highestIncome | inrCurrency }}</div>
+      </div>
+      <div class="mini-kpi-cell">
+        <span class="mini-lbl">HIGHEST SINGLE EXPENSE</span>
+        <div class="mini-val text-expense">{{ k.summary.highestExpense | inrCurrency }}</div>
+      </div>
+      <div class="mini-kpi-cell">
+        <span class="mini-lbl">INCOME CATEGORIES</span>
+        <div class="mini-val">{{ k.incomeCategories.length }} <span class="per">sources</span></div>
+      </div>
+      <div class="mini-kpi-cell">
+        <span class="mini-lbl">EXPENSE CATEGORIES</span>
+        <div class="mini-val">{{ k.expenseCategories.length }} <span class="per">buckets</span></div>
+      </div>
+    </section>
+
+    <!-- ======================================================== -->
+    <!-- CHART 1: INCOME VS EXPENSE CASHFLOW & NET TREND          -->
+    <!-- ======================================================== -->
+    <section class="chart-card">
+      <div class="chart-card-head">
+        <div>
+          <h3 class="chart-title">Income vs Expense Cashflow Trend</h3>
+          <p class="chart-sub">
+            Grouped by {{ k.granularity === 'day' ? 'day' : k.granularity === 'month' ? 'month' : 'year' }} for {{ k.periodLabel }}
+          </p>
+        </div>
+
+        <div class="chart-right-meta">
+          @if (hoveredCashflowPoint(); as hp) {
+            <div class="hover-readout">
+              <span class="hr-lbl">{{ hp.label }}</span>
+              <span class="hr-inc">
+                In:
+                <strong [class.income-sensitive]="themeService.incomeBlurMode()">
+                  {{ themeService.incomeBlurMode() ? '₹••••••' : (hp.income | inrCurrency) }}
+                </strong>
+              </span>
+              <span class="hr-exp">Out: <strong>{{ hp.expense | inrCurrency }}</strong></span>
+              <span class="hr-cnt">{{ hp.totalCount }} txns</span>
+            </div>
+          } @else {
+            <div class="chart-legend">
+              <span class="leg-item"><span class="dot income"></span> Income</span>
+              <span class="leg-item"><span class="dot expense"></span> Expense</span>
+              @if (cashflowBars().length > 1) {
+                <span class="leg-item"><span class="line-swatch"></span> Net Surplus</span>
+              }
+            </div>
+          }
+        </div>
+      </div>
+
+      @if (k.summary.totalTransactionCount === 0) {
+        <div class="chart-empty">
+          No transactions found in {{ k.periodLabel }}. Try changing the date filter or add a transaction.
+        </div>
+      } @else {
+        <div class="svg-chart-wrap">
+          <svg [attr.viewBox]="'0 0 ' + cashChartWidth + ' ' + cashChartHeight" class="responsive-svg" role="img" aria-label="Income vs Expense Cashflow Chart">
+            <!-- Horizontal Gridlines & Y-Axis Labels -->
+            @for (g of cashflowGridLines(); track g.y) {
+              <line [attr.x1]="cashPlotLeft" [attr.y1]="g.y" [attr.x2]="cashPlotRight" [attr.y2]="g.y" class="grid-line" />
+              <text [attr.x]="cashPlotLeft - 8" [attr.y]="g.y + 4" class="axis-label y-label" [class.income-sensitive]="themeService.incomeBlurMode()">
+                {{ formatCompactAxis(g.value) }}
+              </text>
+            }
+
+            <!-- Grouped Bars -->
+            @for (slot of cashflowBars(); track slot.point.key) {
+              <g
+                class="bar-slot"
+                [class.hovered]="hoveredCashflowIdx() === slot.index"
+                (mouseenter)="hoveredCashflowIdx.set(slot.index)"
+                (mouseleave)="hoveredCashflowIdx.set(null)"
+              >
+                <!-- Invisible hover hit area -->
+                <rect
+                  [attr.x]="slot.xCenter - (cashPlotRight - cashPlotLeft) / Math.max(1, cashflowBars().length) / 2"
+                  [attr.y]="cashPlotTop"
+                  [attr.width]="(cashPlotRight - cashPlotLeft) / Math.max(1, cashflowBars().length)"
+                  [attr.height]="cashPlotBottom - cashPlotTop"
+                  fill="transparent"
+                />
+
+                <!-- Income Bar -->
+                @if (slot.incomeH > 0) {
+                  <rect
+                    [attr.x]="slot.incomeX"
+                    [attr.y]="slot.incomeY"
+                    [attr.width]="slot.barWidth"
+                    [attr.height]="slot.incomeH"
+                    rx="3"
+                    class="svg-bar-income"
+                  />
+                }
+
+                <!-- Expense Bar -->
+                @if (slot.expenseH > 0) {
+                  <rect
+                    [attr.x]="slot.expenseX"
+                    [attr.y]="slot.expenseY"
+                    [attr.width]="slot.barWidth"
+                    [attr.height]="slot.expenseH"
+                    rx="3"
+                    class="svg-bar-expense"
+                  />
+                }
+
+                <!-- X Axis Label -->
+                @if (slot.showLabel) {
+                  <text [attr.x]="slot.xCenter" [attr.y]="cashPlotBottom + 18" class="axis-label x-label">
+                    {{ slot.point.label }}
+                  </text>
+                }
+              </g>
+            }
+
+            <!-- Net Surplus Line Overlay -->
+            @if (netTrendPolyline()) {
+              <polyline [attr.points]="netTrendPolyline()" fill="none" class="svg-net-line" />
+              @for (slot of cashflowBars(); track slot.point.key) {
+                <circle
+                  [attr.cx]="slot.xCenter"
+                  [attr.cy]="slot.netY"
+                  [attr.r]="hoveredCashflowIdx() === slot.index ? 5 : 3"
+                  class="svg-net-dot"
+                />
+              }
+            }
+          </svg>
+        </div>
+      }
+    </section>
+
+    <!-- ======================================================== -->
+    <!-- CHART 2: TRANSACTION COUNT ACTIVITY GRAPH                -->
+    <!-- ======================================================== -->
+    <section class="chart-card">
+      <div class="chart-card-head">
+        <div>
+          <h3 class="chart-title">Transaction Count Activity</h3>
+          <p class="chart-sub">
+            Number of Income vs Expense transactions recorded per {{ k.granularity === 'day' ? 'day' : k.granularity === 'month' ? 'month' : 'year' }}
+          </p>
+        </div>
+
+        <div class="chart-right-meta">
+          @if (hoveredCountPoint(); as cp) {
+            <div class="hover-readout">
+              <span class="hr-lbl">{{ cp.label }}</span>
+              <span class="hr-inc">Income: <strong>{{ cp.incomeCount }}</strong></span>
+              <span class="hr-exp">Expense: <strong>{{ cp.expenseCount }}</strong></span>
+              <span class="hr-cnt">Total: <strong>{{ cp.totalCount }}</strong></span>
+            </div>
+          } @else {
+            <div class="chart-legend">
+              <span class="leg-item"><span class="dot income"></span> Income Count ({{ k.summary.incomeTransactionCount }})</span>
+              <span class="leg-item"><span class="dot expense"></span> Expense Count ({{ k.summary.expenseTransactionCount }})</span>
+            </div>
+          }
+        </div>
+      </div>
+
+      @if (k.summary.totalTransactionCount === 0) {
+        <div class="chart-empty">No transaction counts to plot for this period.</div>
+      } @else {
+        <div class="svg-chart-wrap">
+          <svg [attr.viewBox]="'0 0 ' + countChartWidth + ' ' + countChartHeight" class="responsive-svg" role="img" aria-label="Transaction Count Activity Chart">
+            @for (g of countGridLines(); track g.y) {
+              <line [attr.x1]="countPlotLeft" [attr.y1]="g.y" [attr.x2]="countPlotRight" [attr.y2]="g.y" class="grid-line" />
+              <text [attr.x]="countPlotLeft - 8" [attr.y]="g.y + 4" class="axis-label y-label">
+                {{ g.value }}
+              </text>
+            }
+
+            @for (slot of countBars(); track slot.point.key) {
+              <g
+                class="bar-slot"
+                [class.hovered]="hoveredCountIdx() === slot.index"
+                (mouseenter)="hoveredCountIdx.set(slot.index)"
+                (mouseleave)="hoveredCountIdx.set(null)"
+              >
+                <rect
+                  [attr.x]="slot.xCenter - (countPlotRight - countPlotLeft) / Math.max(1, countBars().length) / 2"
+                  [attr.y]="countPlotTop"
+                  [attr.width]="(countPlotRight - countPlotLeft) / Math.max(1, countBars().length)"
+                  [attr.height]="countPlotBottom - countPlotTop"
+                  fill="transparent"
+                />
+
+                @if (slot.incH > 0) {
+                  <rect
+                    [attr.x]="slot.incX"
+                    [attr.y]="slot.incY"
+                    [attr.width]="slot.barWidth"
+                    [attr.height]="slot.incH"
+                    rx="3"
+                    class="svg-bar-income"
+                  />
+                }
+                @if (slot.expH > 0) {
+                  <rect
+                    [attr.x]="slot.expX"
+                    [attr.y]="slot.expY"
+                    [attr.width]="slot.barWidth"
+                    [attr.height]="slot.expH"
+                    rx="3"
+                    class="svg-bar-expense"
+                  />
+                }
+
+                @if (slot.showLabel) {
+                  <text [attr.x]="slot.xCenter" [attr.y]="countPlotBottom + 18" class="axis-label x-label">
+                    {{ slot.point.label }}
+                  </text>
+                }
+              </g>
+            }
+          </svg>
+        </div>
+      }
+    </section>
+
+    <!-- ======================================================== -->
+    <!-- CHARTS 3 & 4: EXPENSE & INCOME CATEGORY DONUT BREAKDOWNS -->
+    <!-- ======================================================== -->
+    <div class="split-2-col">
+      <!-- Expense Donut & Categories -->
+      <section class="chart-card">
+        <div class="chart-card-head">
+          <div>
+            <h3 class="chart-title">Expense Category Breakdown</h3>
+            <p class="chart-sub">{{ k.expenseCategories.length }} categories · {{ k.summary.expenseTransactionCount }} transactions</p>
+          </div>
+        </div>
+
+        @if (k.expenseCategories.length === 0) {
+          <div class="chart-empty">No expenses recorded in {{ k.periodLabel }}.</div>
+        } @else {
+          <div class="donut-layout">
+            <div class="donut-wrap">
+              <svg viewBox="0 0 160 160" class="donut-svg">
+                <circle cx="80" cy="80" r="62" class="donut-track" />
+                @for (seg of expenseDonutSegments(); track seg.category.categoryId) {
+                  <circle
+                    cx="80"
+                    cy="80"
+                    r="62"
+                    class="donut-seg"
+                    [class.active]="hoveredExpenseCatId() === seg.category.categoryId"
+                    [attr.stroke]="seg.color"
+                    [attr.stroke-dasharray]="seg.dashArray"
+                    [attr.stroke-dashoffset]="seg.dashOffset"
+                    (mouseenter)="hoveredExpenseCatId.set(seg.category.categoryId)"
+                    (mouseleave)="hoveredExpenseCatId.set(null)"
+                  />
+                }
+              </svg>
+              <div class="donut-center">
+                @if (hoveredExpenseCategory(); as hc) {
+                  <span class="dc-lbl">{{ hc.categoryName }}</span>
+                  <strong class="dc-val text-expense">{{ hc.amount | inrCurrency }}</strong>
+                  <span class="dc-sub">{{ hc.percentage }}% · {{ hc.transactionCount }} txns</span>
+                } @else {
+                  <span class="dc-lbl">Total Expense</span>
+                  <strong class="dc-val text-expense">{{ k.summary.totalExpense | inrCurrency }}</strong>
+                  <span class="dc-sub">{{ k.summary.expenseTransactionCount }} entries</span>
+                }
+              </div>
+            </div>
+
+            <div class="cat-bars-list">
+              @for (cat of k.expenseCategories; track cat.categoryId) {
+                <div
+                  class="cat-bar-row"
+                  [class.highlighted]="hoveredExpenseCatId() === cat.categoryId"
+                  (mouseenter)="hoveredExpenseCatId.set(cat.categoryId)"
+                  (mouseleave)="hoveredExpenseCatId.set(null)"
+                >
+                  <div class="cat-row-top">
+                    <div class="cat-name-wrap">
+                      <span class="cat-dot" [style.background-color]="cat.categoryColor"></span>
+                      <span class="cat-name">{{ cat.categoryName }}</span>
+                      <span class="cat-cnt-badge">{{ cat.transactionCount }}</span>
+                    </div>
+                    <span class="cat-amt">{{ cat.amount | inrCurrency }} ({{ cat.percentage }}%)</span>
+                  </div>
+                  <div class="cat-track">
+                    <div class="cat-fill" [style.width.%]="cat.percentage" [style.background-color]="cat.categoryColor"></div>
+                  </div>
+                </div>
+              }
+            </div>
+          </div>
+        }
+      </section>
+
+      <!-- Income Donut & Categories (Protected by Salary/Income Blur) -->
+      <section class="chart-card">
+        <div class="chart-card-head">
+          <div>
+            <h3 class="chart-title">Income &amp; Salary Breakdown</h3>
+            <p class="chart-sub">{{ k.incomeCategories.length }} sources · {{ k.summary.incomeTransactionCount }} transactions</p>
+          </div>
+        </div>
+
+        @if (k.incomeCategories.length === 0) {
+          <div class="chart-empty">No income recorded in {{ k.periodLabel }}.</div>
+        } @else {
+          <div class="donut-layout">
+            <div class="donut-wrap">
+              <svg viewBox="0 0 160 160" class="donut-svg">
+                <circle cx="80" cy="80" r="62" class="donut-track" />
+                @for (seg of incomeDonutSegments(); track seg.category.categoryId) {
+                  <circle
+                    cx="80"
+                    cy="80"
+                    r="62"
+                    class="donut-seg"
+                    [class.active]="hoveredIncomeCatId() === seg.category.categoryId"
+                    [attr.stroke]="seg.color"
+                    [attr.stroke-dasharray]="seg.dashArray"
+                    [attr.stroke-dashoffset]="seg.dashOffset"
+                    (mouseenter)="hoveredIncomeCatId.set(seg.category.categoryId)"
+                    (mouseleave)="hoveredIncomeCatId.set(null)"
+                  />
+                }
+              </svg>
+              <div class="donut-center">
+                @if (hoveredIncomeCategory(); as hc) {
+                  <span class="dc-lbl">{{ hc.categoryName }}</span>
+                  <strong class="dc-val text-income income-sensitive">{{ hc.amount | inrCurrency }}</strong>
+                  <span class="dc-sub">{{ hc.percentage }}% · {{ hc.transactionCount }} txns</span>
+                } @else {
+                  <span class="dc-lbl">Total Income</span>
+                  <strong class="dc-val text-income income-sensitive">{{ k.summary.totalIncome | inrCurrency }}</strong>
+                  <span class="dc-sub">{{ k.summary.incomeTransactionCount }} entries</span>
+                }
+              </div>
+            </div>
+
+            <div class="cat-bars-list">
+              @for (cat of k.incomeCategories; track cat.categoryId) {
+                <div
+                  class="cat-bar-row"
+                  [class.highlighted]="hoveredIncomeCatId() === cat.categoryId"
+                  (mouseenter)="hoveredIncomeCatId.set(cat.categoryId)"
+                  (mouseleave)="hoveredIncomeCatId.set(null)"
+                >
+                  <div class="cat-row-top">
+                    <div class="cat-name-wrap">
+                      <span class="cat-dot" [style.background-color]="cat.categoryColor"></span>
+                      <span class="cat-name">{{ cat.categoryName }}</span>
+                      <span class="cat-cnt-badge">{{ cat.transactionCount }}</span>
+                    </div>
+                    <span class="cat-amt">
+                      <span class="income-sensitive">{{ cat.amount | inrCurrency }}</span> ({{ cat.percentage }}%)
+                    </span>
+                  </div>
+                  <div class="cat-track">
+                    <div class="cat-fill" [style.width.%]="cat.percentage" [style.background-color]="cat.categoryColor"></div>
+                  </div>
+                </div>
+              }
+            </div>
+          </div>
+        }
+      </section>
+    </div>
+
+    <!-- ======================================================== -->
+    <!-- TOP TRANSACTIONS DETAIL LISTS                            -->
+    <!-- ======================================================== -->
+    <div class="split-2-col">
+      <!-- Top Income Transactions -->
+      <section class="chart-card">
+        <div class="chart-card-head">
+          <div>
+            <h3 class="chart-title">Top Income Transactions</h3>
+            <p class="chart-sub">Largest income &amp; salary credits in {{ k.periodLabel }}</p>
+          </div>
+          <span class="count-pill income">Top {{ k.topIncomeTransactions.length }}</span>
+        </div>
+
+        @if (k.topIncomeTransactions.length === 0) {
+          <div class="chart-empty">No income transactions in this period.</div>
+        } @else {
+          <div class="top-txn-list">
+            @for (tx of k.topIncomeTransactions; track tx.id) {
+              <div class="top-txn-row">
+                <div class="txn-left">
+                  <span class="txn-cat-dot" [style.background-color]="tx.categoryColor"></span>
+                  <div>
+                    <div class="txn-cat-name">{{ tx.categoryName }}</div>
+                    <div class="txn-meta">{{ tx.transactionDate | date:'mediumDate' }}{{ tx.note ? ' · ' + tx.note : '' }}</div>
+                  </div>
+                </div>
+                <div class="txn-amt text-income income-sensitive">+{{ tx.amount | inrCurrency }}</div>
+              </div>
+            }
+          </div>
+        }
+      </section>
+
+      <!-- Top Expense Transactions -->
+      <section class="chart-card">
+        <div class="chart-card-head">
+          <div>
+            <h3 class="chart-title">Top Expense Transactions</h3>
+            <p class="chart-sub">Largest expenses recorded in {{ k.periodLabel }}</p>
+          </div>
+          <span class="count-pill expense">Top {{ k.topExpenseTransactions.length }}</span>
+        </div>
+
+        @if (k.topExpenseTransactions.length === 0) {
+          <div class="chart-empty">No expense transactions in this period.</div>
+        } @else {
+          <div class="top-txn-list">
+            @for (tx of k.topExpenseTransactions; track tx.id) {
+              <div class="top-txn-row">
+                <div class="txn-left">
+                  <span class="txn-cat-dot" [style.background-color]="tx.categoryColor"></span>
+                  <div>
+                    <div class="txn-cat-name">{{ tx.categoryName }}</div>
+                    <div class="txn-meta">{{ tx.transactionDate | date:'mediumDate' }}{{ tx.note ? ' · ' + tx.note : '' }}</div>
+                  </div>
+                </div>
+                <div class="txn-amt text-expense">-{{ tx.amount | inrCurrency }}</div>
+              </div>
+            }
+          </div>
+        }
+      </section>
+    </div>
+  }
+</div>

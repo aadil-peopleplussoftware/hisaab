@@ -221,6 +221,82 @@ import { RoleRightsService, ModuleRight, RoleSummary, UserRoleAssignment } from 
               </button>
             </div>
 
+            <div class="theme-toggle-box nav-mode-pref-box">
+              <div class="theme-info">
+                <strong>Navigation Layout <span class="local-only-tag">Local Only</span></strong>
+                <span>
+                  {{ themeService.navigationMode() === 'menu' ? 'Menu Mode (All modules with icons)' : 'Sidebar Mode (' + themeService.sidebarPosition() + ')' }}
+                </span>
+              </div>
+              <div class="nav-mode-segmented" role="group" aria-label="Navigation Mode">
+                <button
+                  type="button"
+                  class="nav-seg-btn"
+                  [class.active]="themeService.navigationMode() === 'sidebar'"
+                  (click)="themeService.setNavigationMode('sidebar')"
+                >
+                  Sidebar
+                </button>
+                <button
+                  type="button"
+                  class="nav-seg-btn"
+                  [class.active]="themeService.navigationMode() === 'menu'"
+                  (click)="themeService.setNavigationMode('menu')"
+                >
+                  Menu
+                </button>
+              </div>
+            </div>
+
+            @if (themeService.navigationMode() === 'menu') {
+              <div class="theme-toggle-box nav-mode-pref-box">
+                <div class="theme-info">
+                  <strong>Menu Display Style</strong>
+                  <span>Choose category bar + All Modules panel, or always-visible icon strip</span>
+                </div>
+                <div class="nav-mode-segmented" role="group" aria-label="Menu Display Style">
+                  <button
+                    type="button"
+                    class="nav-seg-btn"
+                    [class.active]="themeService.menuStyle() === 'bar'"
+                    (click)="themeService.setMenuStyle('bar')"
+                  >
+                    Category Bar
+                  </button>
+                  <button
+                    type="button"
+                    class="nav-seg-btn"
+                    [class.active]="themeService.menuStyle() === 'grid-strip'"
+                    (click)="themeService.setMenuStyle('grid-strip')"
+                  >
+                    Icon Strip
+                  </button>
+                </div>
+              </div>
+            }
+
+            <div class="theme-toggle-box" style="grid-column: 1 / -1;">
+              <div class="theme-info">
+                <strong>Hide / Blur Salary &amp; Income Amounts</strong>
+                <span>
+                  {{ themeService.incomeBlurMode()
+                    ? 'ON — All salary & income figures are strictly blurred across charts, cards & ledgers (expenses stay visible).'
+                    : 'OFF — Salary & income amounts are clearly visible. Turn ON to hide earnings from onlookers.' }}
+                </span>
+              </div>
+              <button
+                type="button"
+                class="toggle-pill"
+                [class.on]="themeService.incomeBlurMode()"
+                [disabled]="savingIncomePrivacy()"
+                (click)="toggleIncomeBlurFlag()"
+                role="switch"
+                [attr.aria-checked]="themeService.incomeBlurMode()"
+              >
+                {{ themeService.incomeBlurMode() ? 'ON (BLURRED)' : 'OFF (VISIBLE)' }}
+              </button>
+            </div>
+
             <div class="form-actions">
               <button type="submit" class="btn-primary" [disabled]="saving()">
                 {{ saving() ? 'Saving...' : 'Save Preferences' }}
@@ -531,65 +607,183 @@ import { RoleRightsService, ModuleRight, RoleSummary, UserRoleAssignment } from 
             </div>
           </div>
 
-          <!-- Sidebar Position & Layout (4 Options) -->
+          <!-- Navigation Mode: Sidebar vs Menu (Local Only) -->
           <div class="studio-block">
             <div class="studio-header-with-filter">
               <div>
-                <h4 class="studio-subheading">Sidebar Position & Layout (4 Options)</h4>
-                <p class="studio-subdesc">Configure your desktop layout: standard left, right-aligned, top navigation, or slim mini-bar.</p>
+                <h4 class="studio-subheading">Navigation Mode: Sidebar vs Menu <span class="local-only-tag">Saved Locally</span></h4>
+                <p class="studio-subdesc">Switch between the classic persistent sidebar and a full-width top menu displaying all modules with icons. Saved only in this browser.</p>
               </div>
             </div>
             <div class="sidebar-picker-grid">
-              @for (sp of themeService.availableSidebarPositions; track sp.id) {
+              @for (nm of themeService.availableNavigationModes; track nm.id) {
                 <div
-                  class="sidebar-select-card"
-                  [class.active]="themeService.sidebarPosition() === sp.id"
-                  (click)="themeService.setSidebarPosition(sp.id)"
+                  class="sidebar-select-card nav-mode-card"
+                  [class.active]="themeService.navigationMode() === nm.id"
+                  (click)="themeService.setNavigationMode(nm.id)"
                 >
                   <div class="sidebar-card-header">
                     <div class="pos-badge">
-                      @if (sp.id === 'left') {
+                      @if (nm.id === 'sidebar') {
                         <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8">
-                          <rect x="3" y="3" width="18" height="18" rx="2"/><line x1="9" y1="3" x2="9" y2="21"/>
-                        </svg>
-                      } @else if (sp.id === 'right') {
-                        <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8">
-                          <rect x="3" y="3" width="18" height="18" rx="2"/><line x1="15" y1="3" x2="15" y2="21"/>
-                        </svg>
-                      } @else if (sp.id === 'top') {
-                        <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8">
-                          <rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/>
+                          <rect x="3" y="3" width="18" height="18" rx="2" />
+                          <line x1="9" y1="3" x2="9" y2="21" />
                         </svg>
                       } @else {
                         <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8">
-                          <rect x="3" y="3" width="18" height="18" rx="2"/><line x1="6" y1="3" x2="6" y2="21"/>
+                          <rect x="3" y="3" width="18" height="18" rx="2" />
+                          <line x1="3" y1="8" x2="21" y2="8" />
+                          <rect x="6" y="11" width="3" height="3" rx="0.5" />
+                          <rect x="10.5" y="11" width="3" height="3" rx="0.5" />
+                          <rect x="15" y="11" width="3" height="3" rx="0.5" />
                         </svg>
                       }
                     </div>
                     <div class="sidebar-title-wrap">
-                      <span class="pos-title">{{ sp.name }}</span>
-                      <span class="badge">{{ sp.badge }}</span>
+                      <span class="pos-title">{{ nm.name }}</span>
+                      <span class="badge">{{ nm.badge }}</span>
                     </div>
                   </div>
                   <div class="pos-desc-wrap">
-                    <p class="pos-desc">{{ sp.description }}</p>
+                    <p class="pos-desc">{{ nm.description }}</p>
                   </div>
                   <div class="sidebar-card-footer">
-                    @if (themeService.sidebarPosition() === sp.id) {
+                    @if (themeService.navigationMode() === nm.id) {
                       <span class="active-tag-pill">
                         <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="3">
                           <polyline points="20 6 9 17 4 12"/>
                         </svg>
-                        Active Layout
+                        Active Mode
                       </span>
                     } @else {
-                      <span class="select-hint-text">Select layout</span>
+                      <span class="select-hint-text">Switch to {{ nm.badge | lowercase }}</span>
                     }
                   </div>
                 </div>
               }
             </div>
           </div>
+
+          <!-- Conditional Layout Options: Sidebar Position OR Menu Style -->
+          @if (themeService.navigationMode() === 'sidebar') {
+            <div class="studio-block">
+              <div class="studio-header-with-filter">
+                <div>
+                  <h4 class="studio-subheading">Sidebar Position & Layout (4 Options)</h4>
+                  <p class="studio-subdesc">Configure your desktop layout: standard left, right-aligned, top navigation, or slim mini-bar.</p>
+                </div>
+              </div>
+              <div class="sidebar-picker-grid">
+                @for (sp of themeService.availableSidebarPositions; track sp.id) {
+                  <div
+                    class="sidebar-select-card"
+                    [class.active]="themeService.sidebarPosition() === sp.id"
+                    (click)="themeService.setSidebarPosition(sp.id)"
+                  >
+                    <div class="sidebar-card-header">
+                      <div class="pos-badge">
+                        @if (sp.id === 'left') {
+                          <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8">
+                            <rect x="3" y="3" width="18" height="18" rx="2"/><line x1="9" y1="3" x2="9" y2="21"/>
+                          </svg>
+                        } @else if (sp.id === 'right') {
+                          <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8">
+                            <rect x="3" y="3" width="18" height="18" rx="2"/><line x1="15" y1="3" x2="15" y2="21"/>
+                          </svg>
+                        } @else if (sp.id === 'top') {
+                          <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8">
+                            <rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/>
+                          </svg>
+                        } @else {
+                          <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8">
+                            <rect x="3" y="3" width="18" height="18" rx="2"/><line x1="6" y1="3" x2="6" y2="21"/>
+                          </svg>
+                        }
+                      </div>
+                      <div class="sidebar-title-wrap">
+                        <span class="pos-title">{{ sp.name }}</span>
+                        <span class="badge">{{ sp.badge }}</span>
+                      </div>
+                    </div>
+                    <div class="pos-desc-wrap">
+                      <p class="pos-desc">{{ sp.description }}</p>
+                    </div>
+                    <div class="sidebar-card-footer">
+                      @if (themeService.sidebarPosition() === sp.id) {
+                        <span class="active-tag-pill">
+                          <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="3">
+                            <polyline points="20 6 9 17 4 12"/>
+                          </svg>
+                          Active Layout
+                        </span>
+                      } @else {
+                        <span class="select-hint-text">Select layout</span>
+                      }
+                    </div>
+                  </div>
+                }
+              </div>
+            </div>
+          } @else {
+            <div class="studio-block">
+              <div class="studio-header-with-filter">
+                <div>
+                  <h4 class="studio-subheading">Menu Layout Style (2 Options)</h4>
+                  <p class="studio-subdesc">Choose between a tidy category menu bar with an All Modules grid, or an always-visible icon strip of all modules.</p>
+                </div>
+              </div>
+              <div class="sidebar-picker-grid">
+                @for (ms of themeService.availableMenuStyles; track ms.id) {
+                  <div
+                    class="sidebar-select-card"
+                    [class.active]="themeService.menuStyle() === ms.id"
+                    (click)="themeService.setMenuStyle(ms.id)"
+                  >
+                    <div class="sidebar-card-header">
+                      <div class="pos-badge">
+                        @if (ms.id === 'bar') {
+                          <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8">
+                            <rect x="3" y="3" width="18" height="18" rx="2"/>
+                            <line x1="3" y1="8" x2="21" y2="8"/>
+                            <line x1="6" y1="5.5" x2="9" y2="5.5"/>
+                            <line x1="11" y1="5.5" x2="14" y2="5.5"/>
+                          </svg>
+                        } @else {
+                          <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8">
+                            <rect x="3" y="3" width="18" height="18" rx="2"/>
+                            <rect x="5" y="6" width="3" height="3" rx="0.5"/>
+                            <rect x="10.5" y="6" width="3" height="3" rx="0.5"/>
+                            <rect x="16" y="6" width="3" height="3" rx="0.5"/>
+                            <rect x="5" y="11" width="3" height="3" rx="0.5"/>
+                            <rect x="10.5" y="11" width="3" height="3" rx="0.5"/>
+                          </svg>
+                        }
+                      </div>
+                      <div class="sidebar-title-wrap">
+                        <span class="pos-title">{{ ms.name }}</span>
+                        <span class="badge">{{ ms.badge }}</span>
+                      </div>
+                    </div>
+                    <div class="pos-desc-wrap">
+                      <p class="pos-desc">{{ ms.description }}</p>
+                    </div>
+                    <div class="sidebar-card-footer">
+                      @if (themeService.menuStyle() === ms.id) {
+                        <span class="active-tag-pill">
+                          <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="3">
+                            <polyline points="20 6 9 17 4 12"/>
+                          </svg>
+                          Active Style
+                        </span>
+                      } @else {
+                        <span class="select-hint-text">Select style</span>
+                      }
+                    </div>
+                  </div>
+                }
+              </div>
+            </div>
+          }
 
           <!-- Multi-Currency Display Preference -->
           <div class="studio-block">
@@ -1397,6 +1591,24 @@ import { RoleRightsService, ModuleRight, RoleSummary, UserRoleAssignment } from 
 
       <!-- TAB 4: Privacy & Danger Zone -->
       @if (activeTab() === 'privacy') {
+        <div class="card-section" style="margin-bottom: 1.5rem;">
+          <h3>Salary &amp; Income Privacy Shield</h3>
+          <p class="section-desc">
+            Keep your salary and income totals hidden when sharing your screen or using Hisaab around others.
+            Expenses remain visible while all income/salary figures stay strictly blurred until you turn this flag OFF.
+          </p>
+
+          <div class="setting-switch-card" (click)="toggleIncomeBlurFlag()">
+            <div class="switch-content">
+              <strong>Hide / Blur Salary &amp; Income Amounts</strong>
+              <p>Strictly blurs income totals, salary rows, and income chart values everywhere (no hover reveal).</p>
+            </div>
+            <div class="toggle-pill" [class.on]="themeService.incomeBlurMode()">
+              {{ themeService.incomeBlurMode() ? 'ON (BLURRED)' : 'OFF (VISIBLE)' }}
+            </div>
+          </div>
+        </div>
+
         <div class="card-section danger-zone-card">
           <h3 class="danger-title">Danger Zone: Account Deletion</h3>
           <p class="danger-desc">
@@ -1944,6 +2156,56 @@ import { RoleRightsService, ModuleRight, RoleSummary, UserRoleAssignment } from 
       &:hover {
         background: var(--color-bg-subtle);
         border-color: var(--color-text-muted);
+      }
+    }
+
+    .local-only-tag {
+      display: inline-block;
+      margin-left: 6px;
+      padding: 1px 6px;
+      border-radius: 9999px;
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.03em;
+      background: var(--color-accent-subtle);
+      color: var(--color-primary);
+      border: 1px solid var(--color-border);
+      vertical-align: middle;
+    }
+
+    .nav-mode-pref-box {
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+
+    .nav-mode-segmented {
+      display: inline-flex;
+      padding: 3px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--color-border);
+      background: var(--color-bg-card);
+      gap: 3px;
+      flex-shrink: 0;
+    }
+
+    .nav-seg-btn {
+      padding: 0.4rem 0.9rem;
+      border: none;
+      border-radius: calc(var(--radius-md) - 2px);
+      background: transparent;
+      color: var(--color-text-muted);
+      font-size: 0.8125rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease;
+
+      &:hover {
+        color: var(--color-text-main);
+      }
+
+      &.active {
+        background: var(--color-primary);
+        color: var(--color-primary-contrast, #ffffff);
       }
     }
 
@@ -3992,6 +4254,7 @@ export class SettingsComponent implements OnInit {
   readonly profile = signal<UserProfile | null>(null);
   readonly categories = signal<Category[]>([]);
   readonly saving = signal<boolean>(false);
+  readonly savingIncomePrivacy = signal<boolean>(false);
   readonly exporting = signal<string | null>(null);
   readonly alertMessage = signal<string | null>(null);
   readonly isAlertError = signal<boolean>(false);
@@ -4157,6 +4420,9 @@ export class SettingsComponent implements OnInit {
         this.prefForm.fullName = data.fullName;
         this.prefForm.timezone = data.timezone;
         this.prefForm.locale = data.locale;
+        if (typeof data.hideIncomeAmounts === 'boolean') {
+          this.themeService.setIncomeBlurMode(data.hideIncomeAmounts);
+        }
       },
       error: () => {
         // Fallback to authService currentUser if endpoint fails
@@ -4195,6 +4461,32 @@ export class SettingsComponent implements OnInit {
         }
       });
     }
+  }
+
+  toggleIncomeBlurFlag(): void {
+    if (this.savingIncomePrivacy()) return;
+    const nextValue = !this.themeService.incomeBlurMode();
+    this.savingIncomePrivacy.set(true);
+    this.themeService.setIncomeBlurMode(nextValue);
+    this.themeService.playClickSound();
+
+    this.settingsService.updateIncomePrivacy(nextValue).subscribe({
+      next: (res) => {
+        this.themeService.setIncomeBlurMode(res.hideIncomeAmounts);
+        this.savingIncomePrivacy.set(false);
+        this.alertMessage.set(
+          res.hideIncomeAmounts
+            ? 'Salary & Income Blur is now ON. All income/salary amounts are strictly blurred.'
+            : 'Salary & Income Blur is now OFF. All income/salary amounts are visible.'
+        );
+        this.isAlertError.set(false);
+      },
+      error: () => {
+        this.savingIncomePrivacy.set(false);
+        this.alertMessage.set('Updated locally, but failed to sync income privacy flag to server.');
+        this.isAlertError.set(true);
+      }
+    });
   }
 
   savePreferences(): void {

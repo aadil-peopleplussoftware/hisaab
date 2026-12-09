@@ -89,6 +89,41 @@ public class SettingsController : ApiControllerBase
         return Ok(result.Data);
     }
 
+    [HttpGet("income-privacy")]
+    public async Task<IActionResult> GetIncomePrivacy(CancellationToken cancellationToken)
+    {
+        if (!_currentUserService.UserId.HasValue) return Unauthorized();
+
+        var result = await _identityService.GetIncomePrivacyAsync(_currentUserService.UserId.Value, cancellationToken);
+        if (!result.Succeeded)
+        {
+            return NotFound(new { error = result.Errors.FirstOrDefault() });
+        }
+
+        return Ok(new { hideIncomeAmounts = result.Data });
+    }
+
+    [HttpPut("income-privacy")]
+    public async Task<IActionResult> UpdateIncomePrivacy([FromBody] UpdateIncomePrivacyRequest request, CancellationToken cancellationToken)
+    {
+        if (!_currentUserService.UserId.HasValue) return Unauthorized();
+
+        var result = await _identityService.UpdateIncomePrivacyAsync(_currentUserService.UserId.Value, request.HideIncomeAmounts, cancellationToken);
+        if (!result.Succeeded)
+        {
+            return BadRequest(new { errors = result.Errors });
+        }
+
+        await _auditService.LogAsync(
+            "IncomePrivacyUpdated",
+            "User",
+            _currentUserService.UserId.ToString(),
+            $"Set HideIncomeAmounts = {request.HideIncomeAmounts}",
+            cancellationToken);
+
+        return Ok(new { hideIncomeAmounts = result.Data });
+    }
+
     [HttpGet("export/json")]
     public async Task<IActionResult> ExportAllDataJson(CancellationToken cancellationToken)
     {
@@ -323,3 +358,4 @@ public class SettingsController : ApiControllerBase
 }
 
 public record UpdatePreferencesRequest(string FullName, string? AvatarUrl, string? Timezone, string? Locale);
+public record UpdateIncomePrivacyRequest(bool HideIncomeAmounts);

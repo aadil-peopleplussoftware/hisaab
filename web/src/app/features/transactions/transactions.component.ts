@@ -38,6 +38,19 @@ export type DatePreset =
         </div>
 
         <div class="console-header-actions">
+          <!-- Transaction KPI Shortcut -->
+          <a
+            routerLink="/transaction-kpi"
+            class="btn-console-pill outlined"
+            title="Open Transaction Income & Expense KPIs and Charts"
+          >
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M21.21 15.89A10 10 0 1 1 8 2.83"></path>
+              <path d="M22 12A10 10 0 0 0 12 2v10z"></path>
+            </svg>
+            <span>Transaction KPI →</span>
+          </a>
+
           <!-- Import / Export Pill Button -->
           <a
             routerLink="/data-transfer"
@@ -74,7 +87,7 @@ export type DatePreset =
           <div class="metric-caption-row">
             <span class="metric-caption">Total Income</span>
           </div>
-          <div class="metric-amount font-google text-income">
+          <div class="metric-amount font-google text-income income-sensitive">
             {{ (summary()?.totalIncome || 0) | inrCurrency }}
           </div>
           <div class="metric-trend-row positive">
@@ -551,7 +564,7 @@ export type DatePreset =
 
                     <!-- Amount -->
                     <td class="col-amount text-right font-google">
-                      <span [class.income-val]="txn.type === 1" [class.expense-val]="txn.type === 2">
+                      <span [class.income-val]="txn.type === 1" [class.expense-val]="txn.type === 2" [class.income-sensitive]="txn.type === 1">
                         {{ txn.type === 1 ? '+' : '-' }}{{ txn.amount | inrCurrency }}
                       </span>
                     </td>

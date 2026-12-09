@@ -324,7 +324,7 @@ import { ThemeService } from '../../core/services/theme.service';
                     <!-- Amount -->
                     <td>
                       @if (item.amount !== null && item.amount !== undefined) {
-                        <span class="amount-val" [class.mask-amount]="themeService.privacyMode()">
+                        <span class="amount-val" [class.mask-amount]="themeService.privacyMode()" [class.income-sensitive]="item.subType === 'Income'">
                           {{ item.currency === 'USD' ? '$' : '₹' }} {{ item.amount | number:'1.2-2' }}
                         </span>
                       } @else {

@@ -8,6 +8,7 @@ public class ApplicationUser : IdentityUser<Guid>
     public string? AvatarUrl { get; set; }
     public string Timezone { get; set; } = "Asia/Kolkata";
     public string Locale { get; set; } = "en-IN";
+    public bool HideIncomeAmounts { get; set; } = false;
     public bool IsActive { get; set; } = true;
     public DateTime CreatedAtUtc { get; set; } = DateTime.UtcNow;
     public DateTime? UpdatedAtUtc { get; set; }

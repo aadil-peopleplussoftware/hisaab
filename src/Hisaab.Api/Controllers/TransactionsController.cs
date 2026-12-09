@@ -2,6 +2,7 @@ using Hisaab.Application.Features.Transactions.Commands.CreateTransaction;
 using Hisaab.Application.Features.Transactions.Commands.DeleteTransaction;
 using Hisaab.Application.Features.Transactions.Commands.UpdateTransaction;
 using Hisaab.Application.Features.Transactions.DTOs;
+using Hisaab.Application.Features.Transactions.Queries.GetTransactionKpi;
 using Hisaab.Application.Features.Transactions.Queries.GetTransactions;
 using Hisaab.Domain.Enums;
 using Microsoft.AspNetCore.Authorization;
@@ -26,6 +27,23 @@ public class TransactionsController : ApiControllerBase
         CancellationToken cancellationToken = default)
     {
         var query = new GetTransactionsQuery(month, startDate, endDate, type, categoryId, search, page, pageSize);
+        var result = await Mediator.Send(query, cancellationToken);
+        return Ok(result.Data);
+    }
+
+    [HttpGet("kpi")]
+    [ProducesResponseType(typeof(TransactionKpiResponseDto), StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetTransactionKpi(
+        [FromQuery] string? periodType = "month",
+        [FromQuery] string? date = null,
+        [FromQuery] string? month = null,
+        [FromQuery] int? year = null,
+        [FromQuery] DateTime? startDate = null,
+        [FromQuery] DateTime? endDate = null,
+        [FromQuery] int? days = null,
+        CancellationToken cancellationToken = default)
+    {
+        var query = new GetTransactionKpiQuery(periodType, date, month, year, startDate, endDate, days);
         var result = await Mediator.Send(query, cancellationToken);
         return Ok(result.Data);
     }

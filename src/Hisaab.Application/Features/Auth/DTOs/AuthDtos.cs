@@ -25,6 +25,7 @@ public record UserProfileDto(
     string Role,
     string Timezone,
     string Locale,
-    DateTime CreatedAtUtc
+    DateTime CreatedAtUtc,
+    bool HideIncomeAmounts = false
 );
 

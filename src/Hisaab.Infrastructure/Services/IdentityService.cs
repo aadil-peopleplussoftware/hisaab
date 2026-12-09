@@ -276,7 +276,8 @@ public class IdentityService : IIdentityService
             role,
             user.Timezone,
             user.Locale,
-            user.CreatedAtUtc
+            user.CreatedAtUtc,
+            user.HideIncomeAmounts
         );
 
         return Result<UserProfileDto>.Success(dto);
@@ -309,6 +310,36 @@ public class IdentityService : IIdentityService
         }
 
         return await GetProfileAsync(userId, cancellationToken);
+    }
+
+    public async Task<Result<bool>> GetIncomePrivacyAsync(Guid userId, CancellationToken cancellationToken = default)
+    {
+        var user = await _userManager.FindByIdAsync(userId.ToString());
+        if (user == null || user.IsDeleted)
+        {
+            return Result<bool>.Failure("User not found.");
+        }
+        return Result<bool>.Success(user.HideIncomeAmounts);
+    }
+
+    public async Task<Result<bool>> UpdateIncomePrivacyAsync(Guid userId, bool hideIncomeAmounts, CancellationToken cancellationToken = default)
+    {
+        var user = await _userManager.FindByIdAsync(userId.ToString());
+        if (user == null || user.IsDeleted)
+        {
+            return Result<bool>.Failure("User not found.");
+        }
+
+        user.HideIncomeAmounts = hideIncomeAmounts;
+        user.UpdatedAtUtc = _dateTimeService.UtcNow;
+
+        var updateResult = await _userManager.UpdateAsync(user);
+        if (!updateResult.Succeeded)
+        {
+            return Result<bool>.Failure(updateResult.Errors.Select(e => e.Description));
+        }
+
+        return Result<bool>.Success(user.HideIncomeAmounts);
     }
 
     public async Task<Result> ChangePasswordAsync(

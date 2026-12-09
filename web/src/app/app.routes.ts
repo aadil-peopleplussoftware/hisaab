@@ -53,6 +53,12 @@ export const routes: Routes = [
         loadComponent: () => import('./features/transactions/transactions.component').then(m => m.TransactionsComponent)
       },
       {
+        path: 'transaction-kpi',
+        canActivate: [authGuard, roleRightsGuard],
+        data: { module: 'TransactionKpi' },
+        loadComponent: () => import('./features/transaction-kpi/transaction-kpi.component').then(m => m.TransactionKpiComponent)
+      },
+      {
         path: 'loans',
         canActivate: [authGuard, roleRightsGuard],
         data: { module: 'Loans' },

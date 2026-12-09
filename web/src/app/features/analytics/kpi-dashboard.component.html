@@ -478,7 +478,7 @@
       <section class="console-metrics-card">
         <div class="metric-cell">
           <span class="metric-label">TOTAL MONTHLY INFLOW</span>
-          <div class="metric-value text-success amount">
+          <div class="metric-value text-success amount income-sensitive">
             {{ d.monthlyOverview.totalIncome | inrCurrency }}
           </div>
           <span class="metric-subtext">All verified receipts</span>
@@ -554,7 +554,7 @@
               <div class="breakdown-item">
                 <div class="breakdown-meta">
                   <span class="cat-name">{{ cat.categoryName }}</span>
-                  <span class="cat-amount">{{ cat.amount | inrCurrency }} ({{ cat.percentage | number:'1.1-1' }}%)</span>
+                  <span class="cat-amount income-sensitive">{{ cat.amount | inrCurrency }} ({{ cat.percentage | number:'1.1-1' }}%)</span>
                 </div>
                 <div class="progress-bar-wrap">
                   <div class="progress-fill warning" [style.width.%]="cat.percentage"></div>
@@ -580,7 +580,7 @@
               <div class="breakdown-item">
                 <div class="breakdown-meta">
                   <span class="cat-name">{{ cat.categoryName }}</span>
-                  <span class="cat-amount">{{ cat.amount | inrCurrency }} ({{ cat.percentage | number:'1.1-1' }}%)</span>
+                  <span class="cat-amount income-sensitive">{{ cat.amount | inrCurrency }} ({{ cat.percentage | number:'1.1-1' }}%)</span>
                 </div>
                 <div class="progress-bar-wrap">
                   <div class="progress-fill success" [style.width.%]="cat.percentage"></div>
