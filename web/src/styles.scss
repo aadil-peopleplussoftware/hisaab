@@ -32,15 +32,44 @@
    ========================================================================== */
 
 :root {
-  /* Typography - Modern Crisp Sans & Monospace Font Stack */
-  --font-family-base: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  --font-family-google: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  /* Typography - Hybrid Google Material 3 + Microsoft Fluent 2 Font Stack */
+  --font-family-base: 'Inter', 'Roboto', 'Segoe UI', -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+  --font-family-display: 'Inter', 'Plus Jakarta Sans', 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-family-google: var(--font-family-display);
   --font-family-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
 
-  /* Modern Clean Enterprise Palette (Matches Login Portal) */
+  /* Standardized Enterprise Type Scale */
+  --text-2xs: 0.6875rem;   /* 11px - micro metadata, section headers */
+  --text-xs: 0.75rem;      /* 12px - table headers, badges, captions */
+  --text-sm: 0.8125rem;    /* 13px - secondary UI, buttons, nav items */
+  --text-base: 0.875rem;   /* 14px - primary body copy */
+  --text-md: 1rem;         /* 16px - card / section headings (h2) */
+  --text-lg: 1.125rem;     /* 18px - sub-page & modal titles */
+  --text-xl: 1.375rem;     /* 22px - page titles (h1) */
+  --text-2xl: 1.75rem;     /* 28px - hero KPI figures */
+
+  --leading-tight: 1.25;
+  --leading-snug: 1.35;
+  --leading-normal: 1.5;
+  --tracking-tight: -0.02em;
+  --tracking-normal: -0.005em;
+  --tracking-wide: 0.06em;
+
+  /* Standardized Z-Index Scale */
+  --z-sticky: 20;
+  --z-header: 30;
+  --z-dropdown: 60;
+  --z-drawer: 90;
+  --z-palette: 110;
+  --z-modal: 200;
+  --z-confirm: 300;
+  --z-toast: 400;
+
+  /* Modern Clean Enterprise Palette */
   --color-canvas-default: #ffffff;
   --color-canvas-subtle: #f1f5f8;
   --color-canvas-surface: #f8fafc;
+  --color-bg-elevated: #ffffff;
   --color-border-default: #e2e8f0;
   --color-border-muted: #e5e7eb;
   --color-border-subtle: #f1f5f9;
@@ -55,7 +84,7 @@
   --color-accent-subtle: #ecfdf5;
   --color-accent-hover: #008d4c;
 
-  /* Nav Active State (Compact Clean Pill) */
+  /* Sidebar & Nav Tokens */
   --color-nav-active-bg: #ecfdf5;
   --color-nav-active-fg: #00a65a;
   --color-nav-active-icon: #00a65a;
@@ -63,6 +92,31 @@
   --color-nav-hover-fg: #111827;
   --color-sidebar-bg: #ffffff;
   --color-sidebar-border: #e2e8f0;
+  --color-sidebar-border-inner: #f1f5f9;
+  --color-sidebar-fg: #1f2937;
+  --color-sidebar-muted: #6b7280;
+  --color-sidebar-nav-fg: #374151;
+  --color-sidebar-nav-icon: #6b7280;
+  --color-sidebar-card-bg: #f8fafc;
+  --color-sidebar-card-border: #e2e8f0;
+  --color-sidebar-card-fg: #1f2937;
+  --color-sidebar-card-muted: #6b7280;
+
+  /* Topbar Tokens */
+  --color-header-bg: #ffffff;
+  --color-header-border: #e2e8f0;
+  --color-header-fg: #1f2937;
+  --color-header-btn-bg: #f8fafc;
+  --color-header-btn-border: #e2e8f0;
+  --color-header-btn-fg: #374151;
+  --color-header-tool-fg: #6b7280;
+  --color-header-tool-hover-bg: #f1f5f9;
+  --color-header-tool-hover-border: #cbd5e1;
+  --color-header-key-bg: #f1f5f9;
+  --color-header-key-border: #e2e8f0;
+  --color-header-key-fg: #374151;
+  --color-header-cta-bg: var(--color-btn-primary-bg);
+  --color-header-cta-fg: var(--color-btn-primary-text);
 
   /* Button System Tokens */
   --color-btn-text: #374151;
@@ -83,11 +137,15 @@
   --color-btn-danger-hover-bg: #dc2626;
   --color-btn-danger-hover-text: #ffffff;
 
+  --color-disabled-bg: #f1f5f9;
+  --color-disabled-fg: #9ca3af;
+  --color-overlay-backdrop: rgba(15, 23, 42, 0.48);
+
   /* Notifications Pill */
   --color-notif-bg: #fef2f2;
   --color-notif-fg: #dc2626;
 
-  /* Semantic Financial Colors */
+  /* Semantic Financial & Badge Colors */
   --color-income: #00a65a;
   --color-income-bg: #ecfdf5;
   --color-income-border: #a7f3d0;
@@ -103,6 +161,14 @@
   --color-epf: #0d9488;
   --color-epf-bg: #f0fdfa;
   --color-epf-border: #99f6e4;
+  --color-badge-warning-bg: #fffbeb;
+  --color-badge-warning-fg: #b45309;
+  --color-badge-warning-border: #fde68a;
+  --color-badge-info-bg: #eff6ff;
+  --color-badge-info-fg: #1d4ed8;
+  --color-badge-info-border: #bfdbfe;
+  --color-badge-neutral-bg: #f1f5f9;
+  --color-badge-neutral-fg: #475569;
 
   /* Universal App Surface Tokens */
   --color-bg-app: #f1f5f8;
@@ -114,7 +180,7 @@
   --color-text-main: #1f2937;
   --color-text-secondary: #4b5563;
   --color-text-muted: #6b7280;
-  --color-text-subtle: #9ca3af;
+  --color-text-subtle: #6b7280;
   --color-primary: #00a65a;
   --color-primary-hover: #008d4c;
   --color-primary-active: #00733e;
@@ -129,7 +195,7 @@
   --radius-sm: 4px;
   --radius-md: 6px;
   --radius-lg: 8px;
-  --radius-pill: 6px;
+  --radius-pill: 9999px;
   --radius-full: 9999px;
   --min-touch-target: 36px;
 
@@ -269,9 +335,13 @@ select option {
   --color-sidebar-border: #1e222d;
   --color-sidebar-border-inner: #161922;
   --color-sidebar-fg: #f8fafc;
-  --color-sidebar-muted: #8b949e;
+  --color-sidebar-muted: #94a3b8;
   --color-sidebar-nav-fg: #cbd5e1;
   --color-sidebar-nav-icon: #94a3b8;
+  --color-sidebar-card-bg: rgba(255, 255, 255, 0.06);
+  --color-sidebar-card-border: #272c38;
+  --color-sidebar-card-fg: #f8fafc;
+  --color-sidebar-card-muted: #94a3b8;
   --color-nav-hover-bg: rgba(255, 255, 255, 0.08);
   --color-nav-hover-fg: #ffffff;
   --color-nav-active-bg: rgba(94, 106, 210, 0.24);
@@ -382,6 +452,10 @@ select option {
   --color-sidebar-muted: #94a3b8;
   --color-sidebar-nav-fg: #cbd5e1;
   --color-sidebar-nav-icon: #94a3b8;
+  --color-sidebar-card-bg: rgba(255, 255, 255, 0.06);
+  --color-sidebar-card-border: #24334f;
+  --color-sidebar-card-fg: #f8fafc;
+  --color-sidebar-card-muted: #94a3b8;
   --color-nav-hover-bg: rgba(255, 255, 255, 0.08);
   --color-nav-hover-fg: #ffffff;
   --color-nav-active-bg: rgba(37, 99, 235, 0.25);
@@ -489,9 +563,13 @@ select option {
   --color-sidebar-border: #d4af37;
   --color-sidebar-border-inner: rgba(212, 175, 55, 0.22);
   --color-sidebar-fg: #f7f5ed;
-  --color-sidebar-muted: #a3b899;
+  --color-sidebar-muted: #b8c9b0;
   --color-sidebar-nav-fg: #e8e4d3;
   --color-sidebar-nav-icon: #b8c5af;
+  --color-sidebar-card-bg: rgba(255, 255, 255, 0.07);
+  --color-sidebar-card-border: rgba(212, 175, 55, 0.35);
+  --color-sidebar-card-fg: #f7f5ed;
+  --color-sidebar-card-muted: #b8c9b0;
   --color-nav-hover-bg: rgba(255, 255, 255, 0.10);
   --color-nav-hover-fg: #ffffff;
   --color-nav-active-bg: rgba(212, 175, 55, 0.26);
@@ -511,6 +589,8 @@ select option {
   --color-header-key-bg: rgba(255, 255, 255, 0.14);
   --color-header-key-border: rgba(212, 175, 55, 0.50);
   --color-header-key-fg: #f7f5ed;
+  --color-header-cta-bg: #059669;
+  --color-header-cta-fg: #ffffff;
 }
 
 /* 4. Bordeaux Wine & Champagne Ivory (Regal Luxury Private Banking) */
@@ -599,9 +679,13 @@ select option {
   --color-sidebar-border: #e5c158;
   --color-sidebar-border-inner: rgba(229, 193, 88, 0.22);
   --color-sidebar-fg: #faf6f0;
-  --color-sidebar-muted: #cbb4bd;
+  --color-sidebar-muted: #d9c2cb;
   --color-sidebar-nav-fg: #ede4e8;
   --color-sidebar-nav-icon: #d6c3cb;
+  --color-sidebar-card-bg: rgba(255, 255, 255, 0.07);
+  --color-sidebar-card-border: rgba(229, 193, 88, 0.35);
+  --color-sidebar-card-fg: #faf6f0;
+  --color-sidebar-card-muted: #d9c2cb;
   --color-nav-hover-bg: rgba(255, 255, 255, 0.10);
   --color-nav-hover-fg: #ffffff;
   --color-nav-active-bg: rgba(229, 193, 88, 0.26);
@@ -621,6 +705,8 @@ select option {
   --color-header-key-bg: rgba(255, 255, 255, 0.14);
   --color-header-key-border: rgba(229, 193, 88, 0.50);
   --color-header-key-fg: #faf6f0;
+  --color-header-cta-bg: #b91c1c;
+  --color-header-cta-fg: #ffffff;
 }
 
 /* 5. Pitch Black & Studio Paper (High-Fashion Monochromatic Precision) */
@@ -711,6 +797,10 @@ select option {
   --color-sidebar-muted: #a1a1aa;
   --color-sidebar-nav-fg: #d4d4d8;
   --color-sidebar-nav-icon: #a1a1aa;
+  --color-sidebar-card-bg: rgba(255, 255, 255, 0.06);
+  --color-sidebar-card-border: #3f3f46;
+  --color-sidebar-card-fg: #fafafa;
+  --color-sidebar-card-muted: #a1a1aa;
   --color-nav-hover-bg: rgba(255, 255, 255, 0.08);
   --color-nav-hover-fg: #ffffff;
   --color-nav-active-bg: rgba(255, 255, 255, 0.15);
@@ -730,6 +820,8 @@ select option {
   --color-header-key-bg: rgba(255, 255, 255, 0.12);
   --color-header-key-border: #3f3f46;
   --color-header-key-fg: #fafafa;
+  --color-header-cta-bg: #ffffff;
+  --color-header-cta-fg: #09090b;
 }
 
 /* --------------------------------------------------------------------------
@@ -826,6 +918,10 @@ select option {
   --color-sidebar-muted: #627588;
   --color-sidebar-nav-fg: #425466;
   --color-sidebar-nav-icon: #627588;
+  --color-sidebar-card-bg: #f6f9fc;
+  --color-sidebar-card-border: #e3e8ee;
+  --color-sidebar-card-fg: #0a2540;
+  --color-sidebar-card-muted: #627588;
   --color-nav-hover-bg: #f8fafc;
   --color-nav-hover-fg: #0a2540;
   --color-nav-active-bg: #f0f2ff;
@@ -934,9 +1030,13 @@ select option {
   --color-sidebar-border: #e5e5ea;
   --color-sidebar-border-inner: #f2f2f7;
   --color-sidebar-fg: #1c1c1e;
-  --color-sidebar-muted: #8e8e93;
+  --color-sidebar-muted: #636366;
   --color-sidebar-nav-fg: #3a3a3c;
-  --color-sidebar-nav-icon: #8e8e93;
+  --color-sidebar-nav-icon: #636366;
+  --color-sidebar-card-bg: #f5f5f7;
+  --color-sidebar-card-border: #e5e5ea;
+  --color-sidebar-card-fg: #1c1c1e;
+  --color-sidebar-card-muted: #636366;
   --color-nav-hover-bg: #f2f2f7;
   --color-nav-hover-fg: #1c1c1e;
   --color-nav-active-bg: rgba(0, 113, 227, 0.10);
@@ -1043,10 +1143,14 @@ select option {
   --color-sidebar-bg: #ffffff;
   --color-sidebar-border: #e2e8f0;
   --color-sidebar-border-inner: #edf2f7;
-  --color-sidebar-fg: #2d3748;
-  --color-sidebar-muted: #718096;
-  --color-sidebar-nav-fg: #4a5568;
-  --color-sidebar-nav-icon: #718096;
+  --color-sidebar-fg: #1a202c;
+  --color-sidebar-muted: #4a5568;
+  --color-sidebar-nav-fg: #2d3748;
+  --color-sidebar-nav-icon: #4a5568;
+  --color-sidebar-card-bg: #f8fafc;
+  --color-sidebar-card-border: #e2e8f0;
+  --color-sidebar-card-fg: #1a202c;
+  --color-sidebar-card-muted: #4a5568;
   --color-nav-hover-bg: #edf2f7;
   --color-nav-hover-fg: #1a202c;
   --color-nav-active-bg: rgba(2, 132, 199, 0.12);
@@ -1153,10 +1257,14 @@ select option {
   --color-sidebar-bg: #f6f1e7;
   --color-sidebar-border: #e1d6c3;
   --color-sidebar-border-inner: #ede5d4;
-  --color-sidebar-fg: #2d261e;
-  --color-sidebar-muted: #776c5e;
+  --color-sidebar-fg: #261f18;
+  --color-sidebar-muted: #635647;
   --color-sidebar-nav-fg: #43392e;
-  --color-sidebar-nav-icon: #8c7e6d;
+  --color-sidebar-nav-icon: #776c5e;
+  --color-sidebar-card-bg: #fdfbf7;
+  --color-sidebar-card-border: #e1d6c3;
+  --color-sidebar-card-fg: #261f18;
+  --color-sidebar-card-muted: #635647;
   --color-nav-hover-bg: #ede5d4;
   --color-nav-hover-fg: #1c1611;
   --color-nav-active-bg: rgba(180, 83, 9, 0.16);
@@ -1267,9 +1375,25 @@ select option {
   --color-sidebar-border: #222225;
   --color-sidebar-border-inner: #121214;
   --color-sidebar-fg: #fafafa;
-  --color-sidebar-muted: #71717a;
+  --color-sidebar-muted: #a1a1aa;
   --color-sidebar-nav-fg: #d4d4d8;
-  --color-sidebar-nav-icon: #71717a;
+  --color-sidebar-nav-icon: #a1a1aa;
+  --color-sidebar-card-bg: #0e0e11;
+  --color-sidebar-card-border: #27272a;
+  --color-sidebar-card-fg: #fafafa;
+  --color-sidebar-card-muted: #a1a1aa;
+  --color-bg-elevated: #141418;
+  --color-badge-warning-bg: rgba(251, 191, 36, 0.14);
+  --color-badge-warning-fg: #fbbf24;
+  --color-badge-warning-border: rgba(251, 191, 36, 0.35);
+  --color-badge-info-bg: rgba(96, 165, 250, 0.14);
+  --color-badge-info-fg: #60a5fa;
+  --color-badge-info-border: rgba(96, 165, 250, 0.35);
+  --color-badge-neutral-bg: #1c1c20;
+  --color-badge-neutral-fg: #d4d4d8;
+  --color-disabled-bg: #18181b;
+  --color-disabled-fg: #71717a;
+  --color-overlay-backdrop: rgba(0, 0, 0, 0.72);
   --color-nav-hover-bg: #141417;
   --color-nav-hover-fg: #ffffff;
   --color-nav-active-bg: rgba(16, 185, 129, 0.18);
@@ -1302,25 +1426,26 @@ select option {
   --color-border-muted: #1e222a;
   --color-border-subtle: #1c1f26;
   --color-fg-default: #f7f8f8;
-  --color-fg-muted: #8a8f98;
-  --color-fg-subtle: #62666d;
-  --color-fg-disabled: #4e5258;
+  --color-fg-muted: #a1a7b3;
+  --color-fg-subtle: #8a8f98;
+  --color-fg-disabled: #5c6068;
 
-  --color-accent-fg: #5e6ad2;
-  --color-accent-emphasis: #717fe0;
+  --color-accent-fg: #717fe0;
+  --color-accent-emphasis: #5e6ad2;
   --color-accent-subtle: rgba(94, 106, 210, 0.18);
-  --color-accent-hover: #717fe0;
+  --color-accent-hover: #818cf8;
 
   --color-bg-app: #0f1013;
   --color-bg-card: #16181d;
   --color-bg-subtle: #1a1c22;
   --color-bg-hover: #20232a;
+  --color-bg-elevated: #1e2128;
   --color-border: #242831;
   --color-border-subtle: #1c1f26;
   --color-text-main: #f7f8f8;
-  --color-text-secondary: #c5c8cf;
-  --color-text-muted: #8a8f98;
-  --color-text-subtle: #62666d;
+  --color-text-secondary: #d1d5db;
+  --color-text-muted: #a1a7b3;
+  --color-text-subtle: #8a8f98;
   --color-primary: #5e6ad2;
   --color-primary-hover: #717fe0;
   --color-primary-active: #4b55ba;
@@ -1378,9 +1503,24 @@ select option {
   --color-sidebar-border: #1e2025;
   --color-sidebar-border-inner: #15171b;
   --color-sidebar-fg: #f7f8f8;
-  --color-sidebar-muted: #8a8f98;
-  --color-sidebar-nav-fg: #c5c8cf;
-  --color-sidebar-nav-icon: #8a8f98;
+  --color-sidebar-muted: #9ca3af;
+  --color-sidebar-nav-fg: #d1d5db;
+  --color-sidebar-nav-icon: #9ca3af;
+  --color-sidebar-card-bg: #15171b;
+  --color-sidebar-card-border: #262930;
+  --color-sidebar-card-fg: #f7f8f8;
+  --color-sidebar-card-muted: #9ca3af;
+  --color-badge-warning-bg: rgba(245, 158, 11, 0.16);
+  --color-badge-warning-fg: #fbbf24;
+  --color-badge-warning-border: rgba(245, 158, 11, 0.35);
+  --color-badge-info-bg: rgba(56, 189, 248, 0.16);
+  --color-badge-info-fg: #38bdf8;
+  --color-badge-info-border: rgba(56, 189, 248, 0.35);
+  --color-badge-neutral-bg: #20232a;
+  --color-badge-neutral-fg: #d1d5db;
+  --color-disabled-bg: #1c1e24;
+  --color-disabled-fg: #6b7280;
+  --color-overlay-backdrop: rgba(0, 0, 0, 0.65);
   --color-nav-hover-bg: #18191e;
   --color-nav-hover-fg: #ffffff;
   --color-nav-active-bg: rgba(94, 106, 210, 0.24);
@@ -1429,13 +1569,13 @@ select option {
   --color-border-subtle: #162136;
   --color-text-main: #f0f6fc;
   --color-text-secondary: #cad5e8;
-  --color-text-muted: #8fa3c7;
-  --color-text-subtle: #677899;
-  --color-primary: #0284c7;
-  --color-primary-hover: #0369a1;
-  --color-primary-active: #075985;
+  --color-text-muted: #9eb3d6;
+  --color-text-subtle: #7a8fb5;
+  --color-primary: #38bdf8;
+  --color-primary-hover: #0ea5e9;
+  --color-primary-active: #0284c7;
   --color-primary-light: rgba(56, 189, 248, 0.16);
-  --color-primary-contrast: #ffffff;
+  --color-primary-contrast: #070c18;
 
   --color-btn-text: #f0f6fc;
   --color-btn-bg: #14203a;
@@ -1443,10 +1583,10 @@ select option {
   --color-btn-hover-bg: #1a2a4c;
   --color-btn-hover-border: #3b507d;
   --color-btn-active-bg: #223254;
-  --color-btn-primary-text: #ffffff;
-  --color-btn-primary-bg: #0284c7;
-  --color-btn-primary-border: #0284c7;
-  --color-btn-primary-hover-bg: #0369a1;
+  --color-btn-primary-text: #070c18;
+  --color-btn-primary-bg: #38bdf8;
+  --color-btn-primary-border: #38bdf8;
+  --color-btn-primary-hover-bg: #7dd3fc;
 
   --color-btn-danger-text: #f87171;
   --color-btn-danger-bg: #22151d;
@@ -1488,9 +1628,25 @@ select option {
   --color-sidebar-border: #151f33;
   --color-sidebar-border-inner: #0b1222;
   --color-sidebar-fg: #f0f6fc;
-  --color-sidebar-muted: #7a8ba8;
+  --color-sidebar-muted: #9eb3d6;
   --color-sidebar-nav-fg: #cad5e8;
-  --color-sidebar-nav-icon: #7a8ba8;
+  --color-sidebar-nav-icon: #8fa3c7;
+  --color-sidebar-card-bg: #0e172b;
+  --color-sidebar-card-border: #1e293b;
+  --color-sidebar-card-fg: #f0f6fc;
+  --color-sidebar-card-muted: #9eb3d6;
+  --color-bg-elevated: #14203a;
+  --color-badge-warning-bg: rgba(251, 191, 36, 0.14);
+  --color-badge-warning-fg: #fbbf24;
+  --color-badge-warning-border: rgba(251, 191, 36, 0.35);
+  --color-badge-info-bg: rgba(56, 189, 248, 0.16);
+  --color-badge-info-fg: #38bdf8;
+  --color-badge-info-border: rgba(56, 189, 248, 0.35);
+  --color-badge-neutral-bg: #14203a;
+  --color-badge-neutral-fg: #cad5e8;
+  --color-disabled-bg: #131f38;
+  --color-disabled-fg: #677899;
+  --color-overlay-backdrop: rgba(3, 7, 18, 0.72);
   --color-nav-hover-bg: #0f182c;
   --color-nav-hover-fg: #ffffff;
   --color-nav-active-bg: rgba(56, 189, 248, 0.20);
@@ -1522,9 +1678,9 @@ select option {
   --color-border-muted: #15301c;
   --color-border-subtle: #142b19;
   --color-fg-default: #ecfdf5;
-  --color-fg-muted: #6ee7b7;
-  --color-fg-subtle: #34d399;
-  --color-fg-disabled: #065f46;
+  --color-fg-muted: #a7f3d0;
+  --color-fg-subtle: #6ee7b7;
+  --color-fg-disabled: #10b981;
 
   --color-accent-fg: #00f076;
   --color-accent-emphasis: #00c853;
@@ -1535,12 +1691,13 @@ select option {
   --color-bg-card: #111b14;
   --color-bg-subtle: #16241b;
   --color-bg-hover: #1b2e21;
+  --color-bg-elevated: #18291e;
   --color-border: #1b3b22;
   --color-border-subtle: #142b19;
   --color-text-main: #ecfdf5;
   --color-text-secondary: #a7f3d0;
   --color-text-muted: #6ee7b7;
-  --color-text-subtle: #34d399;
+  --color-text-subtle: #6ee7b7;
   --color-primary: #00c853;
   --color-primary-hover: #009624;
   --color-primary-active: #00701a;
@@ -1601,6 +1758,21 @@ select option {
   --color-sidebar-muted: #6ee7b7;
   --color-sidebar-nav-fg: #a7f3d0;
   --color-sidebar-nav-icon: #6ee7b7;
+  --color-sidebar-card-bg: #111b14;
+  --color-sidebar-card-border: #1b3b22;
+  --color-sidebar-card-fg: #ecfdf5;
+  --color-sidebar-card-muted: #6ee7b7;
+  --color-badge-warning-bg: rgba(255, 183, 3, 0.14);
+  --color-badge-warning-fg: #ffb703;
+  --color-badge-warning-border: rgba(255, 183, 3, 0.35);
+  --color-badge-info-bg: rgba(0, 229, 255, 0.14);
+  --color-badge-info-fg: #00e5ff;
+  --color-badge-info-border: rgba(0, 229, 255, 0.35);
+  --color-badge-neutral-bg: #15241b;
+  --color-badge-neutral-fg: #a7f3d0;
+  --color-disabled-bg: #15241b;
+  --color-disabled-fg: #34d399;
+  --color-overlay-backdrop: rgba(0, 0, 0, 0.72);
   --color-nav-hover-bg: #102114;
   --color-nav-hover-fg: #ffffff;
   --color-nav-active-bg: rgba(0, 240, 118, 0.20);
@@ -1711,9 +1883,25 @@ select option {
   --color-sidebar-border: #261a3d;
   --color-sidebar-border-inner: #120e24;
   --color-sidebar-fg: #fdf4ff;
-  --color-sidebar-muted: #c084fc;
+  --color-sidebar-muted: #d8b4fe;
   --color-sidebar-nav-fg: #e9d5ff;
   --color-sidebar-nav-icon: #c084fc;
+  --color-sidebar-card-bg: #15102a;
+  --color-sidebar-card-border: #342454;
+  --color-sidebar-card-fg: #fdf4ff;
+  --color-sidebar-card-muted: #d8b4fe;
+  --color-bg-elevated: #1c1538;
+  --color-badge-warning-bg: rgba(254, 228, 64, 0.14);
+  --color-badge-warning-fg: #fee440;
+  --color-badge-warning-border: rgba(254, 228, 64, 0.35);
+  --color-badge-info-bg: rgba(0, 245, 212, 0.14);
+  --color-badge-info-fg: #00f5d4;
+  --color-badge-info-border: rgba(0, 245, 212, 0.35);
+  --color-badge-neutral-bg: #1c1538;
+  --color-badge-neutral-fg: #e9d5ff;
+  --color-disabled-bg: #1c1538;
+  --color-disabled-fg: #a855f7;
+  --color-overlay-backdrop: rgba(9, 7, 20, 0.72);
   --color-nav-hover-bg: #1d1433;
   --color-nav-hover-fg: #ffffff;
   --color-nav-active-bg: rgba(247, 37, 133, 0.26);
@@ -1744,25 +1932,26 @@ select option {
   --color-border-muted: #143545;
   --color-border-subtle: #102d3c;
   --color-fg-default: #ecfeff;
-  --color-fg-muted: #94a3b8;
-  --color-fg-subtle: #64748b;
-  --color-fg-disabled: #334155;
+  --color-fg-muted: #cbd5e1;
+  --color-fg-subtle: #94a3b8;
+  --color-fg-disabled: #475569;
 
   --color-accent-fg: #06d6a0;
-  --color-accent-emphasis: #0ea5e9;
+  --color-accent-emphasis: #38bdf8;
   --color-accent-subtle: rgba(6, 214, 160, 0.18);
-  --color-accent-hover: #0ea5e9;
+  --color-accent-hover: #38bdf8;
 
   --color-bg-app: #07151e;
   --color-bg-card: #0d2433;
   --color-bg-subtle: #123145;
   --color-bg-hover: #163d57;
+  --color-bg-elevated: #143547;
   --color-border: #183f52;
   --color-border-subtle: #102d3c;
   --color-text-main: #ecfeff;
   --color-text-secondary: #cffafe;
-  --color-text-muted: #94a3b8;
-  --color-text-subtle: #64748b;
+  --color-text-muted: #cbd5e1;
+  --color-text-subtle: #94a3b8;
   --color-primary: #0ea5e9;
   --color-primary-hover: #0284c7;
   --color-primary-active: #0369a1;
@@ -1823,6 +2012,21 @@ select option {
   --color-sidebar-muted: #7dd3fc;
   --color-sidebar-nav-fg: #cffafe;
   --color-sidebar-nav-icon: #7dd3fc;
+  --color-sidebar-card-bg: #0d2433;
+  --color-sidebar-card-border: #183f52;
+  --color-sidebar-card-fg: #ecfeff;
+  --color-sidebar-card-muted: #7dd3fc;
+  --color-badge-warning-bg: rgba(250, 204, 21, 0.14);
+  --color-badge-warning-fg: #facc15;
+  --color-badge-warning-border: rgba(250, 204, 21, 0.35);
+  --color-badge-info-bg: rgba(56, 189, 248, 0.16);
+  --color-badge-info-fg: #38bdf8;
+  --color-badge-info-border: rgba(56, 189, 248, 0.35);
+  --color-badge-neutral-bg: #123145;
+  --color-badge-neutral-fg: #cffafe;
+  --color-disabled-bg: #123145;
+  --color-disabled-fg: #64748b;
+  --color-overlay-backdrop: rgba(4, 16, 23, 0.72);
   --color-nav-hover-bg: #0c2635;
   --color-nav-hover-fg: #ffffff;
   --color-nav-active-bg: rgba(6, 214, 160, 0.22);
@@ -1854,28 +2058,29 @@ select option {
   --color-border-muted: #341f17;
   --color-border-subtle: #2c1a13;
   --color-fg-default: #fff7ed;
-  --color-fg-muted: #fdba74;
-  --color-fg-subtle: #fb923c;
-  --color-fg-disabled: #7c2d12;
+  --color-fg-muted: #fed7aa;
+  --color-fg-subtle: #fdba74;
+  --color-fg-disabled: #9a3412;
 
-  --color-accent-fg: #f97316;
-  --color-accent-emphasis: #ea580c;
+  --color-accent-fg: #fb923c;
+  --color-accent-emphasis: #f97316;
   --color-accent-subtle: rgba(249, 115, 22, 0.18);
-  --color-accent-hover: #ea580c;
+  --color-accent-hover: #f97316;
 
   --color-bg-app: #19110d;
   --color-bg-card: #231712;
   --color-bg-subtle: #2f1f18;
   --color-bg-hover: #3b231a;
+  --color-bg-elevated: #2d1c15;
   --color-border: #3d251b;
   --color-border-subtle: #2c1a13;
   --color-text-main: #fff7ed;
   --color-text-secondary: #ffedd5;
-  --color-text-muted: #fdba74;
-  --color-text-subtle: #fb923c;
-  --color-primary: #ea580c;
-  --color-primary-hover: #c2410c;
-  --color-primary-active: #9a3412;
+  --color-text-muted: #fed7aa;
+  --color-text-subtle: #fdba74;
+  --color-primary: #f97316;
+  --color-primary-hover: #ea580c;
+  --color-primary-active: #c2410c;
   --color-primary-light: rgba(249, 115, 22, 0.18);
   --color-primary-contrast: #ffffff;
 
@@ -1930,9 +2135,24 @@ select option {
   --color-sidebar-border: #362118;
   --color-sidebar-border-inner: #1e130f;
   --color-sidebar-fg: #fff7ed;
-  --color-sidebar-muted: #fdba74;
+  --color-sidebar-muted: #fed7aa;
   --color-sidebar-nav-fg: #ffedd5;
   --color-sidebar-nav-icon: #fdba74;
+  --color-sidebar-card-bg: #231712;
+  --color-sidebar-card-border: #45291e;
+  --color-sidebar-card-fg: #fff7ed;
+  --color-sidebar-card-muted: #fed7aa;
+  --color-badge-warning-bg: rgba(251, 191, 36, 0.14);
+  --color-badge-warning-fg: #fbbf24;
+  --color-badge-warning-border: rgba(251, 191, 36, 0.35);
+  --color-badge-info-bg: rgba(251, 146, 60, 0.16);
+  --color-badge-info-fg: #fb923c;
+  --color-badge-info-border: rgba(251, 146, 60, 0.35);
+  --color-badge-neutral-bg: #2d1c15;
+  --color-badge-neutral-fg: #ffedd5;
+  --color-disabled-bg: #2d1c15;
+  --color-disabled-fg: #c2410c;
+  --color-overlay-backdrop: rgba(20, 13, 10, 0.72);
   --color-nav-hover-bg: #261711;
   --color-nav-hover-fg: #ffffff;
   --color-nav-active-bg: rgba(249, 115, 22, 0.26);
@@ -1954,44 +2174,1083 @@ select option {
   --color-header-key-fg: #fb923c;
 }
 
-/* Typography Font Presets */
-[data-font='jakarta'] {
-  --font-family-base: 'Plus Jakarta Sans', 'Google Sans', 'Roboto', -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  --font-family-google: 'Plus Jakarta Sans', 'Google Sans', 'Roboto', -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-}
-[data-font='inter'] {
-  --font-family-base: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  --font-family-google: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-}
-[data-font='system'] {
-  --font-family-base: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  --font-family-google: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+/* 17. Gemini AI Crystal Light (Atmospheric Google Neural Daylight) */
+[data-theme='ai-crystal-light'] {
+  --color-canvas-default: #ffffff;
+  --color-canvas-subtle: #f1f5fb;
+  --color-canvas-surface: #ffffff;
+  --color-border-default: #dce4f2;
+  --color-border-muted: #e6ecf7;
+  --color-border-subtle: #edf2fb;
+  --color-fg-default: #0b1629;
+  --color-fg-muted: #4b5c78;
+  --color-fg-subtle: #697a96;
+  --color-fg-disabled: #9ba8bd;
+
+  --color-accent-fg: #1a73e8;
+  --color-accent-emphasis: #1557b0;
+  --color-accent-subtle: rgba(26, 115, 232, 0.11);
+  --color-accent-hover: #1557b0;
+
+  --color-bg-app: #f4f7fc;
+  --color-bg-card: #ffffff;
+  --color-bg-elevated: #ffffff;
+  --color-bg-subtle: #f1f5fb;
+  --color-bg-hover: #eaf0fa;
+  --color-border: #dce4f2;
+  --color-text-main: #0b1629;
+  --color-text-secondary: #33435d;
+  --color-text-muted: #546682;
+  --color-text-subtle: #6e7f99;
+  --color-primary: #1a73e8;
+  --color-primary-hover: #1557b0;
+  --color-primary-active: #124894;
+  --color-primary-light: rgba(26, 115, 232, 0.12);
+  --color-primary-subtle: rgba(26, 115, 232, 0.10);
+  --color-primary-contrast: #ffffff;
+
+  --color-btn-text: #0b1629;
+  --color-btn-bg: #ffffff;
+  --color-btn-border: #d0dbec;
+  --color-btn-hover-bg: #f1f5fb;
+  --color-btn-hover-border: #9db6da;
+  --color-btn-active-bg: #e4ecf8;
+  --color-btn-primary-text: #ffffff;
+  --color-btn-primary-bg: #1a73e8;
+  --color-btn-primary-border: #1a73e8;
+  --color-btn-primary-hover-bg: #1557b0;
+
+  --color-btn-danger-text: #c5221f;
+  --color-btn-danger-bg: #fef2f2;
+  --color-btn-danger-border: #fecaca;
+  --color-btn-danger-hover-bg: #c5221f;
+  --color-btn-danger-hover-text: #ffffff;
+
+  --color-income: #137333;
+  --color-income-bg: #e6f4ea;
+  --color-income-border: #a8dab5;
+  --color-expense: #c5221f;
+  --color-expense-bg: #fce8e6;
+  --color-expense-border: #f6aea9;
+  --color-loan: #b06000;
+  --color-loan-bg: #fef7e0;
+  --color-loan-border: #fdd663;
+  --color-investment: #6d28d9;
+  --color-investment-bg: #f3e8ff;
+  --color-investment-border: #d8b4fe;
+  --color-epf: #1a73e8;
+  --color-epf-bg: #e8f0fe;
+  --color-epf-border: #aecbfa;
+  --color-notif-bg: #1a73e8;
+  --color-notif-fg: #ffffff;
+
+  --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+  --shadow-md: 0 6px 18px rgba(26, 115, 232, 0.08);
+  --shadow-lg: 0 16px 36px rgba(15, 23, 42, 0.12);
+  --bg-surface: #ffffff;
+  --color-bg-main: #ffffff;
+  --text-primary: #0b1629;
+  --text-secondary: #33435d;
+  --border-color: #dce4f2;
+  --primary: #1a73e8;
+  --primary-hover: #1557b0;
+
+  /* Gemini AI Crystal Light Sidebar & Header */
+  --color-sidebar-bg: #e9eff9;
+  --color-sidebar-border: #dce4f2;
+  --color-sidebar-border-inner: #dce4f2;
+  --color-sidebar-fg: #0b1629;
+  --color-sidebar-muted: #546682;
+  --color-sidebar-nav-fg: #26354d;
+  --color-sidebar-nav-icon: #4f6180;
+  --color-sidebar-card-bg: #f4f7fc;
+  --color-sidebar-card-border: #dce4f2;
+  --color-sidebar-card-fg: #0b1629;
+  --color-sidebar-card-muted: #546682;
+  --color-nav-hover-bg: #eef3fb;
+  --color-nav-hover-fg: #0b1629;
+  --color-nav-active-bg: linear-gradient(135deg, rgba(26, 115, 232, 0.13), rgba(124, 58, 237, 0.11));
+  --color-nav-active-fg: #1557b0;
+  --color-nav-active-icon: #1a73e8;
+
+  --color-header-bg: #e9eff9;
+  --color-header-border: #dce4f2;
+  --color-header-fg: #0b1629;
+  --color-header-btn-bg: #f4f7fc;
+  --color-header-btn-border: #dce4f2;
+  --color-header-btn-fg: #26354d;
+  --color-header-tool-fg: #4f6180;
+  --color-header-tool-hover-bg: #e8f0fe;
+  --color-header-tool-hover-border: #aecbfa;
+  --color-header-cta-bg: linear-gradient(135deg, #1a73e8, #6d28d9);
+  --color-header-cta-fg: #ffffff;
+  --color-header-key-bg: #ffffff;
+  --color-header-key-border: #cbd5e1;
+  --color-header-key-fg: #4b5c78;
+
+  --color-badge-success-bg: #e6f4ea;
+  --color-badge-success-fg: #137333;
+  --color-badge-danger-bg: #fce8e6;
+  --color-badge-danger-fg: #c5221f;
+  --color-badge-warning-bg: #fef7e0;
+  --color-badge-warning-fg: #b06000;
+  --color-badge-info-bg: #e8f0fe;
+  --color-badge-info-fg: #1557b0;
+  --color-badge-neutral-bg: #eef3fb;
+  --color-badge-neutral-fg: #33435d;
+  --color-disabled-bg: #eef3fb;
+  --color-disabled-fg: #7b8ba6;
+  --color-overlay-backdrop: rgba(15, 23, 42, 0.45);
 }
 
-/* Corner Radius Presets */
+/* 18. Raycast AI Obsidian Glass (Next-Gen Smoked Carbon + Cyan Prism Dark) */
+[data-theme='raycast-midnight'] {
+  --color-canvas-default: #121521;
+  --color-canvas-subtle: #181c2b;
+  --color-canvas-surface: #121521;
+  --color-border-default: #252b41;
+  --color-border-muted: #1e2336;
+  --color-border-subtle: #1b2031;
+  --color-fg-default: #f1f5f9;
+  --color-fg-muted: #94a3b8;
+  --color-fg-subtle: #74849d;
+  --color-fg-disabled: #475569;
+
+  --color-accent-fg: #38bdf8;
+  --color-accent-emphasis: #7dd3fc;
+  --color-accent-subtle: rgba(56, 189, 248, 0.16);
+  --color-accent-hover: #7dd3fc;
+
+  --color-bg-app: #090a0f;
+  --color-bg-card: #121521;
+  --color-bg-elevated: #181c2b;
+  --color-bg-subtle: #181c2b;
+  --color-bg-hover: #1e2336;
+  --color-border: #252b41;
+  --color-text-main: #f1f5f9;
+  --color-text-secondary: #cbd5e1;
+  --color-text-muted: #94a3b8;
+  --color-text-subtle: #64748b;
+  --color-primary: #38bdf8;
+  --color-primary-hover: #0ea5e9;
+  --color-primary-active: #0284c7;
+  --color-primary-light: rgba(56, 189, 248, 0.16);
+  --color-primary-subtle: rgba(56, 189, 248, 0.14);
+  --color-primary-contrast: #06121f;
+
+  --color-btn-text: #f1f5f9;
+  --color-btn-bg: #181c2b;
+  --color-btn-border: #2d3550;
+  --color-btn-hover-bg: #22273c;
+  --color-btn-hover-border: #38bdf8;
+  --color-btn-active-bg: #2a314a;
+  --color-btn-primary-text: #06121f;
+  --color-btn-primary-bg: #38bdf8;
+  --color-btn-primary-border: #38bdf8;
+  --color-btn-primary-hover-bg: #7dd3fc;
+
+  --color-btn-danger-text: #fb7185;
+  --color-btn-danger-bg: #24131c;
+  --color-btn-danger-border: #5b1c34;
+  --color-btn-danger-hover-bg: #e11d48;
+  --color-btn-danger-hover-text: #ffffff;
+
+  --color-income: #34d399;
+  --color-income-bg: rgba(52, 211, 153, 0.14);
+  --color-income-border: #059669;
+  --color-expense: #fb7185;
+  --color-expense-bg: rgba(251, 113, 133, 0.14);
+  --color-expense-border: #e11d48;
+  --color-loan: #fbbf24;
+  --color-loan-bg: rgba(251, 191, 36, 0.14);
+  --color-loan-border: #d97706;
+  --color-investment: #a855f7;
+  --color-investment-bg: rgba(168, 85, 247, 0.16);
+  --color-investment-border: #9333ea;
+  --color-epf: #38bdf8;
+  --color-epf-bg: rgba(56, 189, 248, 0.14);
+  --color-epf-border: #0284c7;
+  --color-notif-bg: #38bdf8;
+  --color-notif-fg: #06121f;
+
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.55);
+  --shadow-md: 0 6px 18px rgba(0, 0, 0, 0.72);
+  --shadow-lg: 0 16px 36px rgba(0, 0, 0, 0.88);
+  --bg-surface: #121521;
+  --color-bg-main: #121521;
+  --text-primary: #f1f5f9;
+  --text-secondary: #cbd5e1;
+  --border-color: #252b41;
+  --primary: #38bdf8;
+  --primary-hover: #0ea5e9;
+
+  /* Raycast AI Sidebar & Header */
+  --color-sidebar-bg: #0b0d15;
+  --color-sidebar-border: #20253a;
+  --color-sidebar-border-inner: #171b2b;
+  --color-sidebar-fg: #f8fafc;
+  --color-sidebar-muted: #8b9bb4;
+  --color-sidebar-nav-fg: #cbd5e1;
+  --color-sidebar-nav-icon: #8b9bb4;
+  --color-sidebar-card-bg: #151928;
+  --color-sidebar-card-border: #262d44;
+  --color-sidebar-card-fg: #f8fafc;
+  --color-sidebar-card-muted: #94a3b8;
+  --color-nav-hover-bg: rgba(56, 189, 248, 0.08);
+  --color-nav-hover-fg: #f8fafc;
+  --color-nav-active-bg: linear-gradient(135deg, rgba(56, 189, 248, 0.18), rgba(168, 85, 247, 0.16));
+  --color-nav-active-fg: #f8fafc;
+  --color-nav-active-icon: #38bdf8;
+
+  --color-header-bg: #0b0d15;
+  --color-header-border: #20253a;
+  --color-header-fg: #f8fafc;
+  --color-header-btn-bg: #151928;
+  --color-header-btn-border: #282f48;
+  --color-header-btn-fg: #e2e8f0;
+  --color-header-tool-fg: #94a3b8;
+  --color-header-tool-hover-bg: #1d2236;
+  --color-header-tool-hover-border: #38bdf8;
+  --color-header-cta-bg: linear-gradient(135deg, #38bdf8, #a855f7);
+  --color-header-cta-fg: #ffffff;
+  --color-header-key-bg: #1b2033;
+  --color-header-key-border: #303856;
+  --color-header-key-fg: #7dd3fc;
+
+  --color-badge-success-bg: rgba(52, 211, 153, 0.15);
+  --color-badge-success-fg: #34d399;
+  --color-badge-danger-bg: rgba(251, 113, 133, 0.15);
+  --color-badge-danger-fg: #fb7185;
+  --color-badge-warning-bg: rgba(251, 191, 36, 0.15);
+  --color-badge-warning-fg: #fbbf24;
+  --color-badge-info-bg: rgba(56, 189, 248, 0.16);
+  --color-badge-info-fg: #7dd3fc;
+  --color-badge-neutral-bg: #181c2b;
+  --color-badge-neutral-fg: #cbd5e1;
+  --color-disabled-bg: #181c2b;
+  --color-disabled-fg: #64748b;
+  --color-overlay-backdrop: rgba(4, 6, 12, 0.74);
+}
+
+/* 19. Freshdesk Blush & Optic White (Dual-Tone Rose Frame + Pure Workspace) */
+[data-theme='freshdesk-coral'] {
+  --color-canvas-default: #ffffff;
+  --color-canvas-subtle: #fcf8f9;
+  --color-canvas-surface: #ffffff;
+  --color-border-default: #eadcdf;
+  --color-border-muted: #f2e8ea;
+  --color-border-subtle: #f7f0f2;
+  --color-fg-default: #1b1116;
+  --color-fg-muted: #5e4750;
+  --color-fg-subtle: #7e6770;
+  --color-fg-disabled: #b8a3ab;
+
+  --color-accent-fg: #9f1239;
+  --color-accent-emphasis: #881337;
+  --color-accent-subtle: rgba(159, 18, 57, 0.11);
+  --color-accent-hover: #881337;
+
+  --color-bg-app: #ffffff;
+  --color-bg-card: #ffffff;
+  --color-bg-elevated: #ffffff;
+  --color-bg-subtle: #fbf5f6;
+  --color-bg-hover: #f7ecee;
+  --color-border: #eadcdf;
+  --color-text-main: #1b1116;
+  --color-text-secondary: #432b34;
+  --color-text-muted: #664c56;
+  --color-text-subtle: #826973;
+  --color-primary: #9f1239;
+  --color-primary-hover: #881337;
+  --color-primary-active: #70102c;
+  --color-primary-light: #fdf2f5;
+  --color-primary-subtle: rgba(159, 18, 57, 0.1);
+  --color-primary-contrast: #ffffff;
+
+  --color-btn-text: #1b1116;
+  --color-btn-bg: #ffffff;
+  --color-btn-border: #e2d0d4;
+  --color-btn-hover-bg: #fbf5f6;
+  --color-btn-hover-border: #9f1239;
+  --color-btn-active-bg: #f5e5e9;
+  --color-btn-primary-text: #ffffff;
+  --color-btn-primary-bg: #9f1239;
+  --color-btn-primary-border: #9f1239;
+  --color-btn-primary-hover-bg: #881337;
+
+  --color-btn-danger-text: #dc2626;
+  --color-btn-danger-bg: #fef2f2;
+  --color-btn-danger-border: #fecaca;
+  --color-btn-danger-hover-bg: #dc2626;
+  --color-btn-danger-hover-text: #ffffff;
+
+  --color-income: #16a34a;
+  --color-income-bg: #ecfdf5;
+  --color-income-border: #a7f3d0;
+  --color-expense: #be123c;
+  --color-expense-bg: #fff1f2;
+  --color-expense-border: #fecdd3;
+  --color-loan: #b45309;
+  --color-loan-bg: #fffbeb;
+  --color-loan-border: #fde68a;
+  --color-investment: #2563eb;
+  --color-investment-bg: #eff6ff;
+  --color-investment-border: #bfdbfe;
+  --color-epf: #0f766e;
+  --color-epf-bg: #f0fdfa;
+  --color-epf-border: #99f6e4;
+  --color-notif-bg: #9f1239;
+  --color-notif-fg: #ffffff;
+
+  --shadow-sm: 0 1px 2px rgba(27, 17, 22, 0.04);
+  --shadow-md: 0 4px 14px rgba(159, 18, 57, 0.08);
+  --shadow-lg: 0 12px 28px rgba(27, 17, 22, 0.12);
+  --bg-surface: #ffffff;
+  --color-bg-main: #ffffff;
+  --text-primary: #1b1116;
+  --text-secondary: #432b34;
+  --border-color: #eadcdf;
+  --primary: #9f1239;
+  --primary-hover: #881337;
+
+  /* Freshdesk Seamless Blush Chrome */
+  --color-sidebar-bg: #f9eef0;
+  --color-sidebar-border: #ecdde0;
+  --color-sidebar-border-inner: #efe2e5;
+  --color-sidebar-fg: #2b131b;
+  --color-sidebar-muted: #75535e;
+  --color-sidebar-nav-fg: #4a2330;
+  --color-sidebar-nav-icon: #881337;
+  --color-sidebar-card-bg: #ffffff;
+  --color-sidebar-card-border: #eadcdf;
+  --color-sidebar-card-fg: #2b131b;
+  --color-sidebar-card-muted: #75535e;
+  --color-nav-hover-bg: rgba(159, 18, 57, 0.08);
+  --color-nav-hover-fg: #1b1116;
+  --color-nav-active-bg: #f3d5dc;
+  --color-nav-active-fg: #881337;
+  --color-nav-active-icon: #881337;
+
+  --color-header-bg: #f9eef0;
+  --color-header-border: #ecdde0;
+  --color-header-fg: #2b131b;
+  --color-header-btn-bg: #ffffff;
+  --color-header-btn-border: #e6d4d8;
+  --color-header-btn-fg: #3b1c26;
+  --color-header-tool-fg: #6d4954;
+  --color-header-tool-hover-bg: #f3d5dc;
+  --color-header-tool-hover-border: #d9a7b4;
+  --color-header-cta-bg: #9f1239;
+  --color-header-cta-fg: #ffffff;
+  --color-header-key-bg: #ffffff;
+  --color-header-key-border: #e6d4d8;
+  --color-header-key-fg: #5e4750;
+
+  --color-badge-success-bg: #ecfdf5;
+  --color-badge-success-fg: #15803d;
+  --color-badge-danger-bg: #fff1f2;
+  --color-badge-danger-fg: #be123c;
+  --color-badge-warning-bg: #fffbeb;
+  --color-badge-warning-fg: #b45309;
+  --color-badge-info-bg: #eff6ff;
+  --color-badge-info-fg: #1d4ed8;
+  --color-badge-neutral-bg: #f7ecee;
+  --color-badge-neutral-fg: #4a2330;
+  --color-disabled-bg: #f7f0f2;
+  --color-disabled-fg: #9e868e;
+  --color-overlay-backdrop: rgba(27, 17, 22, 0.45);
+}
+
+/* 20. Vercel Carbon & Alabaster (Razor-Sharp Fintech Developer Dual-Tone) */
+[data-theme='vercel-geist-duo'] {
+  --color-canvas-default: #fafafa;
+  --color-canvas-subtle: #f2f3f5;
+  --color-canvas-surface: #ffffff;
+  --color-border-default: #e4e4e7;
+  --color-border-muted: #ececef;
+  --color-border-subtle: #f4f4f5;
+  --color-fg-default: #09090b;
+  --color-fg-muted: #52525b;
+  --color-fg-subtle: #71717a;
+  --color-fg-disabled: #a1a1aa;
+
+  --color-accent-fg: #0070f3;
+  --color-accent-emphasis: #0051cc;
+  --color-accent-subtle: rgba(0, 112, 243, 0.11);
+  --color-accent-hover: #0051cc;
+
+  --color-bg-app: #fafafa;
+  --color-bg-card: #ffffff;
+  --color-bg-elevated: #ffffff;
+  --color-bg-subtle: #f4f4f5;
+  --color-bg-hover: #ededef;
+  --color-border: #e4e4e7;
+  --color-text-main: #09090b;
+  --color-text-secondary: #3f3f46;
+  --color-text-muted: #52525b;
+  --color-text-subtle: #71717a;
+  --color-primary: #0070f3;
+  --color-primary-hover: #0051cc;
+  --color-primary-active: #003ea8;
+  --color-primary-light: #e8f2ff;
+  --color-primary-subtle: rgba(0, 112, 243, 0.1);
+  --color-primary-contrast: #ffffff;
+
+  --color-btn-text: #09090b;
+  --color-btn-bg: #ffffff;
+  --color-btn-border: #d4d4d8;
+  --color-btn-hover-bg: #f4f4f5;
+  --color-btn-hover-border: #09090b;
+  --color-btn-active-bg: #e4e4e7;
+  --color-btn-primary-text: #ffffff;
+  --color-btn-primary-bg: #0070f3;
+  --color-btn-primary-border: #0070f3;
+  --color-btn-primary-hover-bg: #0051cc;
+
+  --color-btn-danger-text: #dc2626;
+  --color-btn-danger-bg: #fef2f2;
+  --color-btn-danger-border: #fecaca;
+  --color-btn-danger-hover-bg: #dc2626;
+  --color-btn-danger-hover-text: #ffffff;
+
+  --color-income: #10b981;
+  --color-income-bg: #ecfdf5;
+  --color-income-border: #a7f3d0;
+  --color-expense: #e11d48;
+  --color-expense-bg: #fff1f2;
+  --color-expense-border: #fecdd3;
+  --color-loan: #d97706;
+  --color-loan-bg: #fffbeb;
+  --color-loan-border: #fde68a;
+  --color-investment: #0070f3;
+  --color-investment-bg: #eff6ff;
+  --color-investment-border: #bfdbfe;
+  --color-epf: #0d9488;
+  --color-epf-bg: #f0fdfa;
+  --color-epf-border: #99f6e4;
+  --color-notif-bg: #0070f3;
+  --color-notif-fg: #ffffff;
+
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.04);
+  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.07);
+  --shadow-lg: 0 12px 28px rgba(0, 0, 0, 0.12);
+  --bg-surface: #ffffff;
+  --color-bg-main: #fafafa;
+  --text-primary: #09090b;
+  --text-secondary: #3f3f46;
+  --border-color: #e4e4e7;
+  --primary: #0070f3;
+  --primary-hover: #0051cc;
+
+  --color-sidebar-bg: #0a0a0c;
+  --color-sidebar-border: #1e1e24;
+  --color-sidebar-border-inner: #18181d;
+  --color-sidebar-fg: #fafafa;
+  --color-sidebar-muted: #8b8b96;
+  --color-sidebar-nav-fg: #d4d4d8;
+  --color-sidebar-nav-icon: #a1a1aa;
+  --color-sidebar-card-bg: #141418;
+  --color-sidebar-card-border: #26262c;
+  --color-sidebar-card-fg: #fafafa;
+  --color-sidebar-card-muted: #9ca3af;
+  --color-nav-hover-bg: rgba(255, 255, 255, 0.07);
+  --color-nav-hover-fg: #ffffff;
+  --color-nav-active-bg: rgba(0, 112, 243, 0.2);
+  --color-nav-active-fg: #60a5fa;
+  --color-nav-active-icon: #3b82f6;
+
+  --color-header-bg: #0a0a0c;
+  --color-header-border: #1e1e24;
+  --color-header-fg: #fafafa;
+  --color-header-btn-bg: #141418;
+  --color-header-btn-border: #27272e;
+  --color-header-btn-fg: #f4f4f5;
+  --color-header-tool-fg: #a1a1aa;
+  --color-header-tool-hover-bg: #1e1e26;
+  --color-header-tool-hover-border: #0070f3;
+  --color-header-cta-bg: #0070f3;
+  --color-header-cta-fg: #ffffff;
+  --color-header-key-bg: #1e1e26;
+  --color-header-key-border: #32323d;
+  --color-header-key-fg: #60a5fa;
+
+  --color-badge-success-bg: #ecfdf5;
+  --color-badge-success-fg: #059669;
+  --color-badge-danger-bg: #fff1f2;
+  --color-badge-danger-fg: #e11d48;
+  --color-badge-warning-bg: #fffbeb;
+  --color-badge-warning-fg: #b45309;
+  --color-badge-info-bg: #eff6ff;
+  --color-badge-info-fg: #0070f3;
+  --color-badge-neutral-bg: #f4f4f5;
+  --color-badge-neutral-fg: #3f3f46;
+  --color-disabled-bg: #f4f4f5;
+  --color-disabled-fg: #a1a1aa;
+  --color-overlay-backdrop: rgba(9, 9, 11, 0.56);
+}
+
+/* 21. Apple Liquid Aurora Light (Atmospheric Opal Daylight) */
+[data-theme='apple-aurora-light'] {
+  --color-canvas-default: #ffffff;
+  --color-canvas-subtle: #f5f7fc;
+  --color-canvas-surface: #ffffff;
+  --color-border-default: #dfe5f2;
+  --color-border-muted: #eaeff8;
+  --color-border-subtle: #f1f5fc;
+  --color-fg-default: #111827;
+  --color-fg-muted: #4b5563;
+  --color-fg-subtle: #6b7280;
+  --color-fg-disabled: #9ca3af;
+
+  --color-accent-fg: #4f46e5;
+  --color-accent-emphasis: #4338ca;
+  --color-accent-subtle: rgba(79, 70, 229, 0.11);
+  --color-accent-hover: #4338ca;
+
+  --color-bg-app: #f6f8fd;
+  --color-bg-card: #ffffff;
+  --color-bg-elevated: #ffffff;
+  --color-bg-subtle: #eff3fb;
+  --color-bg-hover: #e7eef9;
+  --color-border: #dfe5f2;
+  --color-text-main: #111827;
+  --color-text-secondary: #374151;
+  --color-text-muted: #526077;
+  --color-text-subtle: #6b7a93;
+  --color-primary: #4f46e5;
+  --color-primary-hover: #4338ca;
+  --color-primary-active: #3730a3;
+  --color-primary-light: #eef2ff;
+  --color-primary-subtle: rgba(79, 70, 229, 0.1);
+  --color-primary-contrast: #ffffff;
+
+  --color-btn-text: #111827;
+  --color-btn-bg: #ffffff;
+  --color-btn-border: #d4dceb;
+  --color-btn-hover-bg: #eff3fb;
+  --color-btn-hover-border: #4f46e5;
+  --color-btn-active-bg: #e0e7ff;
+  --color-btn-primary-text: #ffffff;
+  --color-btn-primary-bg: #4f46e5;
+  --color-btn-primary-border: #4f46e5;
+  --color-btn-primary-hover-bg: #4338ca;
+
+  --color-btn-danger-text: #dc2626;
+  --color-btn-danger-bg: #fef2f2;
+  --color-btn-danger-border: #fecaca;
+  --color-btn-danger-hover-bg: #dc2626;
+  --color-btn-danger-hover-text: #ffffff;
+
+  --color-income: #059669;
+  --color-income-bg: #ecfdf5;
+  --color-income-border: #a7f3d0;
+  --color-expense: #e11d48;
+  --color-expense-bg: #fff1f2;
+  --color-expense-border: #fecdd3;
+  --color-loan: #d97706;
+  --color-loan-bg: #fffbeb;
+  --color-loan-border: #fde68a;
+  --color-investment: #0ea5e9;
+  --color-investment-bg: #f0f9ff;
+  --color-investment-border: #bae6fd;
+  --color-epf: #4f46e5;
+  --color-epf-bg: #eef2ff;
+  --color-epf-border: #c7d2fe;
+  --color-notif-bg: #4f46e5;
+  --color-notif-fg: #ffffff;
+
+  --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.04);
+  --shadow-md: 0 6px 18px rgba(79, 70, 229, 0.08);
+  --shadow-lg: 0 16px 36px rgba(15, 23, 42, 0.12);
+  --bg-surface: #ffffff;
+  --color-bg-main: #ffffff;
+  --text-primary: #111827;
+  --text-secondary: #374151;
+  --border-color: #dfe5f2;
+  --primary: #4f46e5;
+  --primary-hover: #4338ca;
+
+  --color-sidebar-bg: #eef3fb;
+  --color-sidebar-border: #dce4f2;
+  --color-sidebar-border-inner: #e2e8f5;
+  --color-sidebar-fg: #111827;
+  --color-sidebar-muted: #526077;
+  --color-sidebar-nav-fg: #2c374b;
+  --color-sidebar-nav-icon: #4f46e5;
+  --color-sidebar-card-bg: #ffffff;
+  --color-sidebar-card-border: #dfe5f2;
+  --color-sidebar-card-fg: #111827;
+  --color-sidebar-card-muted: #526077;
+  --color-nav-hover-bg: rgba(79, 70, 229, 0.08);
+  --color-nav-hover-fg: #111827;
+  --color-nav-active-bg: rgba(79, 70, 229, 0.13);
+  --color-nav-active-fg: #4338ca;
+  --color-nav-active-icon: #4f46e5;
+
+  --color-header-bg: #eef3fb;
+  --color-header-border: #dce4f2;
+  --color-header-fg: #111827;
+  --color-header-btn-bg: #ffffff;
+  --color-header-btn-border: #dbe3f2;
+  --color-header-btn-fg: #2c374b;
+  --color-header-tool-fg: #526077;
+  --color-header-tool-hover-bg: #e0e7ff;
+  --color-header-tool-hover-border: #a5b4fc;
+  --color-header-cta-bg: linear-gradient(135deg, #4f46e5, #0ea5e9);
+  --color-header-cta-fg: #ffffff;
+  --color-header-key-bg: #ffffff;
+  --color-header-key-border: #dbe3f2;
+  --color-header-key-fg: #4f46e5;
+
+  --color-badge-success-bg: #ecfdf5;
+  --color-badge-success-fg: #059669;
+  --color-badge-danger-bg: #fff1f2;
+  --color-badge-danger-fg: #e11d48;
+  --color-badge-warning-bg: #fffbeb;
+  --color-badge-warning-fg: #b45309;
+  --color-badge-info-bg: #eef2ff;
+  --color-badge-info-fg: #4338ca;
+  --color-badge-neutral-bg: #eff3fb;
+  --color-badge-neutral-fg: #374151;
+  --color-disabled-bg: #eff3fb;
+  --color-disabled-fg: #9ca3af;
+  --color-overlay-backdrop: rgba(15, 23, 42, 0.45);
+}
+
+/* 22. Fresh Mint & Sage Editorial (Calm Botanical Wealth Studio) */
+[data-theme='sage-botanical'] {
+  --color-canvas-default: #ffffff;
+  --color-canvas-subtle: #f4faf7;
+  --color-canvas-surface: #ffffff;
+  --color-border-default: #d7e8df;
+  --color-border-muted: #e3efe8;
+  --color-border-subtle: #eef6f1;
+  --color-fg-default: #0f241b;
+  --color-fg-muted: #3f5d4f;
+  --color-fg-subtle: #5d7b6d;
+  --color-fg-disabled: #9db4a9;
+
+  --color-accent-fg: #047857;
+  --color-accent-emphasis: #065f46;
+  --color-accent-subtle: rgba(4, 120, 87, 0.11);
+  --color-accent-hover: #065f46;
+
+  --color-bg-app: #f7fbf9;
+  --color-bg-card: #ffffff;
+  --color-bg-elevated: #ffffff;
+  --color-bg-subtle: #eff7f3;
+  --color-bg-hover: #e5f2eb;
+  --color-border: #d7e8df;
+  --color-text-main: #0f241b;
+  --color-text-secondary: #264236;
+  --color-text-muted: #466658;
+  --color-text-subtle: #648274;
+  --color-primary: #047857;
+  --color-primary-hover: #065f46;
+  --color-primary-active: #064e3b;
+  --color-primary-light: #ecfdf5;
+  --color-primary-subtle: rgba(4, 120, 87, 0.11);
+  --color-primary-contrast: #ffffff;
+
+  --color-btn-text: #0f241b;
+  --color-btn-bg: #ffffff;
+  --color-btn-border: #cbe0d5;
+  --color-btn-hover-bg: #eff7f3;
+  --color-btn-hover-border: #047857;
+  --color-btn-active-bg: #d1fae5;
+  --color-btn-primary-text: #ffffff;
+  --color-btn-primary-bg: #047857;
+  --color-btn-primary-border: #047857;
+  --color-btn-primary-hover-bg: #065f46;
+
+  --color-btn-danger-text: #dc2626;
+  --color-btn-danger-bg: #fef2f2;
+  --color-btn-danger-border: #fecaca;
+  --color-btn-danger-hover-bg: #dc2626;
+  --color-btn-danger-hover-text: #ffffff;
+
+  --color-income: #047857;
+  --color-income-bg: #ecfdf5;
+  --color-income-border: #a7f3d0;
+  --color-expense: #dc2626;
+  --color-expense-bg: #fef2f2;
+  --color-expense-border: #fecaca;
+  --color-loan: #d97706;
+  --color-loan-bg: #fffbeb;
+  --color-loan-border: #fde68a;
+  --color-investment: #0284c7;
+  --color-investment-bg: #f0f9ff;
+  --color-investment-border: #bae6fd;
+  --color-epf: #0d9488;
+  --color-epf-bg: #f0fdfa;
+  --color-epf-border: #99f6e4;
+  --color-notif-bg: #047857;
+  --color-notif-fg: #ffffff;
+
+  --shadow-sm: 0 1px 2px rgba(15, 36, 27, 0.04);
+  --shadow-md: 0 5px 16px rgba(4, 120, 87, 0.08);
+  --shadow-lg: 0 14px 32px rgba(15, 36, 27, 0.11);
+  --bg-surface: #ffffff;
+  --color-bg-main: #ffffff;
+  --text-primary: #0f241b;
+  --text-secondary: #264236;
+  --border-color: #d7e8df;
+  --primary: #047857;
+  --primary-hover: #065f46;
+
+  --color-sidebar-bg: #ebf5f0;
+  --color-sidebar-border: #d4e7dc;
+  --color-sidebar-border-inner: #deede4;
+  --color-sidebar-fg: #0f241b;
+  --color-sidebar-muted: #466658;
+  --color-sidebar-nav-fg: #1d3c2e;
+  --color-sidebar-nav-icon: #047857;
+  --color-sidebar-card-bg: #ffffff;
+  --color-sidebar-card-border: #d7e8df;
+  --color-sidebar-card-fg: #0f241b;
+  --color-sidebar-card-muted: #466658;
+  --color-nav-hover-bg: rgba(4, 120, 87, 0.08);
+  --color-nav-hover-fg: #0f241b;
+  --color-nav-active-bg: #d1fae5;
+  --color-nav-active-fg: #065f46;
+  --color-nav-active-icon: #047857;
+
+  --color-header-bg: #ebf5f0;
+  --color-header-border: #d4e7dc;
+  --color-header-fg: #0f241b;
+  --color-header-btn-bg: #ffffff;
+  --color-header-btn-border: #cbe0d5;
+  --color-header-btn-fg: #1d3c2e;
+  --color-header-tool-fg: #466658;
+  --color-header-tool-hover-bg: #d1fae5;
+  --color-header-tool-hover-border: #6ee7b7;
+  --color-header-cta-bg: #047857;
+  --color-header-cta-fg: #ffffff;
+  --color-header-key-bg: #ffffff;
+  --color-header-key-border: #cbe0d5;
+  --color-header-key-fg: #047857;
+
+  --color-badge-success-bg: #ecfdf5;
+  --color-badge-success-fg: #047857;
+  --color-badge-danger-bg: #fef2f2;
+  --color-badge-danger-fg: #dc2626;
+  --color-badge-warning-bg: #fffbeb;
+  --color-badge-warning-fg: #b45309;
+  --color-badge-info-bg: #f0f9ff;
+  --color-badge-info-fg: #0284c7;
+  --color-badge-neutral-bg: #eff7f3;
+  --color-badge-neutral-fg: #264236;
+  --color-disabled-bg: #eff7f3;
+  --color-disabled-fg: #9db4a9;
+  --color-overlay-backdrop: rgba(15, 36, 27, 0.45);
+}
+
+/* 23. Gemini Cobalt Obsidian Dark (Deep Space Navy + Sapphire Telemetry) */
+[data-theme='midnight-sapphire-ai'] {
+  --color-canvas-default: #111a2e;
+  --color-canvas-subtle: #16223b;
+  --color-canvas-surface: #111a2e;
+  --color-border-default: #223254;
+  --color-border-muted: #1b2844;
+  --color-border-subtle: #18233c;
+  --color-fg-default: #f1f5f9;
+  --color-fg-muted: #9fb0cc;
+  --color-fg-subtle: #788cb0;
+  --color-fg-disabled: #495a7a;
+
+  --color-accent-fg: #38bdf8;
+  --color-accent-emphasis: #7dd3fc;
+  --color-accent-subtle: rgba(56, 189, 248, 0.16);
+  --color-accent-hover: #7dd3fc;
+
+  --color-bg-app: #0c1324;
+  --color-bg-card: #111a2e;
+  --color-bg-elevated: #17233e;
+  --color-bg-subtle: #16223b;
+  --color-bg-hover: #1d2d4e;
+  --color-border: #223254;
+  --color-text-main: #f1f5f9;
+  --color-text-secondary: #cbd5e1;
+  --color-text-muted: #94a3b8;
+  --color-text-subtle: #64748b;
+  --color-primary: #38bdf8;
+  --color-primary-hover: #0ea5e9;
+  --color-primary-active: #0284c7;
+  --color-primary-light: rgba(56, 189, 248, 0.15);
+  --color-primary-subtle: rgba(56, 189, 248, 0.14);
+  --color-primary-contrast: #061424;
+
+  --color-btn-text: #f1f5f9;
+  --color-btn-bg: #16223b;
+  --color-btn-border: #283c63;
+  --color-btn-hover-bg: #1e2e4f;
+  --color-btn-hover-border: #38bdf8;
+  --color-btn-active-bg: #263a63;
+  --color-btn-primary-text: #061424;
+  --color-btn-primary-bg: #38bdf8;
+  --color-btn-primary-border: #38bdf8;
+  --color-btn-primary-hover-bg: #7dd3fc;
+
+  --color-btn-danger-text: #fb7185;
+  --color-btn-danger-bg: #261420;
+  --color-btn-danger-border: #5e1d36;
+  --color-btn-danger-hover-bg: #e11d48;
+  --color-btn-danger-hover-text: #ffffff;
+
+  --color-income: #34d399;
+  --color-income-bg: rgba(52, 211, 153, 0.14);
+  --color-income-border: #059669;
+  --color-expense: #fb7185;
+  --color-expense-bg: rgba(251, 113, 133, 0.14);
+  --color-expense-border: #e11d48;
+  --color-loan: #fbbf24;
+  --color-loan-bg: rgba(251, 191, 36, 0.14);
+  --color-loan-border: #d97706;
+  --color-investment: #60a5fa;
+  --color-investment-bg: rgba(96, 165, 250, 0.15);
+  --color-investment-border: #2563eb;
+  --color-epf: #2dd4bf;
+  --color-epf-bg: rgba(45, 212, 191, 0.14);
+  --color-epf-border: #0d9488;
+  --color-notif-bg: #38bdf8;
+  --color-notif-fg: #061424;
+
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.5);
+  --shadow-md: 0 6px 18px rgba(0, 0, 0, 0.65);
+  --shadow-lg: 0 16px 36px rgba(0, 0, 0, 0.85);
+  --bg-surface: #111a2e;
+  --color-bg-main: #111a2e;
+  --text-primary: #f1f5f9;
+  --text-secondary: #cbd5e1;
+  --border-color: #223254;
+  --primary: #38bdf8;
+  --primary-hover: #0ea5e9;
+
+  --color-sidebar-bg: #0a0f1f;
+  --color-sidebar-border: #1d2a47;
+  --color-sidebar-border-inner: #152039;
+  --color-sidebar-fg: #f8fafc;
+  --color-sidebar-muted: #8ea1c2;
+  --color-sidebar-nav-fg: #cbd5e1;
+  --color-sidebar-nav-icon: #8ea1c2;
+  --color-sidebar-card-bg: #141f38;
+  --color-sidebar-card-border: #243456;
+  --color-sidebar-card-fg: #f8fafc;
+  --color-sidebar-card-muted: #94a3b8;
+  --color-nav-hover-bg: rgba(56, 189, 248, 0.1);
+  --color-nav-hover-fg: #f8fafc;
+  --color-nav-active-bg: rgba(56, 189, 248, 0.18);
+  --color-nav-active-fg: #7dd3fc;
+  --color-nav-active-icon: #38bdf8;
+
+  --color-header-bg: #0a0f1f;
+  --color-header-border: #1d2a47;
+  --color-header-fg: #f8fafc;
+  --color-header-btn-bg: #141f38;
+  --color-header-btn-border: #243456;
+  --color-header-btn-fg: #e2e8f0;
+  --color-header-tool-fg: #94a3b8;
+  --color-header-tool-hover-bg: #1a2847;
+  --color-header-tool-hover-border: #38bdf8;
+  --color-header-cta-bg: linear-gradient(135deg, #38bdf8, #34d399);
+  --color-header-cta-fg: #061424;
+  --color-header-key-bg: #17233e;
+  --color-header-key-border: #2a3b61;
+  --color-header-key-fg: #7dd3fc;
+
+  --color-badge-success-bg: rgba(52, 211, 153, 0.15);
+  --color-badge-success-fg: #34d399;
+  --color-badge-danger-bg: rgba(251, 113, 133, 0.15);
+  --color-badge-danger-fg: #fb7185;
+  --color-badge-warning-bg: rgba(251, 191, 36, 0.15);
+  --color-badge-warning-fg: #fbbf24;
+  --color-badge-info-bg: rgba(56, 189, 248, 0.16);
+  --color-badge-info-fg: #7dd3fc;
+  --color-badge-neutral-bg: #16223b;
+  --color-badge-neutral-fg: #cbd5e1;
+  --color-disabled-bg: #16223b;
+  --color-disabled-fg: #64748b;
+  --color-overlay-backdrop: rgba(4, 7, 16, 0.76);
+}
+
+/* 24. Luxury Noir & Rose Gold (Private Atelier Obsidian Plum & Brass) */
+[data-theme='velvet-crimson-noir'] {
+  --color-canvas-default: #1b1319;
+  --color-canvas-subtle: #231920;
+  --color-canvas-surface: #1b1319;
+  --color-border-default: #362732;
+  --color-border-muted: #2d1f29;
+  --color-border-subtle: #251a22;
+  --color-fg-default: #faf5f8;
+  --color-fg-muted: #bda7b5;
+  --color-fg-subtle: #977f8e;
+  --color-fg-disabled: #644f5c;
+
+  --color-accent-fg: #fbbf24;
+  --color-accent-emphasis: #fcd34d;
+  --color-accent-subtle: rgba(245, 158, 11, 0.16);
+  --color-accent-hover: #fcd34d;
+
+  --color-bg-app: #150e13;
+  --color-bg-card: #1b1319;
+  --color-bg-elevated: #241a21;
+  --color-bg-subtle: #231920;
+  --color-bg-hover: #2d2029;
+  --color-border: #362732;
+  --color-text-main: #faf5f8;
+  --color-text-secondary: #dfd0d9;
+  --color-text-muted: #b59ead;
+  --color-text-subtle: #8c7484;
+  --color-primary: #f59e0b;
+  --color-primary-hover: #fbbf24;
+  --color-primary-active: #d97706;
+  --color-primary-light: rgba(245, 158, 11, 0.16);
+  --color-primary-subtle: rgba(245, 158, 11, 0.14);
+  --color-primary-contrast: #190e05;
+
+  --color-btn-text: #faf5f8;
+  --color-btn-bg: #231920;
+  --color-btn-border: #42303d;
+  --color-btn-hover-bg: #2e212a;
+  --color-btn-hover-border: #f59e0b;
+  --color-btn-active-bg: #3b2a36;
+  --color-btn-primary-text: #190e05;
+  --color-btn-primary-bg: #f59e0b;
+  --color-btn-primary-border: #f59e0b;
+  --color-btn-primary-hover-bg: #fbbf24;
+
+  --color-btn-danger-text: #fb7185;
+  --color-btn-danger-bg: #2d141d;
+  --color-btn-danger-border: #661d36;
+  --color-btn-danger-hover-bg: #e11d48;
+  --color-btn-danger-hover-text: #ffffff;
+
+  --color-income: #34d399;
+  --color-income-bg: rgba(52, 211, 153, 0.14);
+  --color-income-border: #059669;
+  --color-expense: #f43f5e;
+  --color-expense-bg: rgba(244, 63, 94, 0.14);
+  --color-expense-border: #e11d48;
+  --color-loan: #fbbf24;
+  --color-loan-bg: rgba(251, 191, 36, 0.14);
+  --color-loan-border: #d97706;
+  --color-investment: #f59e0b;
+  --color-investment-bg: rgba(245, 158, 11, 0.15);
+  --color-investment-border: #d97706;
+  --color-epf: #e879f9;
+  --color-epf-bg: rgba(232, 121, 249, 0.14);
+  --color-epf-border: #c026d3;
+  --color-notif-bg: #f43f5e;
+  --color-notif-fg: #ffffff;
+
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.55);
+  --shadow-md: 0 6px 18px rgba(0, 0, 0, 0.72);
+  --shadow-lg: 0 16px 36px rgba(0, 0, 0, 0.88);
+  --bg-surface: #1b1319;
+  --color-bg-main: #1b1319;
+  --text-primary: #faf5f8;
+  --text-secondary: #dfd0d9;
+  --border-color: #362732;
+  --primary: #f59e0b;
+  --primary-hover: #fbbf24;
+
+  --color-sidebar-bg: #120d11;
+  --color-sidebar-border: #2e202a;
+  --color-sidebar-border-inner: #241921;
+  --color-sidebar-fg: #faf5f8;
+  --color-sidebar-muted: #b098a7;
+  --color-sidebar-nav-fg: #dfd0d9;
+  --color-sidebar-nav-icon: #b098a7;
+  --color-sidebar-card-bg: #1f151c;
+  --color-sidebar-card-border: #362732;
+  --color-sidebar-card-fg: #faf5f8;
+  --color-sidebar-card-muted: #b098a7;
+  --color-nav-hover-bg: rgba(245, 158, 11, 0.1);
+  --color-nav-hover-fg: #faf5f8;
+  --color-nav-active-bg: linear-gradient(135deg, rgba(245, 158, 11, 0.2), rgba(244, 63, 94, 0.16));
+  --color-nav-active-fg: #fcd34d;
+  --color-nav-active-icon: #f59e0b;
+
+  --color-header-bg: #120d11;
+  --color-header-border: #2e202a;
+  --color-header-fg: #faf5f8;
+  --color-header-btn-bg: #1f151c;
+  --color-header-btn-border: #362732;
+  --color-header-btn-fg: #f0e4ec;
+  --color-header-tool-fg: #b098a7;
+  --color-header-tool-hover-bg: #2a1d26;
+  --color-header-tool-hover-border: #f59e0b;
+  --color-header-cta-bg: linear-gradient(135deg, #f59e0b, #f43f5e);
+  --color-header-cta-fg: #ffffff;
+  --color-header-key-bg: #261a23;
+  --color-header-key-border: #3f2d3a;
+  --color-header-key-fg: #fcd34d;
+
+  --color-badge-success-bg: rgba(52, 211, 153, 0.15);
+  --color-badge-success-fg: #34d399;
+  --color-badge-danger-bg: rgba(244, 63, 94, 0.15);
+  --color-badge-danger-fg: #fb7185;
+  --color-badge-warning-bg: rgba(251, 191, 36, 0.15);
+  --color-badge-warning-fg: #fbbf24;
+  --color-badge-info-bg: rgba(245, 158, 11, 0.16);
+  --color-badge-info-fg: #fcd34d;
+  --color-badge-neutral-bg: #231920;
+  --color-badge-neutral-fg: #dfd0d9;
+  --color-disabled-bg: #231920;
+  --color-disabled-fg: #644f5c;
+  --color-overlay-backdrop: rgba(12, 8, 11, 0.78);
+}
+
+/* Typography Font Presets (Hybrid Google + Microsoft Enterprise System) */
+[data-font='enterprise'] {
+  --font-family-base: 'Inter', 'Roboto', 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-family-display: 'Inter', 'Plus Jakarta Sans', 'Segoe UI', sans-serif;
+  --font-family-google: var(--font-family-display);
+}
+[data-font='jakarta'] {
+  --font-family-base: 'Plus Jakarta Sans', 'Inter', 'Roboto', -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-family-display: 'Plus Jakarta Sans', 'Inter', sans-serif;
+  --font-family-google: var(--font-family-display);
+}
+[data-font='inter'] {
+  --font-family-base: 'Inter', 'Roboto', -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-family-display: 'Inter', 'Roboto', sans-serif;
+  --font-family-google: var(--font-family-display);
+}
+[data-font='system'] {
+  --font-family-base: 'Segoe UI Variable', 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+  --font-family-display: 'Segoe UI Variable', 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-family-google: var(--font-family-display);
+}
+
+/* Corner Radius Presets (Keep --radius-pill = 9999px across all presets) */
 [data-radius='sharp'] {
   --radius-xs: 2px;
   --radius-sm: 4px;
   --radius-md: 6px;
   --radius-lg: 8px;
+  --radius-pill: 9999px;
 }
 [data-radius='modern'] {
   --radius-xs: 4px;
-  --radius-sm: 8px;
-  --radius-md: 12px;
-  --radius-lg: 16px;
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-pill: 9999px;
 }
 [data-radius='rounded'] {
   --radius-xs: 6px;
-  --radius-sm: 12px;
-  --radius-md: 18px;
-  --radius-lg: 24px;
+  --radius-sm: 10px;
+  --radius-md: 16px;
+  --radius-lg: 22px;
+  --radius-pill: 9999px;
 }
 [data-radius='pill'] {
   --radius-xs: 8px;
-  --radius-sm: 16px;
-  --radius-md: 24px;
-  --radius-lg: 32px;
+  --radius-sm: 14px;
+  --radius-md: 20px;
+  --radius-lg: 28px;
+  --radius-pill: 9999px;
 }
 
 /* ==========================================================================
@@ -2097,22 +3356,40 @@ body {
   text-rendering: optimizeLegibility;
 }
 
-/* Compact Crisp Heading Hierarchy */
+/* Enterprise Heading Hierarchy (Google Material 3 + Microsoft Fluent 2 Scale) */
 h1, h2, h3, h4, h5, h6 {
   color: var(--color-text-main);
-  font-family: var(--font-family-google);
+  font-family: var(--font-family-display);
   font-weight: 600;
-  line-height: 1.25;
+  line-height: var(--leading-tight);
 }
 
-h1 { font-size: 20px; font-weight: 600; letter-spacing: -0.015em; }
-h2 { font-size: 16px; font-weight: 600; letter-spacing: -0.01em; }
-h3 { font-size: 14px; font-weight: 600; }
-h4 { font-size: 13px; font-weight: 600; }
+h1 { font-size: var(--text-xl); font-weight: 600; letter-spacing: var(--tracking-tight); }
+h2 { font-size: var(--text-md); font-weight: 600; letter-spacing: -0.01em; }
+h3 { font-size: var(--text-base); font-weight: 600; }
+h4 { font-size: var(--text-sm); font-weight: 600; }
+
+.page-title {
+  font-family: var(--font-family-display);
+  font-size: var(--text-xl);
+  font-weight: 600;
+  line-height: var(--leading-tight);
+  letter-spacing: var(--tracking-tight);
+  color: var(--color-text-main);
+  margin: 0;
+}
+
+.page-subtitle,
+.subtitle {
+  font-size: var(--text-sm);
+  line-height: var(--leading-snug);
+  color: var(--color-text-muted);
+}
 
 p {
   color: var(--color-text-muted);
-  font-size: 13px;
+  font-size: var(--text-sm);
+  line-height: var(--leading-normal);
 }
 
 /* Tabular Financial Figures */
@@ -2188,12 +3465,12 @@ button.btn-retry {
   }
 
   &:disabled, &[disabled] {
-    opacity: 0.6;
+    opacity: 0.65;
     cursor: not-allowed;
     pointer-events: none;
-    background-color: #e1e3e1;
-    color: #8e918f;
-    border-color: transparent;
+    background-color: var(--color-disabled-bg);
+    color: var(--color-disabled-fg);
+    border-color: var(--color-border-subtle);
   }
 }
 
@@ -2236,7 +3513,7 @@ button.btn-retry {
   border-color: var(--color-btn-danger-border) !important;
 
   &:hover:not(:disabled) {
-    color: #ffffff !important;
+    color: var(--color-btn-danger-hover-text, #ffffff) !important;
     background-color: var(--color-btn-danger-hover-bg) !important;
     border-color: var(--color-btn-danger-hover-bg) !important;
   }
@@ -2507,12 +3784,12 @@ table.txn-table {
 .modal-backdrop {
   position: fixed;
   inset: 0;
-  background: rgba(31, 35, 40, 0.5);
-  backdrop-filter: blur(2px);
+  background: var(--color-overlay-backdrop, rgba(15, 23, 42, 0.5));
+  backdrop-filter: blur(3px);
   display: flex;
   align-items: center;
   justify-content: center;
-  z-index: 1000;
+  z-index: var(--z-modal, 200);
   padding: 16px;
 }
 

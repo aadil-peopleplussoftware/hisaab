@@ -3,7 +3,7 @@
   flex-direction: column;
   gap: 1.5rem;
   color: var(--color-text-main, #1f1f1f);
-  font-family: var(--font-family-google, 'Google Sans', 'Roboto', sans-serif);
+  font-family: var(--font-family-base);
   animation: fadeIn 0.2s ease-in-out;
 }
 
@@ -169,13 +169,13 @@
     }
 
     &.active {
-      background: var(--color-nav-active-bg, #e8f0fe);
-      color: var(--color-nav-active-fg, #0b57d0);
+      background: var(--color-primary);
+      color: var(--color-primary-contrast);
       font-weight: 600;
 
       .segment-badge {
-        background: var(--color-primary, #0b57d0);
-        color: #ffffff;
+        background: color-mix(in srgb, var(--color-primary-contrast) 22%, transparent);
+        color: var(--color-primary-contrast);
       }
     }
 
@@ -266,9 +266,9 @@
   }
 
   &.warning {
-    background: rgba(227, 116, 0, 0.14);
-    color: #b06000;
-    .dot { background-color: #b06000; }
+    background: var(--color-badge-warning-bg, rgba(227, 116, 0, 0.14));
+    color: var(--color-badge-warning-fg, #b06000);
+    .dot { background-color: var(--color-badge-warning-fg, #b06000); }
   }
 
   &.danger {
@@ -353,7 +353,7 @@
       color: var(--color-text-main, #1f1f1f);
       letter-spacing: -0.02em;
       line-height: 1.15;
-      font-family: var(--font-family-google, 'Google Sans', 'Roboto', sans-serif);
+      font-family: var(--font-family-base);
 
       &.sm {
         font-size: 1.35rem;
@@ -499,7 +499,7 @@
 
     &.success { background: var(--color-success, #137333); }
     &.primary { background: var(--color-primary, #0b57d0); }
-    &.warning { background: #b06000; }
+    &.warning { background: var(--color-badge-warning-fg, #b06000); }
     &.danger { background: var(--color-danger, #b3261e); }
   }
 }

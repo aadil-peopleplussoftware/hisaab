@@ -1,0 +1,1891 @@
+<div class="market-ai-container">
+  <!-- Zerodha Kite Pro Header -->
+  <header class="zk-header">
+    <div class="zk-header-left">
+      <div class="zk-title-row">
+        <h1 class="zk-page-title">AI Stock Market Hub</h1>
+        <div class="zk-pulse-pill" [class.open]="isMarketActive()" [class.closed]="!isMarketActive()">
+          <span class="zk-pulse-dot"></span>
+          <span>{{ isMarketActive() ? 'NSE Live' : 'Market Closed' }}</span>
+        </div>
+        <span class="zk-engine-tag">AI Predictive v2.4</span>
+      </div>
+      <p class="zk-page-subtitle">Real-time prices, target profit triggers, AI recommendations & predictive analytics</p>
+    </div>
+
+    <div class="zk-header-actions">
+      <div class="zk-auto-box" (click)="toggleAutoRefresh()" title="Toggle 15s auto-refresh">
+        <span class="zk-spin-icon" [class.spinning]="isRefreshing()">🔄</span>
+        <span>Auto 15s: <strong>{{ isAutoRefreshOn() ? 'ON' : 'OFF' }}</strong></span>
+      </div>
+
+      <button type="button" class="zk-btn-outline" (click)="refreshData()" [disabled]="isRefreshing()">
+        <span [class.spin]="isRefreshing()">⚡</span>
+        <span>Refresh</span>
+      </button>
+
+      <button type="button" class="zk-btn-primary" (click)="openAddStockModal()">
+        <span>+ Add Stock</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Target Hit Urgent Alert Ribbon (Minimalist) -->
+  @if (targetHitHoldings().length > 0) {
+    <div class="zk-alert-banner">
+      <div class="zk-alert-left">
+        <span class="zk-alert-icon">🎯</span>
+        <div>
+          <strong>Target Profit Reached on {{ targetHitHoldings().length }} Share(s)!</strong>
+          <span class="zk-alert-sub">
+            @for (h of targetHitHoldings(); track h.holding.id) {
+              <span><strong>{{ h.holding.ticker }}</strong>: Hit ₹{{ h.analysis.currentProfitPerShare | number:'1.0-0' }}/sh (Tgt: ₹{{ h.holding.targetProfitPerShare | number:'1.0-0' }}). Recommendation: <em>{{ h.analysis.actionBadgeText }}</em>. </span>
+            }
+          </span>
+        </div>
+      </div>
+      <button type="button" class="zk-btn-alert" (click)="setActiveTab('portfolio')">
+        Review Exit Plan →
+      </button>
+    </div>
+  }
+
+  <!-- Zerodha Kite Portfolio Summary Strip -->
+  <div class="zk-summary-strip">
+    <div class="zk-summary-item">
+      <span class="zk-sum-label">TOTAL INVESTMENT</span>
+      <span class="zk-sum-val">₹{{ (overview()?.totalPortfolioInvested || 0) | number:'1.2-2' }}</span>
+      <span class="zk-sum-sub">{{ overview()?.totalStocksCount || 0 }} Active Holdings</span>
+    </div>
+
+    <div class="zk-summary-divider"></div>
+
+    <div class="zk-summary-item">
+      <span class="zk-sum-label">CURRENT VALUE</span>
+      <span class="zk-sum-val">₹{{ (overview()?.totalPortfolioCurrentValue || 0) | number:'1.2-2' }}</span>
+      <span class="zk-sum-sub">Live Valuation</span>
+    </div>
+
+    <div class="zk-summary-divider"></div>
+
+    <div class="zk-summary-item">
+      <span class="zk-sum-label">OVERALL P&L</span>
+      <div class="zk-sum-val" [class.zk-profit]="(overview()?.totalPortfolioProfitLoss || 0) >= 0" [class.zk-loss]="(overview()?.totalPortfolioProfitLoss || 0) < 0">
+        {{ (overview()?.totalPortfolioProfitLoss || 0) >= 0 ? '+' : '' }}₹{{ (overview()?.totalPortfolioProfitLoss || 0) | number:'1.2-2' }}
+        <span class="zk-sum-badge" [class.zk-profit]="(overview()?.totalPortfolioProfitLoss || 0) >= 0" [class.zk-loss]="(overview()?.totalPortfolioProfitLoss || 0) < 0">
+          {{ (overview()?.totalPortfolioGainPercentage || 0) | number:'1.2-2' }}%
+        </span>
+      </div>
+      <span class="zk-sum-sub">Net Returns</span>
+    </div>
+
+    <div class="zk-summary-divider"></div>
+
+    <div class="zk-summary-item">
+      <span class="zk-sum-label">TARGETS REACHED</span>
+      <span class="zk-sum-val" [class.zk-profit]="(overview()?.targetHitCount || 0) > 0">
+        {{ overview()?.targetHitCount || 0 }} Stocks
+      </span>
+      <span class="zk-sum-sub">
+        @if ((overview()?.targetHitCount || 0) > 0) {
+          {{ overview()?.profitBookingRecommendedCount }} Ready to Book
+        } @else {
+          {{ overview()?.targetApproachingCount || 0 }} Approaching Target
+        }
+      </span>
+    </div>
+
+    <div class="zk-summary-divider"></div>
+
+    <div class="zk-summary-item clickable" (click)="setActiveTab('screener')">
+      <span class="zk-sum-label">AI BREAKOUT PICKS</span>
+      <span class="zk-sum-val zk-accent">{{ overview()?.topBuyOpportunities?.length || 0 }} Setups</span>
+      <span class="zk-sum-sub zk-link">Explore Screener →</span>
+    </div>
+  </div>
+
+  <!-- Zerodha Kite Navigation Tabs & View Switcher -->
+  <div class="zk-tabs-container">
+    <nav class="zk-nav-tabs" role="tablist">
+      <button
+        type="button"
+        class="zk-tab-btn"
+        [class.active]="activeTab() === 'portfolio'"
+        (click)="setActiveTab('portfolio')">
+        <span>Holdings</span>
+        <span class="zk-tab-badge">{{ overview()?.totalStocksCount || 0 }}</span>
+      </button>
+
+      <button
+        type="button"
+        class="zk-tab-btn"
+        [class.active]="activeTab() === 'screener'"
+        (click)="setActiveTab('screener')">
+        <span>AI Screener</span>
+        <span class="zk-tab-badge special">5 Picks</span>
+      </button>
+
+      <button
+        type="button"
+        class="zk-tab-btn"
+        [class.active]="activeTab() === 'copilot'"
+        (click)="setActiveTab('copilot')">
+        <span>AI Copilot</span>
+      </button>
+
+      <button
+        type="button"
+        class="zk-tab-btn"
+        [class.active]="activeTab() === 'agents'"
+        (click)="setActiveTab('agents')">
+        <span>Mission Control</span>
+        <span class="zk-tab-badge special">3 Agents Live</span>
+      </button>
+    </nav>
+
+    @if (activeTab() === 'portfolio' && overview() && overview()!.holdingsWithAnalysis.length > 0) {
+      <div class="zk-view-toggle">
+        <button
+          type="button"
+          class="zk-toggle-btn"
+          [class.active]="portfolioViewMode() === 'table'"
+          (click)="setPortfolioViewMode('table')"
+          title="Zerodha Table View">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="3" y1="15" x2="21" y2="15"/><line x1="9" y1="3" x2="9" y2="21"/>
+          </svg>
+          <span>Table</span>
+        </button>
+        <button
+          type="button"
+          class="zk-toggle-btn"
+          [class.active]="portfolioViewMode() === 'cards'"
+          (click)="setPortfolioViewMode('cards')"
+          title="Compact Card View">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/>
+          </svg>
+          <span>Cards</span>
+        </button>
+      </div>
+    }
+  </div>
+
+  <!-- TAB 1: MY LIVE AI PORTFOLIO -->
+  @if (activeTab() === 'portfolio') {
+    <div class="tab-pane">
+      @if (!overview() || overview()!.holdingsWithAnalysis.length === 0) {
+        <div class="zk-empty-state">
+          <div class="zk-empty-icon">📈</div>
+          <h3>No stocks in your portfolio yet</h3>
+          <p>Add your stock holdings with your profit target per share. The AI engine will monitor real-time prices and guide your exits and trailing stop-losses!</p>
+          <div class="zk-empty-actions">
+            <button type="button" class="zk-btn-primary" (click)="openAddStockModal()">
+              + Add Your First Stock
+            </button>
+            <button type="button" class="zk-btn-outline" (click)="setActiveTab('screener')">
+              Explore AI Breakout Screener →
+            </button>
+          </div>
+        </div>
+      } @else if (portfolioViewMode() === 'table') {
+        <!-- Zerodha Kite Holdings Table View -->
+        <div class="zk-table-container">
+          <table class="zk-holdings-table">
+            <thead>
+              <tr>
+                <th class="th-instrument">Instrument</th>
+                <th class="th-num">Qty</th>
+                <th class="th-num">Avg. Cost</th>
+                <th class="th-num">LTP</th>
+                <th class="th-num">Cur. Value</th>
+                <th class="th-num">P&L</th>
+                <th class="th-num">Net Chg.</th>
+                <th class="th-target">Target / Progress</th>
+                <th class="th-signal">AI Signal</th>
+                <th class="th-actions">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (item of overview()!.holdingsWithAnalysis; track item.holding.id) {
+                <!-- Main Row -->
+                <tr class="zk-holding-row" [class.expanded]="expandedHoldingId() === item.holding.id">
+                  <td class="td-instrument" (click)="toggleHoldingExpansion(item.holding.id)">
+                    <div class="zk-inst-cell">
+                      <button type="button" class="zk-expand-btn" [class.open]="expandedHoldingId() === item.holding.id" aria-label="Toggle details">
+                        ▶
+                      </button>
+                      <div>
+                        <div class="zk-ticker-name">
+                          <span class="zk-ticker">{{ item.holding.ticker }}</span>
+                          <span class="zk-exchange">{{ item.holding.exchange }}</span>
+                          @if (item.analysis.isTargetHit) {
+                            <span class="zk-tag-hit">TARGET HIT</span>
+                          }
+                        </div>
+                        <div class="zk-company-sub" [title]="item.holding.companyName">{{ item.holding.companyName }}</div>
+                      </div>
+                    </div>
+                  </td>
+
+                  <td class="td-num font-mono">{{ item.holding.quantity | number:'1.0-4' }}</td>
+
+                  <td class="td-num font-mono">₹{{ item.holding.buyPrice | number:'1.2-2' }}</td>
+
+                  <td class="td-num">
+                    <div class="zk-ltp-val font-mono">₹{{ item.quote.currentPrice | number:'1.2-2' }}</div>
+                    <div class="zk-day-delta" [class.zk-profit]="item.quote.dayChange >= 0" [class.zk-loss]="item.quote.dayChange < 0">
+                      {{ item.quote.dayChange >= 0 ? '+' : '' }}₹{{ item.quote.dayChange | number:'1.2-2' }} ({{ item.quote.dayChangePercent | number:'1.2-2' }}%)
+                    </div>
+                  </td>
+
+                  <td class="td-num font-mono">₹{{ item.analysis.currentValue | number:'1.2-2' }}</td>
+
+                  <td class="td-num">
+                    <span class="zk-pnl-cell font-mono" [class.zk-profit]="item.analysis.totalProfitLoss >= 0" [class.zk-loss]="item.analysis.totalProfitLoss < 0">
+                      {{ item.analysis.totalProfitLoss >= 0 ? '+' : '' }}₹{{ item.analysis.totalProfitLoss | number:'1.2-2' }}
+                    </span>
+                  </td>
+
+                  <td class="td-num">
+                    <span class="zk-badge-pnl" [class.zk-profit]="item.analysis.totalProfitLoss >= 0" [class.zk-loss]="item.analysis.totalProfitLoss < 0">
+                      {{ item.analysis.profitLossPercentage >= 0 ? '+' : '' }}{{ item.analysis.profitLossPercentage | number:'1.2-2' }}%
+                    </span>
+                  </td>
+
+                  <td class="td-target">
+                    <div class="zk-target-mini">
+                      <div class="zk-target-txt">
+                        <span>Tgt: ₹{{ (item.holding.targetProfitPerShare || 0) | number:'1.0-0' }}/sh</span>
+                        <span [class.zk-profit]="item.analysis.isTargetHit" class="font-mono">{{ item.analysis.targetProgressPercentage || 0 | number:'1.0-0' }}%</span>
+                      </div>
+                      <div class="zk-mini-progress">
+                        <div class="zk-mini-fill" [class.hit]="item.analysis.isTargetHit" [style.width.%]="Math.min(100, Math.max(0, item.analysis.targetProgressPercentage || 0))"></div>
+                      </div>
+                    </div>
+                  </td>
+
+                  <td class="td-signal">
+                    <div class="zk-signal-pill" [style.border-color]="item.analysis.actionColor" [style.color]="item.analysis.actionColor">
+                      {{ item.analysis.actionBadgeText }}
+                    </div>
+                    <div class="zk-bullish-sub">AI: {{ item.analysis.bullishScore }}/100</div>
+                  </td>
+
+                  <td class="td-actions">
+                    <div class="zk-row-btns">
+                      <button type="button" class="zk-icon-btn" (click)="toggleHoldingExpansion(item.holding.id)" title="AI Predictive Breakdown">
+                        🔍
+                      </button>
+                      <button type="button" class="zk-icon-btn" (click)="openGrowwAiForStock(item)" title="Ask AI Insights">
+                        🤖
+                      </button>
+                      <button type="button" class="zk-icon-btn" (click)="openEditStockModal(item)" title="Edit Target">
+                        ✏️
+                      </button>
+                      <button type="button" class="zk-icon-btn zk-del" (click)="deleteStock(item.holding.id)" title="Delete Stock">
+                        🗑️
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+
+                <!-- Expandable Drawer for Deep Predictive Analytics -->
+                @if (expandedHoldingId() === item.holding.id) {
+                  <tr class="zk-expanded-detail-row">
+                    <td colspan="10">
+                      <div class="zk-detail-drawer">
+                        <div class="zk-drawer-grid">
+                          <div class="zk-drawer-box upside">
+                            <div class="zk-drawer-box-head">
+                              <span>🚀 Next Upside Target:</span>
+                              <strong class="zk-profit">₹{{ item.analysis.nextUpsideTargetPrice | number:'1.2-2' }} (+{{ item.analysis.upsidePercentage | number:'1.1-1' }}%)</strong>
+                              <span class="zk-prob-pill">Prob: {{ item.analysis.upsideProbabilityPercent }}%</span>
+                            </div>
+                            <p class="zk-drawer-text">{{ item.analysis.upsideRationale }}</p>
+                          </div>
+
+                          <div class="zk-drawer-box downside">
+                            <div class="zk-drawer-box-head">
+                              <span>🛡️ Risk Support & Stop-Loss:</span>
+                              <strong class="zk-loss">₹{{ item.analysis.keySupportPrice | number:'1.2-2' }} (-{{ item.analysis.downsidePercentage | number:'1.1-1' }}%)</strong>
+                              @if (item.analysis.recommendedTrailingStopLoss) {
+                                <span class="zk-sl-pill">SL: ₹{{ item.analysis.recommendedTrailingStopLoss | number:'1.2-2' }}</span>
+                              }
+                            </div>
+                            <p class="zk-drawer-text">{{ item.analysis.downsideRationale }}</p>
+                          </div>
+                        </div>
+
+                        <div class="zk-strategy-bar">
+                          <div class="zk-strat-label">💡 AI Strategy:</div>
+                          <div class="zk-strat-text">{{ item.analysis.aiSummaryHindi }}</div>
+                          <button type="button" class="zk-btn-ask-ai" (click)="openGrowwAiForStock(item)">
+                            Ask AI Deep Dive →
+                          </button>
+                        </div>
+                      </div>
+                    </td>
+                  </tr>
+                }
+              }
+            </tbody>
+          </table>
+        </div>
+      } @else {
+        <!-- Compact Card View (Zerodha Style) -->
+        <div class="zk-card-grid">
+          @for (item of overview()!.holdingsWithAnalysis; track item.holding.id) {
+            <div class="zk-stock-card" [class.target-hit]="item.analysis.isTargetHit" [class.stop-breached]="item.analysis.isStopLossBreached">
+              <div class="zk-card-top">
+                <div>
+                  <div class="zk-ticker-name">
+                    <span class="zk-ticker">{{ item.holding.ticker }}</span>
+                    <span class="zk-exchange">{{ item.holding.exchange }}</span>
+                    @if (item.analysis.isTargetHit) {
+                      <span class="zk-tag-hit">TARGET HIT</span>
+                    }
+                  </div>
+                  <div class="zk-company-sub">{{ item.holding.companyName }}</div>
+                </div>
+                <div class="zk-card-price-right">
+                  <div class="zk-ltp-val font-mono">₹{{ item.quote.currentPrice | number:'1.2-2' }}</div>
+                  <div class="zk-day-delta" [class.zk-profit]="item.quote.dayChange >= 0" [class.zk-loss]="item.quote.dayChange < 0">
+                    {{ item.quote.dayChange >= 0 ? '+' : '' }}₹{{ item.quote.dayChange | number:'1.2-2' }} ({{ item.quote.dayChangePercent | number:'1.2-2' }}%)
+                  </div>
+                </div>
+              </div>
+
+              <!-- Quick Stats Grid -->
+              <div class="zk-card-stat-grid font-mono">
+                <div class="zk-c-stat">
+                  <span class="zk-c-lbl">BUY PRICE</span>
+                  <span class="zk-c-val">₹{{ item.holding.buyPrice | number:'1.2-2' }}</span>
+                </div>
+                <div class="zk-c-stat">
+                  <span class="zk-c-lbl">QTY</span>
+                  <span class="zk-c-val">{{ item.holding.quantity | number:'1.0-4' }}</span>
+                </div>
+                <div class="zk-c-stat">
+                  <span class="zk-c-lbl">INVESTED</span>
+                  <span class="zk-c-val">₹{{ item.analysis.investedAmount | number:'1.2-2' }}</span>
+                </div>
+                <div class="zk-c-stat">
+                  <span class="zk-c-lbl">CUR VALUE</span>
+                  <span class="zk-c-val">₹{{ item.analysis.currentValue | number:'1.2-2' }}</span>
+                </div>
+                <div class="zk-c-stat pnl-col">
+                  <span class="zk-c-lbl">TOTAL P&L</span>
+                  <span class="zk-c-val" [class.zk-profit]="item.analysis.totalProfitLoss >= 0" [class.zk-loss]="item.analysis.totalProfitLoss < 0">
+                    {{ item.analysis.totalProfitLoss >= 0 ? '+' : '' }}₹{{ item.analysis.totalProfitLoss | number:'1.2-2' }} ({{ item.analysis.profitLossPercentage | number:'1.2-2' }}%)
+                  </span>
+                </div>
+              </div>
+
+              <!-- Target Strip -->
+              <div class="zk-card-target-row">
+                <div class="zk-target-txt">
+                  <span>🎯 Target: ₹{{ (item.holding.targetProfitPerShare || 0) | number:'1.0-0' }}/sh</span>
+                  <span [class.zk-profit]="item.analysis.isTargetHit" class="font-mono">Current: {{ item.analysis.currentProfitPerShare >= 0 ? '+' : '' }}₹{{ item.analysis.currentProfitPerShare | number:'1.2-2' }}/sh ({{ item.analysis.targetProgressPercentage || 0 | number:'1.0-0' }}%)</span>
+                </div>
+                <div class="zk-mini-progress">
+                  <div class="zk-mini-fill" [class.hit]="item.analysis.isTargetHit" [style.width.%]="Math.min(100, Math.max(0, item.analysis.targetProgressPercentage || 0))"></div>
+                </div>
+              </div>
+
+              <!-- AI Signal & Prediction Summary -->
+              <div class="zk-card-ai-row">
+                <div class="zk-signal-pill" [style.border-color]="item.analysis.actionColor" [style.color]="item.analysis.actionColor">
+                  {{ item.analysis.actionBadgeText }}
+                </div>
+                <div class="zk-bullish-sub">Bullish Score: <strong>{{ item.analysis.bullishScore }}/100</strong></div>
+              </div>
+
+              <!-- Footer Actions -->
+              <div class="zk-card-footer">
+                <button type="button" class="zk-btn-ask-ai" (click)="openGrowwAiForStock(item)">
+                  🤖 Poocho AI Se
+                </button>
+                <div class="zk-row-btns">
+                  <button type="button" class="zk-icon-btn" (click)="openEditStockModal(item)" title="Edit Target">
+                    ✏️
+                  </button>
+                  <button type="button" class="zk-icon-btn zk-del" (click)="deleteStock(item.holding.id)" title="Delete Stock">
+                    🗑️
+                  </button>
+                </div>
+              </div>
+            </div>
+          }
+        </div>
+      }
+    </div>
+  }
+
+  <!-- TAB 2: AI MARKET SCREENER (KONSA SHARE LENA HAI) -->
+  @if (activeTab() === 'screener') {
+    <div class="tab-pane">
+      <div class="screener-intro">
+        <h2>🎯 AI Screener: High-Probability Breakout & Value Entries</h2>
+        <p>Our algorithmic quantitative models screen all large-cap and mid-cap Indian shares for RSI momentum breakouts, 20 EMA pullbacks, and favorable Risk-to-Reward ratios.</p>
+      </div>
+
+      <div class="screener-grid">
+        @for (pick of overview()?.topBuyOpportunities || []; track pick.ticker) {
+          <div class="screener-card">
+            <div class="screener-top">
+              <div>
+                <span class="screener-sector">{{ pick.sector }}</span>
+                <h3 class="screener-ticker">{{ pick.ticker }}</h3>
+                <div class="screener-name">{{ pick.companyName }}</div>
+              </div>
+              <div class="screener-rec-badge">
+                {{ pick.recommendation }}
+              </div>
+            </div>
+
+            <div class="screener-price-row">
+              <div class="sc-price-item">
+                <span class="sc-lbl">CURRENT LTP</span>
+                <span class="sc-val">₹{{ pick.currentPrice | number:'1.2-2' }}</span>
+              </div>
+              <div class="sc-price-item">
+                <span class="sc-lbl">ENTRY ZONE</span>
+                <span class="sc-val highlight">₹{{ pick.entryPrice | number:'1.2-2' }}</span>
+              </div>
+              <div class="sc-price-item">
+                <span class="sc-lbl">TARGET 1</span>
+                <span class="sc-val green">₹{{ pick.targetPrice1 | number:'1.2-2' }}</span>
+              </div>
+              <div class="sc-price-item">
+                <span class="sc-lbl">TARGET 2</span>
+                <span class="sc-val green">₹{{ pick.targetPrice2 | number:'1.2-2' }}</span>
+              </div>
+              <div class="sc-price-item">
+                <span class="sc-lbl">STOP-LOSS</span>
+                <span class="sc-val red">₹{{ pick.stopLossPrice | number:'1.2-2' }}</span>
+              </div>
+            </div>
+
+            <div class="screener-catalyst-box">
+              <div class="catalyst-tag">
+                <span>⚡ Setup: <strong>{{ pick.setupType }}</strong></span>
+                <span class="rr-tag">R:R <strong>1:{{ pick.riskRewardRatio | number:'1.1-1' }}</strong></span>
+                <span class="confidence-tag">AI Confidence: <strong>{{ pick.confidenceScore }}%</strong></span>
+              </div>
+              <p class="catalyst-text">{{ pick.catalyst }}</p>
+            </div>
+
+            <div class="screener-actions">
+              <button type="button" class="btn-add-screener-stock" (click)="addScreenerStockToPortfolio(pick)">
+                + Add to My Portfolio Watchlist
+              </button>
+              <button type="button" class="btn-ask-screener" (click)="askAboutStock(pick.ticker)">
+                Ask AI Deep Analysis →
+              </button>
+            </div>
+          </div>
+        }
+      </div>
+    </div>
+  }
+
+  <!-- TAB 3: POOCHO AI SE (GROWW-STYLE LIVE COPILOT) -->
+  @if (activeTab() === 'copilot') {
+    <div class="tab-pane">
+      <div class="copilot-container">
+        <div class="copilot-head">
+          <h2>🤖 Groww-Style Stock AI Copilot</h2>
+          <p>Kisi bhi share ke baare me poochiye — <strong>"Kya lena chahiye ya nahi?"</strong>, exact entry zone, short-term targets, stop-loss, aur ₹1000 profit hone par kab exit karein. AI real-time market data se instant live advise deta hai.</p>
+        </div>
+
+        <!-- Stock Selector Strip -->
+        <div class="copilot-stock-selector-strip">
+          <span class="sel-label">🎯 Choose Stock:</span>
+          <div class="selector-chips-scroll">
+            @for (h of overview()?.holdingsWithAnalysis; track h.holding.id) {
+              <button
+                type="button"
+                class="sel-chip"
+                [class.active]="activeAiTicker() === h.holding.ticker"
+                (click)="switchAiStock(h.holding.ticker, h.holding.companyName, h.quote.currentPrice, h.quote.dayChangePercent)">
+                {{ h.holding.ticker.replace('.NS', '') }}
+              </button>
+            }
+            <!-- Popular Stocks -->
+            <button
+              type="button"
+              class="sel-chip"
+              [class.active]="activeAiTicker() === 'DIXON.NS'"
+              (click)="switchAiStock('DIXON.NS', 'Dixon Technologies (India) Ltd', 12841.00, 0.52)">
+              DIXON
+            </button>
+            <button
+              type="button"
+              class="sel-chip"
+              [class.active]="activeAiTicker() === 'IREDA.NS'"
+              (click)="switchAiStock('IREDA.NS', 'IREDA Ltd', 215.50, 1.2)">
+              IREDA
+            </button>
+            <button
+              type="button"
+              class="sel-chip"
+              [class.active]="activeAiTicker() === 'TATAMOTORS.NS'"
+              (click)="switchAiStock('TATAMOTORS.NS', 'Tata Motors Ltd', 948.30, 2.1)">
+              TATA MOTORS
+            </button>
+            <button
+              type="button"
+              class="sel-chip"
+              [class.active]="activeAiTicker() === 'RELIANCE.NS'"
+              (click)="switchAiStock('RELIANCE.NS', 'Reliance Industries', 2985.50, 1.4)">
+              RELIANCE
+            </button>
+          </div>
+        </div>
+
+        <!-- Quick Groww Prompt Chips -->
+        <div class="quick-chips-row">
+          <span class="chips-label">Quick Groww Questions:</span>
+          <button type="button" class="chip-btn" (click)="askForActiveStock('Kya mujhe abhi lena chahiye ya dip ka wait karein?')">
+            ❓ "Kya abhi lena chahiye ya wait karein?"
+          </button>
+          <button type="button" class="chip-btn" (click)="askForActiveStock('Mera target ₹1000 profit ka hai, kab exit karu?')">
+            🎯 "Mera target 1000 profit ka hai, kab exit karu?"
+          </button>
+          <button type="button" class="chip-btn" (click)="askForActiveStock('Agar market gira to kitna gir sakta hai? Stop-loss kahan lagayein?')">
+            📉 "Market gira to kitna gir sakta hai? (Stop-loss)"
+          </button>
+          <button type="button" class="chip-btn" (click)="askForActiveStock('Kya averaging karni chahiye?')">
+            🔄 "Averaging karni chahiye?"
+          </button>
+          <button type="button" class="chip-btn" (click)="askPreset('Aaj konsa share kharidna sabse profitable rahega?')">
+            🚀 "Aaj konsa naya share kharidna chahiye?"
+          </button>
+        </div>
+
+        <!-- Input Box -->
+        <div class="copilot-input-bar">
+          <input
+            type="text"
+            class="ai-input"
+            [(ngModel)]="userQuery"
+            (keyup.enter)="submitAiQuestion(activeAiTicker())"
+            placeholder="Poochiye: e.g. 'Dixon lena chahiye ya nahi?', 'Tata Motors ka next target kya he?'..." />
+          <button
+            type="button"
+            class="btn-submit-ai"
+            (click)="submitAiQuestion(activeAiTicker())"
+            [disabled]="isAiThinking() || !userQuery.trim()">
+            {{ isAiThinking() ? 'Thinking...' : 'Poocho AI Se ⚡' }}
+          </button>
+        </div>
+
+        <!-- Answer Display Card -->
+        @if (aiResponse()) {
+          <div class="copilot-response-card">
+            <!-- Groww Verdict Hero Banner -->
+            <div class="groww-verdict-banner" [class.buy]="aiResponse()!.actionSignal === 'STRONG_BUY' || aiResponse()!.actionSignal === 'BUY_ON_DIPS'" [class.exit]="aiResponse()!.actionSignal === 'BOOK_PROFIT' || aiResponse()!.actionSignal === 'EXIT_STOP_LOSS'" [class.caution]="aiResponse()!.actionSignal === 'WAIT_ON_DIPS' || aiResponse()!.actionSignal === 'AVOID'">
+              <div class="verdict-top-row">
+                <div class="verdict-badge">
+                  {{ aiResponse()!.verdictLabel || aiResponse()!.actionSignal }}
+                </div>
+                @if (aiResponse()!.bullishScore) {
+                  <div class="health-score-tag">
+                    AI Bullish Score: <strong>{{ aiResponse()!.bullishScore }}/100</strong>
+                    @if (aiResponse()!.riskRewardRatio) {
+                      <span class="rr-text">• R:R <strong>1:{{ aiResponse()!.riskRewardRatio }}</strong></span>
+                    }
+                  </div>
+                }
+              </div>
+
+              <!-- 4-Box Key Levels Grid (Groww Cards) -->
+              <div class="groww-key-levels-grid">
+                <div class="level-box entry-box">
+                  <span class="lvl-label">🎯 IDEAL ENTRY ZONE</span>
+                  <span class="lvl-val">
+                    @if (aiResponse()!.idealEntryZoneLow) {
+                      ₹{{ aiResponse()!.idealEntryZoneLow | number:'1.0-0' }} - ₹{{ aiResponse()!.idealEntryZoneHigh | number:'1.0-0' }}
+                    } @else {
+                      ₹{{ (aiResponse()!.currentPrice || activeAiPrice()) | number:'1.0-0' }}
+                    }
+                  </span>
+                  <span class="lvl-sub">Best Buying Price</span>
+                </div>
+
+                <div class="level-box target-box">
+                  <span class="lvl-label">🚀 TARGET 1 (SHORT-TERM)</span>
+                  <span class="lvl-val green">
+                    ₹{{ aiResponse()!.keyTargetPrice | number:'1.2-2' }}
+                  </span>
+                  <span class="lvl-sub">First Profit Booking</span>
+                </div>
+
+                <div class="level-box breakout-box">
+                  <span class="lvl-label">📈 TARGET 2 (BREAKOUT)</span>
+                  <span class="lvl-val green">
+                    ₹{{ (aiResponse()!.targetPrice2 || (aiResponse()!.keyTargetPrice ? aiResponse()!.keyTargetPrice! * 1.07 : 0)) | number:'1.2-2' }}
+                  </span>
+                  <span class="lvl-sub">Rally Ceiling</span>
+                </div>
+
+                <div class="level-box sl-box">
+                  <span class="lvl-label">🛑 STRICT STOP-LOSS</span>
+                  <span class="lvl-val red">
+                    ₹{{ aiResponse()!.keySupportPrice | number:'1.2-2' }}
+                  </span>
+                  <span class="lvl-sub">Capital Protection Floor</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Groww Strengths & Risks (Pros vs Cons) -->
+            @if (aiResponse()!.strengths && aiResponse()!.strengths!.length > 0) {
+              <div class="pros-cons-grid">
+                <div class="pros-card">
+                  <div class="pros-head">
+                    <span>🟢 Kyu Lena Chahiye (Strengths):</span>
+                  </div>
+                  <ul>
+                    @for (str of aiResponse()!.strengths; track $index) {
+                      <li>✓ {{ str }}</li>
+                    }
+                  </ul>
+                </div>
+
+                <div class="cons-card">
+                  <div class="pros-head">
+                    <span>🔴 Kya Dhyan Rakhna Hai (Risks):</span>
+                  </div>
+                  <ul>
+                    @for (r of aiResponse()!.risks; track $index) {
+                      <li>⚠ {{ r }}</li>
+                    }
+                  </ul>
+                </div>
+              </div>
+            }
+
+            <div class="answer-hindi-block">
+              <p class="answer-text">{{ aiResponse()!.answerHindi }}</p>
+            </div>
+
+            @if (aiResponse()!.keyBulletPoints.length > 0) {
+              <div class="bullet-points-box">
+                <strong>📌 Key Actionable Highlights:</strong>
+                <ul>
+                  @for (bullet of aiResponse()!.keyBulletPoints; track $index) {
+                    <li>{{ bullet }}</li>
+                  }
+                </ul>
+              </div>
+            }
+          </div>
+        }
+      </div>
+    </div>
+  }
+
+  <!-- TAB 4: AI TRADING AGENTS & AUTOMATION HUB -->
+  @if (activeTab() === 'agents') {
+    <div class="tab-pane">
+      <!-- Hub Header Banner with IST Clock & Next Scan -->
+      <div class="agents-hub-header">
+        <div class="hub-header-left">
+          <div class="hub-badge-row">
+            <span class="hub-live-badge">⚡ MULTI-AGENT TRADING ENGINE</span>
+            <span class="ist-clock-pill">⏰ {{ agentStatus()?.currentTimeIst || 'Indian Time (IST)' }}</span>
+            <span class="market-clock-status" [class.open]="agentStatus()?.isMarketOpen">
+              {{ agentStatus()?.marketStatusText || 'Indian Market: Closed' }}
+            </span>
+          </div>
+          <h2>🤖 Autonomous Multi-Agent Mission Control</h2>
+          <p>
+            Ek hi screen par live dekhiye <strong>kaunsa AI agent kya kaam kar raha hai</strong> — Pre-Market Analyst se lekar Portfolio Sentinel watcher aur instant WhatsApp/Email dispatcher tak.
+          </p>
+        </div>
+
+        <div class="hub-quick-actions">
+          <button
+            type="button"
+            class="btn-agent-action simulate"
+            (click)="runAgentPipelineSimulation()"
+            [disabled]="isSimulatingPipeline()">
+            <span [class.spin]="isSimulatingPipeline()">⚡</span>
+            <span>{{ isSimulatingPipeline() ? 'Simulating Live Pipeline...' : 'Run Live Agent Simulation' }}</span>
+          </button>
+          <button
+            type="button"
+            class="btn-agent-action primary"
+            (click)="runPreMarketScan()"
+            [disabled]="isRunningPreMarket()">
+            {{ isRunningPreMarket() ? '⏳ Scanning Market...' : '🌅 Run Pre-Market Scan' }}
+          </button>
+          <button
+            type="button"
+            class="btn-agent-action secondary"
+            (click)="runSentinelCheck()"
+            [disabled]="isCheckingSentinel()">
+            {{ isCheckingSentinel() ? '⏳ Checking Targets...' : '🛡️ Check Targets Now' }}
+          </button>
+          <button
+            type="button"
+            class="btn-agent-action whatsapp"
+            (click)="sendTestAlert()"
+            [disabled]="isSendingTestAlert()">
+            {{ isSendingTestAlert() ? '⏳ Dispatching...' : '📲 Send Test Alert' }}
+          </button>
+        </div>
+      </div>
+
+      <!-- Multi-Agent Live Workflow Pipeline Ribbon -->
+      <div class="agent-pipeline-ribbon">
+        <div class="pipeline-title-row">
+          <span class="pipeline-tag">🔄 REAL-TIME MULTI-AGENT WORKFLOW PIPELINE</span>
+          <span class="pipeline-sub">How our 3 autonomous agents collaborate without human intervention</span>
+        </div>
+
+        <div class="pipeline-track">
+          <!-- Step 1 -->
+          <div class="pipeline-step-box" [class.active-glow]="simulationStep() === 1">
+            <div class="step-num">1</div>
+            <div class="step-body">
+              <div class="step-agent-name">🧠 Agent 1: Pre-Market Brain</div>
+              <div class="step-role">Daily 08:45 AM IST Scan</div>
+              <div class="step-action-desc">Gift Nifty & 50+ NSE Stocks Scan: Identifies Profit Breakouts & Loss Risks</div>
+            </div>
+          </div>
+
+          <!-- Connector 1 -->
+          <div class="pipeline-arrow" [class.flow-pulse]="simulationStep() >= 1">
+            <span class="arrow-line"></span>
+            <span class="arrow-text">Report Handover</span>
+            <span class="arrow-head">▶</span>
+          </div>
+
+          <!-- Step 2 -->
+          <div class="pipeline-step-box" [class.active-glow]="simulationStep() === 2">
+            <div class="step-num">2</div>
+            <div class="step-body">
+              <div class="step-agent-name">🛡️ Agent 2: Portfolio Sentinel</div>
+              <div class="step-role">60s Real-Time CMP Watch</div>
+              <div class="step-action-desc">Monitors User Portfolio against per-share ₹1,000 Target Profit & SL Floor</div>
+            </div>
+          </div>
+
+          <!-- Connector 2 -->
+          <div class="pipeline-arrow" [class.flow-pulse]="simulationStep() >= 2">
+            <span class="arrow-line"></span>
+            <span class="arrow-text">Target Hit Trigger</span>
+            <span class="arrow-head">▶</span>
+          </div>
+
+          <!-- Step 3 -->
+          <div class="pipeline-step-box" [class.active-glow]="simulationStep() === 3">
+            <div class="step-num">3</div>
+            <div class="step-body">
+              <div class="step-agent-name">📨 Agent 3: Alert Dispatcher</div>
+              <div class="step-role">Instant Delivery Engine</div>
+              <div class="step-action-desc">Generates 1-Click WhatsApp Direct URL & Responsive HTML Email Table</div>
+            </div>
+          </div>
+
+          <!-- Connector 3 -->
+          <div class="pipeline-arrow" [class.flow-pulse]="simulationStep() >= 3">
+            <span class="arrow-line"></span>
+            <span class="arrow-text">Direct Dispatch</span>
+            <span class="arrow-head">▶</span>
+          </div>
+
+          <!-- Step 4 -->
+          <div class="pipeline-step-box delivery" [class.active-glow]="simulationStep() === 4">
+            <div class="step-num check">✓</div>
+            <div class="step-body">
+              <div class="step-agent-name">📱 WhatsApp & 📧 Email</div>
+              <div class="step-role">User Instant Notification</div>
+              <div class="step-action-desc">Direct Message with Exit Strategy & Cooldown Deduplication</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Sentinel Check Flash Toast Result -->
+      @if (sentinelResultSummary()) {
+        <div class="sentinel-flash-banner">
+          <span class="icon">🎯</span>
+          <span>{{ sentinelResultSummary() }}</span>
+          <button type="button" class="btn-close-flash" (click)="sentinelResultSummary.set(null)">✕</button>
+        </div>
+      }
+
+      <!-- Test Alert Success Banner with Direct WhatsApp Click Link -->
+      @if (testNotificationResult()) {
+        <div class="test-alert-success-banner">
+          <div class="banner-title">
+            <span>✅ Test Notification Dispatched!</span>
+            <span class="badge">{{ testNotificationResult()!.alertType }}</span>
+          </div>
+          <p>{{ testNotificationResult()!.message }}</p>
+          <div class="banner-actions">
+            @if (testNotificationResult()!.whatsAppClickUrl) {
+              <a
+                [href]="testNotificationResult()!.whatsAppClickUrl"
+                target="_blank"
+                class="btn-open-wa">
+                💬 Open in WhatsApp Direct Link
+              </a>
+            }
+            <span class="email-tag">Email Status: <strong>{{ testNotificationResult()!.emailStatus }}</strong></span>
+            <button type="button" class="btn-dismiss" (click)="testNotificationResult.set(null)">Dismiss</button>
+          </div>
+        </div>
+      }
+
+      <!-- 3 Collaborative Agents Detailed Workstation Cards ("Kaun Kya Kaam Kar Raha Hai") -->
+      <div class="agent-cards-row">
+        <!-- AGENT 1 WORKSTATION CARD -->
+        <div class="agent-role-card" [class.simulating-active]="simulationStep() === 1">
+          <div class="agent-card-head">
+            <span class="agent-avatar">🧠</span>
+            <div class="agent-id-col">
+              <div class="agent-id-tag">AGENT-01</div>
+              <div class="agent-name">Pre-Market Intelligence Agent</div>
+              <div class="agent-role-sub">Indian Market Analyst & Stock Screener</div>
+            </div>
+            <div class="agent-status-badge active">
+              <span class="dot"></span>
+              <span>{{ simulationStep() === 1 ? '⚡ SCANNING NOW...' : 'Scheduled 08:45 AM' }}</span>
+            </div>
+          </div>
+
+          <!-- Kaunsa Kaam Karta Hai Box -->
+          <div class="agent-duty-box">
+            <div class="duty-label">
+              <span class="duty-icon">📌</span>
+              <strong>Kaunsa Kaam Karta Hai (Permanent Role):</strong>
+            </div>
+            <p class="duty-desc">
+              Har subah <strong>08:45 AM IST</strong> ko NSE/BSE khulne se pehle Gift Nifty, FII/DII data aur technical breakout momentum scan karke <strong>aaj profit banane wale shares</strong> aur <strong>aaj girne wale loss risk shares</strong> select karta hai.
+            </p>
+          </div>
+
+          <!-- Abhi Ka Kaam Box -->
+          <div class="agent-action-box">
+            <div class="action-label">
+              <span class="action-icon">⚡</span>
+              <strong>Abhi Ka Kaam (Current Live Action):</strong>
+            </div>
+            <p class="action-desc">
+              50+ large/mid-cap shares scanned. <strong>Dixon Technologies (+₹1,000 profit setup)</strong> &amp; <strong>Reliance</strong> ko breakout pick kiya. <strong>Vodafone Idea &amp; Paytm</strong> ko loss risk avoid list me daala.
+            </p>
+          </div>
+
+          <!-- Live Telemetry Strip -->
+          <div class="agent-metrics-row">
+            <div class="a-metric">
+              <span class="m-lbl">GAINERS FOUND</span>
+              <span class="m-val green">4 Stocks</span>
+            </div>
+            <div class="a-metric">
+              <span class="m-lbl">LOSS STOCKS</span>
+              <span class="m-val red">3 Stocks</span>
+            </div>
+            <div class="a-metric">
+              <span class="m-lbl">TARGET PROFIT</span>
+              <span class="m-val blue">+₹1,000/sh</span>
+            </div>
+          </div>
+
+          <!-- Card Action Button -->
+          <div class="agent-card-footer">
+            <button
+              type="button"
+              class="btn-trigger-agent"
+              (click)="runPreMarketScan()"
+              [disabled]="isRunningPreMarket()">
+              {{ isRunningPreMarket() ? '⏳ Scanning Market...' : '▶️ Run Agent 1 Scan' }}
+            </button>
+            <span class="next-run-tag">Next Run: Tomorrow 08:45 AM</span>
+          </div>
+        </div>
+
+        <!-- AGENT 2 WORKSTATION CARD -->
+        <div class="agent-role-card" [class.simulating-active]="simulationStep() === 2">
+          <div class="agent-card-head">
+            <span class="agent-avatar">🛡️</span>
+            <div class="agent-id-col">
+              <div class="agent-id-tag sentinel">AGENT-02</div>
+              <div class="agent-name">Portfolio Sentinel Agent</div>
+              <div class="agent-role-sub">Real-Time Target & Stop-Loss Watcher</div>
+            </div>
+            <div class="agent-status-badge active">
+              <span class="dot"></span>
+              <span>{{ simulationStep() === 2 ? '🎯 TRACKING TARGETS...' : 'Live Every 60s' }}</span>
+            </div>
+          </div>
+
+          <!-- Kaunsa Kaam Karta Hai Box -->
+          <div class="agent-duty-box">
+            <div class="duty-label">
+              <span class="duty-icon">📌</span>
+              <strong>Kaunsa Kaam Karta Hai (Permanent Role):</strong>
+            </div>
+            <p class="duty-desc">
+              Live trading session (09:15 - 15:30 IST) me aapke portfolio ke har share ko continuously observe karta hai. Jaise hi share me aapka set kiya hua <strong>Target Profit (jaise ₹1,000/share)</strong> hit hota hai ya stop-loss breach hota hai, turant trigger karta hai.
+            </p>
+          </div>
+
+          <!-- Abhi Ka Kaam Box -->
+          <div class="agent-action-box">
+            <div class="action-label">
+              <span class="action-icon">⚡</span>
+              <strong>Abhi Ka Kaam (Current Live Action):</strong>
+            </div>
+            <p class="action-desc">
+              Monitoring <strong>{{ overview()?.totalStocksCount || 0 }} holdings</strong> against live CMPs. <strong>Dixon Technologies</strong> (CMP ₹12,845) ₹1,000 profit target reached! Sentinel trigger dispatched to Agent 3.
+            </p>
+          </div>
+
+          <!-- Live Telemetry Strip -->
+          <div class="agent-metrics-row">
+            <div class="a-metric">
+              <span class="m-lbl">HOLDINGS WATCHED</span>
+              <span class="m-val">{{ overview()?.totalStocksCount || 0 }} Shares</span>
+            </div>
+            <div class="a-metric">
+              <span class="m-lbl">TARGET HIT</span>
+              <span class="m-val green">{{ overview()?.targetHitCount || 0 }} Active</span>
+            </div>
+            <div class="a-metric">
+              <span class="m-lbl">STOP-LOSS HIT</span>
+              <span class="m-val green">0 (Safe)</span>
+            </div>
+          </div>
+
+          <!-- Card Action Button -->
+          <div class="agent-card-footer">
+            <button
+              type="button"
+              class="btn-trigger-agent secondary"
+              (click)="runSentinelCheck()"
+              [disabled]="isCheckingSentinel()">
+              {{ isCheckingSentinel() ? '⏳ Checking Targets...' : '▶️ Run Sentinel Check' }}
+            </button>
+            <span class="next-run-tag">Loop: Continuous 60s</span>
+          </div>
+        </div>
+
+        <!-- AGENT 3 WORKSTATION CARD -->
+        <div class="agent-role-card" [class.simulating-active]="simulationStep() === 3">
+          <div class="agent-card-head">
+            <span class="agent-avatar">📨</span>
+            <div class="agent-id-col">
+              <div class="agent-id-tag dispatcher">AGENT-03</div>
+              <div class="agent-name">Alert Dispatcher Agent</div>
+              <div class="agent-role-sub">WhatsApp & Email Delivery Engine</div>
+            </div>
+            <div class="agent-status-badge active">
+              <span class="dot"></span>
+              <span>{{ simulationStep() === 3 ? '📨 DISPATCHING ALERT...' : 'Engine Ready' }}</span>
+            </div>
+          </div>
+
+          <!-- Kaunsa Kaam Karta Hai Box -->
+          <div class="agent-duty-box">
+            <div class="duty-label">
+              <span class="duty-icon">📌</span>
+              <strong>Kaunsa Kaam Karta Hai (Permanent Role):</strong>
+            </div>
+            <p class="duty-desc">
+              Agent 1 ki pre-market recommendations aur Agent 2 ke target profit hit signals ko clean <strong>Hindi emojis</strong> aur <strong>direct 1-click WhatsApp deep links</strong> (<code>https://wa.me/...</code>) me convert karke user ke mobile aur inbox tak deliver karta hai.
+            </p>
+          </div>
+
+          <!-- Abhi Ka Kaam Box -->
+          <div class="agent-action-box">
+            <div class="action-label">
+              <span class="action-icon">⚡</span>
+              <strong>Abhi Ka Kaam (Current Live Action):</strong>
+            </div>
+            <p class="action-desc">
+              WhatsApp URL encoded with target profit exit recommendations. Email SMTP &amp; webhook gateway listening. Ready to deliver alerts with zero human delay.
+            </p>
+          </div>
+
+          <!-- Live Telemetry Strip -->
+          <div class="agent-metrics-row">
+            <div class="a-metric">
+              <span class="m-lbl">WHATSAPP</span>
+              <span class="m-val green">Ready (1-Click)</span>
+            </div>
+            <div class="a-metric">
+              <span class="m-lbl">EMAIL ENGINE</span>
+              <span class="m-val green">Connected</span>
+            </div>
+            <div class="a-metric">
+              <span class="m-lbl">ALERTS TODAY</span>
+              <span class="m-val blue">{{ agentStatus()?.totalAlertsDispatchedToday || 0 }}</span>
+            </div>
+          </div>
+
+          <!-- Card Action Button -->
+          <div class="agent-card-footer">
+            <button
+              type="button"
+              class="btn-trigger-agent whatsapp"
+              (click)="sendTestAlert()"
+              [disabled]="isSendingTestAlert()">
+              {{ isSendingTestAlert() ? '⏳ Sending Alert...' : '▶️ Send Test Alert' }}
+            </button>
+            <span class="next-run-tag">Channels: WhatsApp & Email</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- LIVE MULTI-AGENT TELEMETRY CONSOLE / ACTIVITY STREAM TERMINAL -->
+      <div class="agent-terminal-card">
+        <div class="terminal-head">
+          <div class="terminal-title-group">
+            <div class="terminal-dots">
+              <span class="dot red"></span>
+              <span class="dot yellow"></span>
+              <span class="dot green"></span>
+            </div>
+            <div class="t-title">
+              <strong>💻 Multi-Agent Live Operations Console</strong>
+              <span class="t-sub">(Real-Time Task Stream: Dekhiye kaunsa agent kab kya kaam kar raha hai)</span>
+            </div>
+          </div>
+
+          <div class="terminal-controls">
+            <!-- Agent Filter Tabs -->
+            <div class="filter-pills">
+              <button
+                type="button"
+                class="filter-pill"
+                [class.active]="activeAgentFilter() === 'ALL'"
+                (click)="setAgentFilter('ALL')">
+                All ({{ liveAgentTerminalLogs().length }})
+              </button>
+              <button
+                type="button"
+                class="filter-pill"
+                [class.active]="activeAgentFilter() === 'AGENT_1'"
+                (click)="setAgentFilter('AGENT_1')">
+                🧠 Agent 1
+              </button>
+              <button
+                type="button"
+                class="filter-pill"
+                [class.active]="activeAgentFilter() === 'AGENT_2'"
+                (click)="setAgentFilter('AGENT_2')">
+                🛡️ Agent 2
+              </button>
+              <button
+                type="button"
+                class="filter-pill"
+                [class.active]="activeAgentFilter() === 'AGENT_3'"
+                (click)="setAgentFilter('AGENT_3')">
+                📨 Agent 3
+              </button>
+            </div>
+
+            <button
+              type="button"
+              class="btn-sim-stream"
+              (click)="runAgentPipelineSimulation()"
+              [disabled]="isSimulatingPipeline()">
+              ⚡ Simulate Live Workflow
+            </button>
+
+            <button
+              type="button"
+              class="btn-clear-console"
+              (click)="clearTerminalLogs()"
+              title="Clear console output">
+              🗑️ Clear
+            </button>
+          </div>
+        </div>
+
+        <!-- Terminal Output Window -->
+        <div class="terminal-screen">
+          @if (filteredAgentLogs().length === 0) {
+            <div class="terminal-empty">
+              <span>$ Console clear. Click "Simulate Live Workflow" ya "Run Pre-Market Scan" to generate live agent activity.</span>
+            </div>
+          } @else {
+            <div class="terminal-log-feed">
+              @for (log of filteredAgentLogs(); track log.id) {
+                <div class="terminal-line" [class.alert-line]="log.level === 'ALERT'" [class.warn-line]="log.level === 'WARN'" [class.success-line]="log.level === 'SUCCESS'">
+                  <span class="t-time">[{{ log.timestamp }}]</span>
+                  <span class="t-agent-badge" [class.agent1]="log.agent === 'AGENT_1'" [class.agent2]="log.agent === 'AGENT_2'" [class.agent3]="log.agent === 'AGENT_3'">
+                    {{ log.agent === 'AGENT_1' ? 'AGENT-01: PRE-MARKET' : (log.agent === 'AGENT_2' ? 'AGENT-02: SENTINEL' : (log.agent === 'AGENT_3' ? 'AGENT-03: DISPATCHER' : 'SYSTEM')) }}
+                  </span>
+                  <span class="t-level" [class.info]="log.level === 'INFO'" [class.success]="log.level === 'SUCCESS'" [class.warn]="log.level === 'WARN'" [class.alert]="log.level === 'ALERT'">
+                    {{ log.level }}
+                  </span>
+                  <span class="t-msg">{{ log.message }}</span>
+                </div>
+              }
+            </div>
+          }
+        </div>
+      </div>
+
+      <!-- SECTION A: TODAY'S PRE-MARKET INTELLIGENCE REPORT -->
+      <div class="pre-market-section-card">
+        <div class="section-card-head">
+          <div class="title-with-pill">
+            <h3>🌅 Today's Pre-Market AI Report</h3>
+            @if (preMarketReport()) {
+              <span class="pill-date">{{ preMarketReport()!.reportDate }} • {{ preMarketReport()!.scanTimeIst }}</span>
+              <span class="pill-sentiment">{{ preMarketReport()!.marketSentiment }}</span>
+            }
+          </div>
+          <button
+            type="button"
+            class="btn-refresh-report"
+            (click)="runPreMarketScan()"
+            [disabled]="isRunningPreMarket()">
+            {{ isRunningPreMarket() ? '⏳ Scanning...' : '🔄 Rescan Market' }}
+          </button>
+        </div>
+
+        @if (preMarketReport()) {
+          <!-- Market Outlook Banner -->
+          <div class="market-outlook-banner">
+            <div class="outlook-label">📊 Nifty 50 & Gift Nifty Opening Forecast:</div>
+            <div class="outlook-text">{{ preMarketReport()!.niftyExpectedTrend }}</div>
+          </div>
+
+          <!-- Two Column Grid: Profit Gainers vs Loss Risks -->
+          <div class="market-split-grid">
+            <!-- Column 1: Today's Profit Gainers -->
+            <div class="split-col profit-col">
+              <div class="col-head">
+                <span class="col-icon">🚀</span>
+                <div>
+                  <h4>Today's Top Profit Gainers (Breakout Shares)</h4>
+                  <span class="sub">Shares expected to make profit today with high upside probability</span>
+                </div>
+              </div>
+
+              <div class="stock-cards-list">
+                @for (item of preMarketReport()!.topProfitGainers; track item.ticker) {
+                  <div class="pm-stock-card profit">
+                    <div class="card-top-row">
+                      <div class="stock-meta">
+                        <span class="stock-ticker">{{ item.ticker.replace('.NS', '') }}</span>
+                        <span class="stock-name">{{ item.companyName }}</span>
+                      </div>
+                      <div class="profit-target-pill">
+                        +₹{{ item.expectedProfitPerShare | number:'1.0-0' }} (+{{ item.expectedProfitPercentage | number:'1.1-1' }}%)
+                      </div>
+                    </div>
+
+                    <div class="price-metrics-strip">
+                      <div class="p-item">
+                        <span class="lbl">ENTRY ZONE</span>
+                        <span class="val">₹{{ item.entryPrice | number:'1.2-2' }}</span>
+                      </div>
+                      <div class="p-item">
+                        <span class="lbl">TARGET 1</span>
+                        <span class="val green">₹{{ item.targetPrice | number:'1.2-2' }}</span>
+                      </div>
+                      <div class="p-item">
+                        <span class="lbl">STOP-LOSS</span>
+                        <span class="val red">₹{{ item.stopLossPrice | number:'1.2-2' }}</span>
+                      </div>
+                      <div class="p-item">
+                        <span class="lbl">R:R</span>
+                        <span class="val blue">1:{{ item.riskRewardRatio | number:'1.1-1' }}</span>
+                      </div>
+                    </div>
+
+                    <div class="catalyst-row">
+                      <span class="setup-badge">{{ item.setupType }}</span>
+                      <p class="catalyst-hindi">💡 {{ item.catalystHindi }}</p>
+                    </div>
+
+                    <div class="pm-card-actions">
+                      <button type="button" class="btn-add-pm-stock" (click)="addPreMarketStockToPortfolio(item)">
+                        + Add to My Portfolio Watchlist
+                      </button>
+                    </div>
+                  </div>
+                }
+              </div>
+            </div>
+
+            <!-- Column 2: Today's Loss Risks / Avoid List -->
+            <div class="split-col loss-col">
+              <div class="col-head loss">
+                <span class="col-icon">⚠️</span>
+                <div>
+                  <h4>Today's High-Risk / Loss Warning Shares</h4>
+                  <span class="sub">Bearish breakdown risks to strictly avoid buying or consider exiting</span>
+                </div>
+              </div>
+
+              <div class="stock-cards-list">
+                @for (item of preMarketReport()!.topLossRisks; track item.ticker) {
+                  <div class="pm-stock-card loss">
+                    <div class="card-top-row">
+                      <div class="stock-meta">
+                        <span class="stock-ticker loss">{{ item.ticker.replace('.NS', '') }}</span>
+                        <span class="stock-name">{{ item.companyName }}</span>
+                      </div>
+                      <div class="loss-risk-pill">
+                        Downside Risk {{ item.expectedProfitPercentage | number:'1.1-1' }}%
+                      </div>
+                    </div>
+
+                    <div class="price-metrics-strip">
+                      <div class="p-item">
+                        <span class="lbl">CURRENT CMP</span>
+                        <span class="val">₹{{ item.currentPrice | number:'1.2-2' }}</span>
+                      </div>
+                      <div class="p-item">
+                        <span class="lbl">BREAKDOWN FLOOR</span>
+                        <span class="val red">₹{{ item.targetPrice | number:'1.2-2' }}</span>
+                      </div>
+                      <div class="p-item">
+                        <span class="lbl">RECOMMENDATION</span>
+                        <span class="val red">AVOID / EXIT</span>
+                      </div>
+                    </div>
+
+                    <div class="catalyst-row">
+                      <span class="setup-badge loss">{{ item.setupType }}</span>
+                      <p class="catalyst-hindi loss">⚠️ {{ item.catalystHindi }}</p>
+                    </div>
+                  </div>
+                }
+              </div>
+            </div>
+          </div>
+
+          <!-- AI Morning Actionable Guidance -->
+          <div class="actionable-guidance-card">
+            <div class="g-head">
+              <span class="icon">💡</span>
+              <strong>AI Golden Rules for Today's Session:</strong>
+            </div>
+            <p class="g-text">{{ preMarketReport()!.actionableBriefHindi }}</p>
+          </div>
+        } @else {
+          <div class="loading-report-card">
+            <span class="spin">⏳</span>
+            <span>Generating today's Pre-Market Intelligence Briefing...</span>
+          </div>
+        }
+      </div>
+
+      <!-- SECTION B: NOTIFICATION SETTINGS & RECENT ALERT LOGS -->
+      <div class="settings-and-logs-grid">
+        <!-- Settings Card -->
+        <div class="alert-settings-card">
+          <div class="settings-head">
+            <h3>⚙️ Notification Settings (WhatsApp & Email)</h3>
+            <span class="sub">Configure where alerts and morning scans should be delivered</span>
+          </div>
+
+          <form (ngSubmit)="saveAgentSettings()" class="settings-form">
+            <div class="setting-group">
+              <label class="form-label">
+                <span>💬 WhatsApp Number (India +91)</span>
+                <span class="hint">e.g. +91 98765 43210</span>
+              </label>
+              <input
+                type="text"
+                class="form-control"
+                [(ngModel)]="agentSettings().whatsAppPhoneNumber"
+                name="whatsAppPhoneNumber"
+                placeholder="+91 98765 43210" />
+            </div>
+
+            <div class="setting-group">
+              <label class="form-label">
+                <span>📧 Email Address</span>
+                <span class="hint">For daily pre-market digest & target emails</span>
+              </label>
+              <input
+                type="email"
+                class="form-control"
+                [(ngModel)]="agentSettings().emailAddress"
+                name="emailAddress"
+                placeholder="investor@example.com" />
+            </div>
+
+            <div class="toggle-list">
+              <label class="toggle-item">
+                <input
+                  type="checkbox"
+                  [(ngModel)]="agentSettings().enablePreMarketScan"
+                  name="enablePreMarketScan" />
+                <div class="toggle-label">
+                  <strong>🌅 Daily Morning Pre-Market Scan (08:45 AM IST)</strong>
+                  <span>Sends today's profit gainers and loss risks before market opens.</span>
+                </div>
+              </label>
+
+              <label class="toggle-item">
+                <input
+                  type="checkbox"
+                  [(ngModel)]="agentSettings().enableTargetHitAlerts"
+                  name="enableTargetHitAlerts" />
+                <div class="toggle-label">
+                  <strong>🎯 Instant Target Profit Hit Alert</strong>
+                  <span>Sends immediate notification when per-share profit (e.g. ₹1,000) is achieved.</span>
+                </div>
+              </label>
+
+              <label class="toggle-item">
+                <input
+                  type="checkbox"
+                  [(ngModel)]="agentSettings().enableStopLossAlerts"
+                  name="enableStopLossAlerts" />
+                <div class="toggle-label">
+                  <strong>🛑 Instant Stop-Loss / Downside Risk Alert</strong>
+                  <span>Sends immediate notification if share breaches safety floor.</span>
+                </div>
+              </label>
+
+              <label class="toggle-item">
+                <input
+                  type="checkbox"
+                  [(ngModel)]="agentSettings().enableWhatsAppDispatch"
+                  name="enableWhatsAppDispatch" />
+                <div class="toggle-label">
+                  <strong>💬 Deliver via WhatsApp</strong>
+                  <span>Receive formatted message with emojis and action rules on WhatsApp.</span>
+                </div>
+              </label>
+
+              <label class="toggle-item">
+                <input
+                  type="checkbox"
+                  [(ngModel)]="agentSettings().enableEmailDispatch"
+                  name="enableEmailDispatch" />
+                <div class="toggle-label">
+                  <strong>📧 Deliver via Email</strong>
+                  <span>Receive rich HTML formatted tables and daily briefings in inbox.</span>
+                </div>
+              </label>
+            </div>
+
+            <div class="settings-actions">
+              <button
+                type="submit"
+                class="btn-save-settings"
+                [disabled]="isSavingSettings()">
+                {{ isSavingSettings() ? 'Saving...' : '💾 Save Notification Settings' }}
+              </button>
+              <button
+                type="button"
+                class="btn-test-alert"
+                (click)="sendTestAlert()"
+                [disabled]="isSendingTestAlert()">
+                {{ isSendingTestAlert() ? 'Sending...' : '📲 Send Test Alert' }}
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <!-- Recent Alert Log Feed Card -->
+        <div class="alert-history-card">
+          <div class="history-head">
+            <h3>📜 Recent Dispatched Alert Logs</h3>
+            <span class="sub">Live history of automated agent notifications</span>
+          </div>
+
+          <div class="logs-container">
+            @if (agentAlertLogs().length === 0) {
+              <div class="empty-logs">
+                <span class="empty-icon">📭</span>
+                <p>Abhi tak koi alert trigger nahi hua hai. "Send Test Alert" button click karke verification test karein!</p>
+              </div>
+            } @else {
+              <div class="logs-list">
+                @for (log of agentAlertLogs(); track log.id) {
+                  <div class="log-card" [class.profit]="log.alertType.includes('TARGET')" [class.loss]="log.alertType.includes('STOP_LOSS')">
+                    <div class="log-top">
+                      <span class="log-type-tag" [class.profit]="log.alertType.includes('TARGET')" [class.loss]="log.alertType.includes('STOP_LOSS')">
+                        {{ log.alertType }}
+                      </span>
+                      <span class="log-time">{{ log.createdAtIst }}</span>
+                    </div>
+
+                    <div class="log-title">
+                      <strong>{{ log.ticker }}</strong>: {{ log.title }}
+                    </div>
+
+                    <p class="log-msg">{{ log.message }}</p>
+
+                    <div class="log-footer">
+                      <div class="channel-status">
+                        <span class="ch-badge wa">WhatsApp: <strong>{{ log.whatsAppStatus }}</strong></span>
+                        <span class="ch-badge email">Email: <strong>{{ log.emailStatus }}</strong></span>
+                      </div>
+
+                      @if (log.whatsAppClickUrl) {
+                        <a
+                          [href]="log.whatsAppClickUrl"
+                          target="_blank"
+                          class="btn-open-wa-small">
+                          💬 Open in WhatsApp
+                        </a>
+                      }
+                    </div>
+                  </div>
+                }
+              </div>
+            }
+          </div>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- ADD / EDIT STOCK MODAL -->
+  @if (showStockModal()) {
+    <div class="modal-backdrop" (click)="closeStockModal()">
+      <div class="stock-modal-card" (click)="$event.stopPropagation()">
+        <div class="modal-head">
+          <h3>{{ editingHoldingId() ? 'Edit Share Target & Position' : 'Add Stock to AI Portfolio' }}</h3>
+          <button type="button" class="btn-close-modal" (click)="closeStockModal()">✕</button>
+        </div>
+
+        <form (ngSubmit)="saveStockHolding()" class="modal-form">
+          <!-- Indian Stock Live Directory & Auto-Search (only when creating) -->
+          @if (!editingHoldingId()) {
+            <div class="stock-search-directory-box">
+              <div class="search-header-row">
+                <label class="form-label">
+                  🇮🇳 Search Any Live Indian Stock (NSE / BSE):
+                  <span class="hint-text">(e.g. Dixon Technologies, IREDA, RVNL, Tata Motors, Zomato, Suzlon, SBI)</span>
+                </label>
+              </div>
+
+              <div class="search-input-wrapper">
+                <input
+                  type="text"
+                  class="form-control stock-search-input"
+                  [(ngModel)]="stockSearchQuery"
+                  (input)="onStockSearchInput()"
+                  [ngModelOptions]="{standalone: true}"
+                  placeholder="🔍 Type any stock name or symbol (e.g. Dixon, IREDA, RVNL, Tata, Zomato, Suzlon)..." />
+                @if (isSearchingLiveStocks()) {
+                  <span class="search-spin-indicator">⏳ Live Search...</span>
+                }
+                @if (stockSearchQuery) {
+                  <button type="button" class="btn-clear-search" (click)="clearStockSearch()">✕</button>
+                }
+              </div>
+
+              <!-- Quick Search Results Grid -->
+              <div class="search-results-chips">
+                @for (s of displayedSearchStocks(); track s.ticker) {
+                  <div
+                    class="stock-suggestion-chip"
+                    [class.active]="stockForm.ticker === s.ticker"
+                    (click)="selectSearchResultStock(s)">
+                    <div class="chip-title">
+                      <span class="s-name">{{ s.companyName }}</span>
+                      <span class="s-ticker">{{ s.ticker.replace('.NS', '').replace('.BO', '') }}</span>
+                    </div>
+                    <div class="chip-bottom">
+                      <span class="s-sector">{{ s.sector }} ({{ s.exchange }})</span>
+                      @if (s.currentPrice > 0) {
+                        <span class="s-price">~₹{{ s.currentPrice | number:'1.0-0' }}</span>
+                      } @else {
+                        <span class="s-price live-tag">⚡ Live Quote</span>
+                      }
+                    </div>
+                  </div>
+                }
+              </div>
+
+              <!-- 3-Step Indian Stock Add Guide -->
+              <div class="add-stock-guide-banner">
+                <div class="guide-title">📖 Indian Share Add Karne Ka Simple Tarika:</div>
+                <ol class="guide-steps">
+                  <li>Upar box me koi bhi share ka naam type karein (jaise "Dixon", "IREDA", "Tata") aur click karein.</li>
+                  <li>Live Market Price automatically fetch ho jayegi.</li>
+                  <li>Apna Target Profit per share (jaise ₹1,000) daalein — AI target alert lag jayega!</li>
+                </ol>
+              </div>
+            </div>
+          }
+
+          <!-- Live Fetched Quote Alert Banner -->
+          @if (fetchedLiveQuote()) {
+            <div class="live-quote-success-banner">
+              <span class="lq-dot">🟢</span>
+              <div class="lq-content">
+                <div class="lq-title">
+                  <strong>{{ fetchedLiveQuote()!.companyName }}</strong>
+                  <span class="lq-badge">{{ fetchedLiveQuote()!.exchange }}</span>
+                </div>
+                <div class="lq-metrics">
+                  Live CMP: <strong>₹{{ fetchedLiveQuote()!.currentPrice | number:'1.2-2' }}</strong>
+                  <span [class.green]="fetchedLiveQuote()!.dayChange >= 0" [class.red]="fetchedLiveQuote()!.dayChange < 0">
+                    ({{ fetchedLiveQuote()!.dayChange >= 0 ? '+' : '' }}₹{{ fetchedLiveQuote()!.dayChange | number:'1.2-2' }}, {{ fetchedLiveQuote()!.dayChangePercent | number:'1.2-2' }}%)
+                  </span>
+                  • Day High: ₹{{ fetchedLiveQuote()!.dayHigh | number:'1.2-2' }}
+                  • 52W High: ₹{{ fetchedLiveQuote()!.high52Week | number:'1.2-2' }}
+                </div>
+              </div>
+            </div>
+          }
+
+          <div class="form-row">
+            <div class="form-group flex-1">
+              <div class="label-with-action">
+                <label class="form-label">Ticker Symbol *</label>
+                <button
+                  type="button"
+                  class="btn-fetch-live-price"
+                  (click)="fetchLiveQuoteForCurrentTicker()"
+                  [disabled]="isFetchingLivePrice() || !stockForm.ticker.trim()">
+                  {{ isFetchingLivePrice() ? '⏳ Fetching...' : '⚡ Fetch Live Price' }}
+                </button>
+              </div>
+              <input
+                type="text"
+                class="form-control"
+                [(ngModel)]="stockForm.ticker"
+                name="ticker"
+                required
+                (blur)="fetchLiveQuoteForCurrentTicker()"
+                [disabled]="!!editingHoldingId()"
+                placeholder="e.g. DIXON, RELIANCE, TATAMOTORS, IREDA" />
+            </div>
+
+            <div class="form-group flex-1">
+              <label class="form-label">Exchange</label>
+              <select class="form-control" [(ngModel)]="stockForm.exchange" name="exchange" [disabled]="!!editingHoldingId()">
+                <option value="NSE">NSE (National Stock Exchange)</option>
+                <option value="BSE">BSE (Bombay Stock Exchange)</option>
+                <option value="NASDAQ">NASDAQ (Global)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group flex-1">
+              <label class="form-label">Buy Price (₹ / Share) *</label>
+              <input
+                type="number"
+                step="0.05"
+                class="form-control"
+                [(ngModel)]="stockForm.buyPrice"
+                name="buyPrice"
+                (input)="recalcLivePreview()"
+                required
+                placeholder="e.g. 2800" />
+            </div>
+
+            <div class="form-group flex-1">
+              <label class="form-label">Quantity (Shares) *</label>
+              <input
+                type="number"
+                step="1"
+                class="form-control"
+                [(ngModel)]="stockForm.quantity"
+                name="quantity"
+                (input)="recalcLivePreview()"
+                required
+                placeholder="e.g. 10" />
+            </div>
+          </div>
+
+          <!-- Crucial Target Profit Per Share Input -->
+          <div class="form-row highlight-row">
+            <div class="form-group flex-1">
+              <label class="form-label">
+                🎯 Target Profit Per Share (₹)
+                <span class="hint-text">(e.g. ₹1000 profit per share chahiye)</span>
+              </label>
+              <input
+                type="number"
+                step="10"
+                class="form-control target-input"
+                [(ngModel)]="stockForm.targetProfitPerShare"
+                name="targetProfitPerShare"
+                (input)="onTargetProfitChange()"
+                placeholder="e.g. 1000" />
+            </div>
+
+            <div class="form-group flex-1">
+              <label class="form-label">
+                Target Exit Price (₹)
+                <span class="hint-text">(Auto-calculated: Buy Price + Target)</span>
+              </label>
+              <input
+                type="number"
+                step="0.05"
+                class="form-control"
+                [(ngModel)]="stockForm.targetPrice"
+                name="targetPrice"
+                placeholder="e.g. 3800" />
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group flex-1">
+              <label class="form-label">Stop-Loss Price (₹) (Optional)</label>
+              <input
+                type="number"
+                step="0.05"
+                class="form-control"
+                [(ngModel)]="stockForm.stopLossPrice"
+                name="stopLossPrice"
+                placeholder="e.g. 2650" />
+            </div>
+
+            <div class="form-group flex-1">
+              <label class="form-label">Notes / Strategy (Optional)</label>
+              <input
+                type="text"
+                class="form-control"
+                [(ngModel)]="stockForm.notes"
+                name="notes"
+                placeholder="e.g. Swing trade breakout" />
+            </div>
+          </div>
+
+          <!-- Live Form Calculated Summary Box -->
+          <div class="form-summary-box">
+            <div class="sum-item">
+              <span>Total Capital:</span>
+              <strong>₹{{ (stockForm.buyPrice * stockForm.quantity) | number:'1.2-2' }}</strong>
+            </div>
+            <div class="sum-item">
+              <span>Expected Total Profit:</span>
+              <strong class="green">₹{{ ((stockForm.targetProfitPerShare || 0) * stockForm.quantity) | number:'1.2-2' }}</strong>
+            </div>
+            <div class="sum-item">
+              <span>Target Return:</span>
+              <strong class="green">
+                {{ stockForm.buyPrice > 0 ? (((stockForm.targetProfitPerShare || 0) / stockForm.buyPrice) * 100 | number:'1.1-1') : 0 }}%
+              </strong>
+            </div>
+          </div>
+
+          <div class="modal-actions">
+            <button type="button" class="btn-cancel" (click)="closeStockModal()">Cancel</button>
+            <button type="submit" class="btn-save" [disabled]="isSaving() || !stockForm.ticker || stockForm.buyPrice <= 0 || stockForm.quantity <= 0">
+              {{ isSaving() ? 'Saving...' : (editingHoldingId() ? 'Update Stock Targets' : 'Add Stock to AI Portfolio') }}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  }
+
+  <!-- GROWW-STYLE AI ANALYSIS MODAL / DRAWER -->
+  @if (showGrowwAiModal()) {
+    <div class="modal-backdrop" (click)="closeGrowwAiModal()">
+      <div class="groww-ai-modal-card" (click)="$event.stopPropagation()">
+        <!-- Modal Head -->
+        <div class="modal-head groww-ai-head">
+          <div class="head-stock-meta">
+            <div class="stock-title-row">
+              <span class="stock-symbol-badge">{{ activeAiTicker() }}</span>
+              <span class="groww-ai-pill">✨ GROWW-STYLE AI INSIGHTS</span>
+            </div>
+            <div class="company-subline">
+              {{ activeAiCompanyName() }} • Live CMP: <strong>₹{{ activeAiPrice() | number:'1.2-2' }}</strong>
+              <span [class.green]="activeAiChangePercent() >= 0" [class.red]="activeAiChangePercent() < 0">
+                ({{ activeAiChangePercent() >= 0 ? '+' : '' }}{{ activeAiChangePercent() | number:'1.2-2' }}%)
+              </span>
+            </div>
+          </div>
+          <button type="button" class="btn-close-modal" (click)="closeGrowwAiModal()">✕</button>
+        </div>
+
+        <!-- Quick Switch Stock Chips -->
+        <div class="groww-switch-strip">
+          <span class="switch-lbl">Switch Stock:</span>
+          <div class="switch-chips-scroll">
+            @for (h of overview()?.holdingsWithAnalysis; track h.holding.id) {
+              <button
+                type="button"
+                class="switch-chip"
+                [class.active]="activeAiTicker() === h.holding.ticker"
+                (click)="switchAiStock(h.holding.ticker, h.holding.companyName, h.quote.currentPrice, h.quote.dayChangePercent)">
+                {{ h.holding.ticker.replace('.NS', '') }}
+              </button>
+            }
+            <!-- Popular hot stocks -->
+            <button
+              type="button"
+              class="switch-chip"
+              [class.active]="activeAiTicker() === 'DIXON.NS'"
+              (click)="switchAiStock('DIXON.NS', 'Dixon Technologies (India) Ltd', 12841.00, 0.52)">
+              DIXON
+            </button>
+            <button
+              type="button"
+              class="switch-chip"
+              [class.active]="activeAiTicker() === 'IREDA.NS'"
+              (click)="switchAiStock('IREDA.NS', 'IREDA Ltd', 215.50, 1.2)">
+              IREDA
+            </button>
+            <button
+              type="button"
+              class="switch-chip"
+              [class.active]="activeAiTicker() === 'TATAMOTORS.NS'"
+              (click)="switchAiStock('TATAMOTORS.NS', 'Tata Motors Ltd', 948.30, 2.1)">
+              TATA MOTORS
+            </button>
+            <button
+              type="button"
+              class="switch-chip"
+              [class.active]="activeAiTicker() === 'RELIANCE.NS'"
+              (click)="switchAiStock('RELIANCE.NS', 'Reliance Industries', 2985.50, 1.4)">
+              RELIANCE
+            </button>
+          </div>
+        </div>
+
+        <div class="groww-modal-body">
+          <!-- Groww Verdict Hero Banner -->
+          @if (aiResponse()) {
+            <div class="groww-verdict-banner" [class.buy]="aiResponse()!.actionSignal === 'STRONG_BUY' || aiResponse()!.actionSignal === 'BUY_ON_DIPS'" [class.exit]="aiResponse()!.actionSignal === 'BOOK_PROFIT' || aiResponse()!.actionSignal === 'EXIT_STOP_LOSS'" [class.caution]="aiResponse()!.actionSignal === 'WAIT_ON_DIPS' || aiResponse()!.actionSignal === 'AVOID'">
+              <div class="verdict-top-row">
+                <div class="verdict-badge">
+                  {{ aiResponse()!.verdictLabel || aiResponse()!.actionSignal }}
+                </div>
+                @if (aiResponse()!.bullishScore) {
+                  <div class="health-score-tag">
+                    AI Bullish Score: <strong>{{ aiResponse()!.bullishScore }}/100</strong>
+                    @if (aiResponse()!.riskRewardRatio) {
+                      <span class="rr-text">• R:R <strong>1:{{ aiResponse()!.riskRewardRatio }}</strong></span>
+                    }
+                  </div>
+                }
+              </div>
+
+              <!-- 4-Box Key Levels Grid (Groww Cards) -->
+              <div class="groww-key-levels-grid">
+                <div class="level-box entry-box">
+                  <span class="lvl-label">🎯 IDEAL ENTRY ZONE</span>
+                  <span class="lvl-val">
+                    @if (aiResponse()!.idealEntryZoneLow) {
+                      ₹{{ aiResponse()!.idealEntryZoneLow | number:'1.0-0' }} - ₹{{ aiResponse()!.idealEntryZoneHigh | number:'1.0-0' }}
+                    } @else {
+                      ₹{{ (aiResponse()!.currentPrice || activeAiPrice()) | number:'1.0-0' }}
+                    }
+                  </span>
+                  <span class="lvl-sub">Best Buying Price</span>
+                </div>
+
+                <div class="level-box target-box">
+                  <span class="lvl-label">🚀 TARGET 1 (SHORT-TERM)</span>
+                  <span class="lvl-val green">
+                    ₹{{ aiResponse()!.keyTargetPrice | number:'1.2-2' }}
+                  </span>
+                  <span class="lvl-sub">First Profit Booking</span>
+                </div>
+
+                <div class="level-box breakout-box">
+                  <span class="lvl-label">📈 TARGET 2 (BREAKOUT)</span>
+                  <span class="lvl-val green">
+                    ₹{{ (aiResponse()!.targetPrice2 || (aiResponse()!.keyTargetPrice ? aiResponse()!.keyTargetPrice! * 1.07 : 0)) | number:'1.2-2' }}
+                  </span>
+                  <span class="lvl-sub">Rally Ceiling</span>
+                </div>
+
+                <div class="level-box sl-box">
+                  <span class="lvl-label">🛑 STRICT STOP-LOSS</span>
+                  <span class="lvl-val red">
+                    ₹{{ aiResponse()!.keySupportPrice | number:'1.2-2' }}
+                  </span>
+                  <span class="lvl-sub">Capital Protection Floor</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Groww Strengths & Risks (Pros vs Cons) -->
+            @if (aiResponse()!.strengths && aiResponse()!.strengths!.length > 0) {
+              <div class="pros-cons-grid">
+                <div class="pros-card">
+                  <div class="pros-head">
+                    <span>🟢 Kyu Lena Chahiye (Strengths):</span>
+                  </div>
+                  <ul>
+                    @for (str of aiResponse()!.strengths; track $index) {
+                      <li>✓ {{ str }}</li>
+                    }
+                  </ul>
+                </div>
+
+                <div class="cons-card">
+                  <div class="pros-head">
+                    <span>🔴 Kya Dhyan Rakhna Hai (Risks):</span>
+                  </div>
+                  <ul>
+                    @for (r of aiResponse()!.risks; track $index) {
+                      <li>⚠ {{ r }}</li>
+                    }
+                  </ul>
+                </div>
+              </div>
+            }
+
+            <!-- AI Detailed Guidance Box -->
+            <div class="ai-advice-narrative-card">
+              <div class="advice-head">
+                <span class="icon">💡</span>
+                <strong>Groww-Style AI Actionable Strategy:</strong>
+              </div>
+              <div class="advice-content">
+                <p class="advice-text">{{ aiResponse()!.answerHindi }}</p>
+              </div>
+            </div>
+          }
+
+          <!-- 1-Click Interactive Groww Prompt Chips -->
+          <div class="interactive-chips-bar">
+            <span class="chips-title">Quick Groww Questions:</span>
+            <div class="chips-wrapper">
+              <button type="button" class="groww-chip" (click)="askForActiveStock('Kya mujhe abhi lena chahiye ya dip ka wait karein?')">
+                ❓ "Kya abhi lena chahiye ya wait karein?"
+              </button>
+              <button type="button" class="groww-chip" (click)="askForActiveStock('Mera target ₹1000 profit ka hai, kab exit karu?')">
+                🎯 "Mera target 1000 profit ka hai, kab exit karu?"
+              </button>
+              <button type="button" class="groww-chip" (click)="askForActiveStock('Agar market gira to kitna gir sakta hai? Stop-loss kahan lagayein?')">
+                📉 "Market gira to kitna gir sakta hai? (Stop-loss)"
+              </button>
+              <button type="button" class="groww-chip" (click)="askForActiveStock('Kya averaging karni chahiye?')">
+                🔄 "Averaging karni chahiye?"
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Groww Interactive Chat Input Bar -->
+        <div class="groww-modal-footer">
+          <input
+            type="text"
+            class="groww-chat-input"
+            [(ngModel)]="userQuery"
+            (keyup.enter)="submitAiQuestion(activeAiTicker())"
+            placeholder="Poochiye: e.g. 'Dixon me 5 share liye hain, aur lein kya?', 'Stop-loss kitna rakhein?'..." />
+          <button
+            type="button"
+            class="btn-send-groww-ai"
+            (click)="submitAiQuestion(activeAiTicker())"
+            [disabled]="isAiThinking() || !userQuery.trim()">
+            {{ isAiThinking() ? 'Thinking...' : 'Poocho AI Se ⚡' }}
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+</div>

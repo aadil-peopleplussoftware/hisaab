@@ -114,4 +114,81 @@ describe('ThemeService (Navigation Mode & Local Persistence)', () => {
     expect(document.documentElement.getAttribute('data-income-blur')).toBe('visible');
     expect(localStorage.getItem('hisaab_income_blur')).toBe('false');
   });
+
+  it('should default to enterprise font family and persist font switching', () => {
+    document.documentElement.removeAttribute('data-font');
+    const service = TestBed.inject(ThemeService);
+    TestBed.flushEffects();
+
+    expect(service.fontFamily()).toBe('enterprise');
+    expect(document.documentElement.getAttribute('data-font')).toBe('enterprise');
+
+    service.setFontFamily('inter');
+    TestBed.flushEffects();
+    expect(service.fontFamily()).toBe('inter');
+    expect(document.documentElement.getAttribute('data-font')).toBe('inter');
+    expect(localStorage.getItem('hisaab_font')).toBe('inter');
+  });
+
+  it('should format INR currency using shared helper', () => {
+    const service = TestBed.inject(ThemeService);
+    expect(service.formatCurrency(125000)).toBe('₹1,25,000.00');
+    expect(service.formatCurrency(-4500)).toBe('-₹4,500.00');
+    expect(service.formatCurrency(2500, false)).toBe('2,500.00');
+  });
+
+  it('should expose 24 themes including flagship additions and 5 icon styles with prism default', () => {
+    document.documentElement.removeAttribute('data-icons');
+    document.documentElement.removeAttribute('data-shell-style');
+    document.documentElement.removeAttribute('data-topbar-style');
+    const service = TestBed.inject(ThemeService);
+    TestBed.flushEffects();
+
+    expect(service.availableThemes.length).toBe(24);
+    expect(service.availableIconStyles.length).toBe(5);
+    expect(service.availableShellStyles.length).toBe(4);
+    expect(service.availableTopbarStyles.length).toBe(3);
+    expect(service.iconStyle()).toBe('prism');
+    expect(service.shellStyle()).toBe('freshdesk');
+    expect(service.topbarStyle()).toBe('spotlight');
+    expect(document.documentElement.getAttribute('data-icons')).toBe('prism');
+
+    service.setTheme('raycast-midnight');
+    TestBed.flushEffects();
+    expect(service.isDarkMode()).toBe(true);
+    expect(service.activeTheme().id).toBe('raycast-midnight');
+
+    service.setTheme('midnight-sapphire-ai');
+    TestBed.flushEffects();
+    expect(service.isDarkMode()).toBe(true);
+
+    service.setTheme('velvet-crimson-noir');
+    TestBed.flushEffects();
+    expect(service.isDarkMode()).toBe(true);
+
+    service.setTheme('freshdesk-coral');
+    TestBed.flushEffects();
+    expect(service.isDarkMode()).toBe(false);
+
+    service.setTheme('ai-crystal-light');
+    TestBed.flushEffects();
+    expect(service.isDarkMode()).toBe(false);
+    expect(service.activeTheme().id).toBe('ai-crystal-light');
+
+    service.setShellStyle('floating-dock');
+    service.setTopbarStyle('telemetry');
+    TestBed.flushEffects();
+    expect(document.documentElement.getAttribute('data-shell-style')).toBe('floating-dock');
+    expect(document.documentElement.getAttribute('data-topbar-style')).toBe('telemetry');
+    expect(localStorage.getItem('hisaab_shell_style')).toBe('floating-dock');
+    expect(localStorage.getItem('hisaab_topbar_style')).toBe('telemetry');
+
+    service.resetStudioDefaults();
+    TestBed.flushEffects();
+    expect(service.currentTheme()).toBe('linear-contrast');
+    expect(service.iconStyle()).toBe('prism');
+    expect(service.fontFamily()).toBe('enterprise');
+    expect(service.shellStyle()).toBe('freshdesk');
+    expect(service.topbarStyle()).toBe('spotlight');
+  });
 });

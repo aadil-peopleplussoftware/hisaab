@@ -36,11 +36,7 @@ export class DeletionPermissionsService {
   public isUpdating = signal<boolean>(false);
 
   constructor() {
-    // Automatically trigger fetch from database upon service creation
-    this.fetchPermissions().subscribe({
-      next: () => {},
-      error: (err) => console.warn('Could not hydrate deletion permissions on init:', err)
-    });
+    // Hydrated post-authentication in ShellComponent.ngOnInit()
   }
 
   private loadFromStorage(): DeletionPermissions | null {

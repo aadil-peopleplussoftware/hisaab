@@ -1,0 +1,776 @@
+<div class="data-transfer-container">
+  <header class="page-header">
+    <div>
+      <h1>Data Import & Export</h1>
+      <p class="subtitle">Safely migrate, import legacy spreadsheets, and backup all financial records.</p>
+    </div>
+  </header>
+
+  <!-- Main Navigation Tabs -->
+  <nav class="transfer-tabs">
+    <button
+      [class.active]="activeTab() === 'import'"
+      (click)="activeTab.set('import')"
+      class="tab-btn">
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" class="tab-svg">
+        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+        <polyline points="7 10 12 15 17 10" />
+        <line x1="12" y1="15" x2="12" y2="3" />
+      </svg>
+      <span>Import Wizard</span>
+    </button>
+    <button
+      [class.active]="activeTab() === 'export'"
+      (click)="activeTab.set('export'); loadExportArchives()"
+      class="tab-btn">
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" class="tab-svg">
+        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+        <polyline points="17 8 12 3 7 8" />
+        <line x1="12" y1="3" x2="12" y2="15" />
+      </svg>
+      <span>Export Data</span>
+    </button>
+    <button
+      [class.active]="activeTab() === 'history'"
+      (click)="loadHistory(); activeTab.set('history')"
+      class="tab-btn">
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" class="tab-svg">
+        <circle cx="12" cy="12" r="10" />
+        <polyline points="12 6 12 12 16 14" />
+      </svg>
+      <span>Import History</span>
+    </button>
+    <button
+      [class.active]="activeTab() === 'profiles'"
+      (click)="loadProfiles(); activeTab.set('profiles')"
+      class="tab-btn">
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" class="tab-svg">
+        <circle cx="12" cy="12" r="3" />
+        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1Z" />
+      </svg>
+      <span>Saved Mapping Profiles</span>
+    </button>
+  </nav>
+
+  <!-- TAB 1: IMPORT WIZARD -->
+  @if (activeTab() === 'import') {
+    <div class="card wizard-card">
+      <!-- Stepper Indicator -->
+      <div class="wizard-stepper">
+        <div class="step-node" [class.active]="importStep() === 1" [class.done]="importStep() > 1">
+          <span class="step-num">1</span>
+          <span class="step-label">Select Module</span>
+        </div>
+        <div class="step-line" [class.done]="importStep() > 1"></div>
+
+        <div class="step-node" [class.active]="importStep() === 2" [class.done]="importStep() > 2">
+          <span class="step-num">2</span>
+          <span class="step-label">Upload File</span>
+        </div>
+        <div class="step-line" [class.done]="importStep() > 2"></div>
+
+        <div class="step-node" [class.active]="importStep() === 3" [class.done]="importStep() > 3">
+          <span class="step-num">3</span>
+          <span class="step-label">Map Columns</span>
+        </div>
+        <div class="step-line" [class.done]="importStep() > 3"></div>
+
+        <div class="step-node" [class.active]="importStep() === 4" [class.done]="importStep() > 4">
+          <span class="step-num">4</span>
+          <span class="step-label">Preview & Check</span>
+        </div>
+        <div class="step-line" [class.done]="importStep() > 4"></div>
+
+        <div class="step-node" [class.active]="importStep() === 5" [class.done]="importStep() === 5">
+          <span class="step-num">5</span>
+          <span class="step-label">Import Results</span>
+        </div>
+      </div>
+
+      <!-- STEP 1: SELECT MODULE -->
+      @if (importStep() === 1) {
+        <div class="step-content">
+          <h3>Step 1: Choose Financial Module to Import</h3>
+          <p class="step-desc">Pick the financial entity type. You can download a pre-formatted template with instructions.</p>
+
+          <div class="module-grid">
+            @for (mod of moduleOptions; track mod.id) {
+              <div
+                class="module-card"
+                [class.selected]="selectedModule() === mod.id"
+                (click)="selectedModule.set(mod.id)">
+                <div class="mod-icon">
+                  @if (mod.id === 'Transactions') {
+                    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="4" width="22" height="16" rx="2" ry="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>
+                  } @else if (mod.id === 'LoanAccounts') {
+                    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                  } @else if (mod.id === 'LoanTransactions') {
+                    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+                  } @else if (mod.id === 'Epfo') {
+                    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="21" x2="21" y2="21"/><line x1="3" y1="10" x2="21" y2="10"/><polyline points="12 3 2 10 22 10"/><line x1="6" y1="10" x2="6" y2="21"/><line x1="10" y1="10" x2="10" y2="21"/><line x1="14" y1="10" x2="14" y2="21"/><line x1="18" y1="10" x2="18" y2="21"/></svg>
+                  } @else if (mod.id === 'Holdings') {
+                    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg>
+                  } @else if (mod.id === 'InvestmentTransactions') {
+                    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+                  } @else {
+                    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>
+                  }
+                </div>
+                <div class="mod-info">
+                  <h4>{{ mod.name }}</h4>
+                  <p>{{ mod.description }}</p>
+                </div>
+              </div>
+            }
+          </div>
+
+          <div class="step-actions">
+            <button
+              type="button"
+              class="btn-secondary"
+              (click)="downloadTemplate(selectedModule())"
+              [disabled]="isDownloadingTemplate()">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" class="mr-1">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                <polyline points="7 10 12 15 17 10"/>
+                <line x1="12" y1="15" x2="12" y2="3"/>
+              </svg>
+              <span>Download Blank Template (.xlsx)</span>
+            </button>
+            <button
+              type="button"
+              class="btn-primary"
+              (click)="goToStep(2)">
+              Continue to File Upload →
+            </button>
+          </div>
+        </div>
+      }
+
+      <!-- STEP 2: UPLOAD FILE -->
+      @if (importStep() === 2) {
+        <div class="step-content">
+          <h3>Step 2: Upload Excel or CSV File for {{ getModuleName(selectedModule()) }}</h3>
+          <p class="step-desc">{{ selectedModule() === 'Epfo' ? 'Upload .xlsx, .xls, .csv, or official EPFO Member Passbook .pdf (Max 10 MB).' : 'Upload .xlsx, .xls, or .csv file (Max 10 MB, up to 50,000 rows).' }}</p>
+
+          <div
+            class="dropzone"
+            [class.dragover]="isDragging()"
+            (dragover)="onDragOver($event)"
+            (dragleave)="isDragging.set(false)"
+            (drop)="onFileDrop($event)"
+            (click)="fileInput.click()">
+            <input
+              #fileInput
+              type="file"
+              [accept]="selectedModule() === 'Epfo' ? '.xlsx,.xls,.csv,.pdf,application/pdf' : '.xlsx,.xls,.csv'"
+              (change)="onFileSelected($event)"
+              style="display: none;" />
+
+            <div class="dropzone-content">
+              <span class="upload-icon">
+                <svg viewBox="0 0 24 24" width="36" height="36" fill="none" stroke="currentColor" stroke-width="1.8">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                  <polyline points="17 8 12 3 7 8"/>
+                  <line x1="12" y1="3" x2="12" y2="15"/>
+                </svg>
+              </span>
+              <h4>Click or Drag & Drop File Here</h4>
+              <p>{{ selectedModule() === 'Epfo' ? '.xlsx, .xls, .csv, or official EPFO Passbook .pdf' : '.xlsx, .xls, or .csv up to 10 MB' }}</p>
+            </div>
+          </div>
+
+          @if (selectedFile()) {
+            <div class="selected-file-badge">
+              <span class="file-info-row">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                  <polyline points="14 2 14 8 20 8"/>
+                </svg>
+                <strong>{{ selectedFile()?.name }}</strong> ({{ (selectedFile()!.size / 1024).toFixed(1) }} KB)
+              </span>
+            </div>
+          }
+
+          @if (uploadError()) {
+            <div class="alert alert-danger">{{ uploadError() }}</div>
+          }
+
+          <div class="step-actions">
+            <button type="button" class="btn-secondary" (click)="goToStep(1)">← Back</button>
+            <button
+              type="button"
+              class="btn-primary"
+              [disabled]="!selectedFile() || isUploading()"
+              (click)="uploadAndInspect()">
+              {{ isUploading() ? 'Uploading & Inspecting...' : 'Upload & Proceed to Mapping →' }}
+            </button>
+          </div>
+        </div>
+      }
+
+      <!-- STEP 3: MAP COLUMNS -->
+      @if (importStep() === 3 && uploadResult()) {
+        <div class="step-content">
+          <h3>Step 3: Column Mapping & Options</h3>
+          <p class="step-desc">Match columns from your uploaded file to Hisaab system fields. Required fields marked with *.</p>
+
+          <!-- Profile Quick Load -->
+          @if (savedProfiles().length > 0) {
+            <div class="profile-loader">
+              <label>Apply Saved Mapping Profile:</label>
+              <select (change)="applyProfile($event)">
+                <option value="">-- Select Saved Profile --</option>
+                @for (prof of savedProfiles(); track prof.id) {
+                  <option [value]="prof.id">{{ prof.name }} ({{ prof.dateFormat || 'dd-MM-yyyy' }})</option>
+                }
+              </select>
+            </div>
+          }
+
+          <div class="mapping-table-wrapper">
+            <table class="data-table mapping-table">
+              <thead>
+                <tr>
+                  <th>Uploaded Column Header</th>
+                  <th>Sample Data (First 3 Rows)</th>
+                  <th>System Field</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (hdr of uploadResult()!.headers; track hdr) {
+                  <tr>
+                    <td>
+                      <strong>{{ hdr }}</strong>
+                    </td>
+                    <td class="samples-cell">
+                      @for (val of getSampleValues(hdr); track val) {
+                        <span class="sample-tag">{{ val || '—' }}</span>
+                      }
+                    </td>
+                    <td>
+                      <select
+                        [(ngModel)]="columnMapping[hdr]"
+                        class="mapping-select"
+                        [class.matched]="columnMapping[hdr] && columnMapping[hdr] !== 'Ignore'">
+                        <option value="Ignore">✕ (Ignore this column)</option>
+                        @for (f of getAvailableFields(selectedModule()); track f.name) {
+                          <option [value]="f.name">
+                            {{ f.displayName }} {{ f.isRequired ? '*' : '' }}
+                          </option>
+                        }
+                      </select>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Extra Options -->
+          <div class="import-options-card">
+            <h4>Import Preferences</h4>
+            <div class="options-grid">
+              <div class="form-group">
+                <label>Date Format in File:</label>
+                <select [(ngModel)]="selectedDateFormat">
+                  <option value="dd-MM-yyyy">dd-MM-yyyy (e.g. 05-10-2026)</option>
+                  <option value="dd/MM/yyyy">dd/MM/yyyy (e.g. 05/10/2026)</option>
+                  <option value="yyyy-MM-dd">yyyy-MM-dd (ISO, e.g. 2026-10-05)</option>
+                  <option value="MM/dd/yyyy">MM/dd/yyyy (US, e.g. 10/05/2026)</option>
+                </select>
+              </div>
+
+              <div class="form-group">
+                <label>Duplicate Prevention & Import Mode:</label>
+                <select [(ngModel)]="importMode">
+                  <option [ngValue]="1">Add New Records & Ignore Duplicates (Recommended)</option>
+                  <option [ngValue]="2">Update Existing Records (Match ID / Fingerprint)</option>
+                </select>
+                <div style="font-size: 0.75rem; color: var(--color-text-muted); margin-top: 0.35rem; line-height: 1.3;">
+                  @if (importMode === 1) {
+                    <span style="color: var(--color-income);">✓ <strong>Ignore Duplicates:</strong></span> Existing matching records are safely skipped; only new entries are added.
+                  } @else {
+                    <span style="color: var(--color-investment);">↻ <strong>Update Existing:</strong></span> Existing records will be updated with values from this file.
+                  }
+                </div>
+              </div>
+
+              <div class="form-group checkbox-group">
+                <label>
+                  <input type="checkbox" [(ngModel)]="allOrNothing" />
+                  All-or-Nothing Transaction (Rollback file if any row has errors)
+                </label>
+              </div>
+
+              <div class="form-group">
+                <label>Save as Profile (Optional):</label>
+                <input
+                  type="text"
+                  [(ngModel)]="profileName"
+                  placeholder="e.g. My SBI Statement format" />
+              </div>
+            </div>
+          </div>
+
+          @if (mappingError()) {
+            <div class="alert alert-danger">{{ mappingError() }}</div>
+          }
+
+          <div class="step-actions">
+            <button type="button" class="btn-secondary" (click)="goToStep(2)">← Back</button>
+            <button
+              type="button"
+              class="btn-primary"
+              [disabled]="isValidating()"
+              (click)="saveAndValidate()">
+              {{ isValidating() ? 'Validating Preview...' : 'Validate & Preview All Rows →' }}
+            </button>
+          </div>
+        </div>
+      }
+
+      <!-- STEP 4: PREVIEW & CHECK -->
+      @if (importStep() === 4 && validationResult()) {
+        <div class="step-content">
+          <h3>Step 4: Validation Summary & Preview</h3>
+          <p class="step-desc">Carefully review the parsed rows before writing to the database.</p>
+
+          <!-- Metrics -->
+          <div class="metrics-row">
+            <div class="metric-box">
+              <span class="m-val">{{ validationResult()!.totalRowsPreviewed }}</span>
+              <span class="m-label">Total Data Rows</span>
+            </div>
+            <div class="metric-box success">
+              <span class="m-val">{{ validationResult()!.validCount }}</span>
+              <span class="m-label">Valid Rows</span>
+            </div>
+            <div class="metric-box danger">
+              <span class="m-val">{{ validationResult()!.invalidCount }}</span>
+              <span class="m-label">Invalid Rows</span>
+            </div>
+            <div class="metric-box warning">
+              <span class="m-val">{{ validationResult()!.duplicateCount }}</span>
+              <span class="m-label">{{ importMode === 2 ? 'Duplicates (Will Update)' : 'Duplicates (Will Skip)' }}</span>
+            </div>
+          </div>
+
+          <!-- Preview Table -->
+          <div class="preview-table-wrapper">
+            <table class="data-table preview-table">
+              <thead>
+                <tr>
+                  <th>Row #</th>
+                  <th>Status</th>
+                  @for (col of getMappedColumnsList(); track col) {
+                    <th>{{ col }}</th>
+                  }
+                  <th>Notes / Errors</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (row of validationResult()!.rows; track row.rowNumber) {
+                  <tr [class.row-invalid]="!row.isValid" [class.row-duplicate]="row.isDuplicate">
+                    <td>{{ row.rowNumber }}</td>
+                    <td>
+                      @if (row.isValid) {
+                        <span class="badge badge-success">
+                          <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+                          Ready
+                        </span>
+                      } @else {
+                        <span class="badge badge-danger">
+                          <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                          Error
+                        </span>
+                      }
+                      @if (row.isDuplicate) {
+                        <span class="badge badge-warning" [title]="importMode === 2 ? 'Existing record - will be updated' : 'Existing record or duplicate in file - will be skipped'">
+                          {{ importMode === 2 ? 'Duplicate (Update)' : 'Duplicate (Skip)' }}
+                        </span>
+                      }
+                    </td>
+                    @for (col of getMappedColumnsList(); track col) {
+                      <td>{{ row.mappedData[col] !== undefined ? row.mappedData[col] : '—' }}</td>
+                    }
+                    <td class="error-col">
+                      @for (err of row.errors; track err) {
+                        <div class="error-msg">
+                          <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                          {{ err }}
+                        </div>
+                      }
+                      @for (w of row.warnings; track w) {
+                        <div class="warning-msg">
+                          <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+                          {{ w }}
+                        </div>
+                      }
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+
+          @if (commitError()) {
+            <div class="alert alert-danger">{{ commitError() }}</div>
+          }
+
+          <div class="step-actions">
+            <button type="button" class="btn-secondary" (click)="goToStep(3)">← Back to Mapping</button>
+            <button
+              type="button"
+              class="btn-primary"
+              [disabled]="isCommitting() || (allOrNothing && validationResult()!.invalidCount > 0)"
+              (click)="commitImport()">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" class="mr-1">
+                <polyline points="20 6 9 17 4 12"/>
+              </svg>
+              <span>{{ isCommitting() ? 'Importing Data...' : ('Confirm & Import ' + validationResult()!.validCount + ' Records to Database') }}</span>
+            </button>
+          </div>
+        </div>
+      }
+
+      <!-- STEP 5: RESULTS -->
+      @if (importStep() === 5 && importResult()) {
+        <div class="step-content result-content">
+          <div class="result-header">
+            @if (importResult()!.failedRows === 0) {
+              <div class="result-icon success">
+                <svg viewBox="0 0 24 24" width="36" height="36" fill="none" stroke="#10b981" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+              </div>
+              <h3>Import Completed Successfully!</h3>
+              <p>All valid records have been securely added to your personal finance account.</p>
+            } @else if (importResult()!.successRows > 0) {
+              <div class="result-icon warning">
+                <svg viewBox="0 0 24 24" width="36" height="36" fill="none" stroke="#f59e0b" stroke-width="2.2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+              </div>
+              <h3>Import Finished with Warnings</h3>
+              <p>Some rows were imported, but {{ importResult()!.failedRows }} rows had errors.</p>
+            } @else {
+              <div class="result-icon danger">
+                <svg viewBox="0 0 24 24" width="36" height="36" fill="none" stroke="#ef4444" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+              </div>
+              <h3>Import Failed</h3>
+              <p>{{ importResult()!.errorMessage || 'Validation or database constraints prevented import.' }}</p>
+            }
+          </div>
+
+          <div class="metrics-row">
+            <div class="metric-box">
+              <span class="m-val">{{ importResult()!.totalRows }}</span>
+              <span class="m-label">Total Rows</span>
+            </div>
+            <div class="metric-box success">
+              <span class="m-val">{{ importResult()!.successRows }}</span>
+              <span class="m-label">Imported Successfully</span>
+            </div>
+            <div class="metric-box danger">
+              <span class="m-val">{{ importResult()!.failedRows }}</span>
+              <span class="m-label">Failed</span>
+            </div>
+            <div class="metric-box warning">
+              <span class="m-val">{{ importResult()!.skippedRows }}</span>
+              <span class="m-label">Ignored (Duplicates)</span>
+            </div>
+          </div>
+
+          @if (importResult()!.skippedRows > 0) {
+            <div class="alert alert-warning" style="text-align: center; margin: 0.5rem auto 1.5rem; max-width: 600px;">
+              🛡️ <strong>{{ importResult()!.skippedRows }} duplicate records</strong> were safely ignored to protect your ledger from double entries.
+            </div>
+          }
+
+          <div class="step-actions centered">
+            @if (importResult()!.failedRows > 0) {
+              <button
+                type="button"
+                class="btn-danger"
+                (click)="downloadErrors(importResult()!.batchId)">
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" class="mr-1">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                  <polyline points="7 10 12 15 17 10"/>
+                  <line x1="12" y1="15" x2="12" y2="3"/>
+                </svg>
+                <span>Download Error Report (.xlsx)</span>
+              </button>
+            }
+            <button type="button" class="btn-primary" (click)="resetWizard()">
+              Import Another File
+            </button>
+            <a [routerLink]="getModuleRoute(selectedModule())" class="btn-secondary">
+              Go to {{ getModuleName(selectedModule()) }} →
+            </a>
+          </div>
+        </div>
+      }
+    </div>
+  }
+
+  <!-- TAB 2: EXPORT DATA -->
+  @if (activeTab() === 'export') {
+    <div class="card export-card">
+      <h3>Export Financial Records</h3>
+      <p class="subtitle">Download Excel (.xlsx) or CSV files matching the standard re-import template format.</p>
+
+      <div class="export-form">
+        <div class="form-group">
+          <label>Select Module:</label>
+          <select [(ngModel)]="exportModule">
+            <option value="ALL">Full System Backup (All Modules in One Workbook)</option>
+            @for (m of moduleOptions; track m.id) {
+              <option [value]="m.id">{{ m.name }}</option>
+            }
+          </select>
+        </div>
+
+        @if (exportModule !== 'ALL') {
+          <div class="form-group">
+            <label>Export Format:</label>
+            <div class="radio-row">
+              <label><input type="radio" [(ngModel)]="exportFormat" value="xlsx" /> Excel Workbook (.xlsx)</label>
+              <label><input type="radio" [(ngModel)]="exportFormat" value="csv" /> CSV (.csv)</label>
+            </div>
+          </div>
+
+          <div class="dates-row">
+            <div class="form-group">
+              <label>From Date (Optional):</label>
+              <input type="date" [(ngModel)]="exportFrom" />
+            </div>
+            <div class="form-group">
+              <label>To Date (Optional):</label>
+              <input type="date" [(ngModel)]="exportTo" />
+            </div>
+          </div>
+        }
+
+        <div class="export-actions">
+          <button
+            type="button"
+            class="btn-primary"
+            [disabled]="isExporting()"
+            (click)="triggerExport()">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" class="mr-1">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+              <polyline points="7 10 12 15 17 10"/>
+              <line x1="12" y1="15" x2="12" y2="3"/>
+            </svg>
+            <span>{{ isExporting() ? 'Generating Export...' : 'Download Export' }}</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Export Backups Archive Table -->
+    <div class="card export-archive-card" style="margin-top: 1.5rem;">
+      <div class="card-header-row">
+        <div>
+          <h3>Export Backups Archive & History</h3>
+          <p class="subtitle">Persistently stored export files. Re-download your generated backups anytime.</p>
+        </div>
+        <button type="button" class="btn-secondary btn-sm" (click)="loadExportArchives()">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" class="mr-1">
+            <polyline points="23 4 23 10 17 10"/>
+            <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/>
+          </svg>
+          <span>Refresh</span>
+        </button>
+      </div>
+
+      @if (isLoadingArchives()) {
+        <div class="empty-state">Loading stored export archives...</div>
+      } @else if (exportArchives().length === 0) {
+        <div class="empty-state">No export archives generated yet. When you generate an export above, a copy is automatically archived here for long-term safety.</div>
+      } @else {
+        <div class="table-responsive">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Created Date</th>
+                <th>Module</th>
+                <th>File Name</th>
+                <th>Format</th>
+                <th>Records</th>
+                <th>Size</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (arch of exportArchives(); track arch.id) {
+                <tr>
+                  <td>{{ arch.createdAtUtc | date:'dd MMM yyyy, HH:mm' }}</td>
+                  <td><strong>{{ getModuleName(arch.module) }}</strong></td>
+                  <td>{{ arch.fileName }}</td>
+                  <td>
+                    <span class="badge" [class.badge-info]="arch.format === 'xlsx'" [class.badge-warning]="arch.format === 'csv'">
+                      {{ arch.format.toUpperCase() }}
+                    </span>
+                  </td>
+                  <td>{{ arch.recordCount }}</td>
+                  <td>{{ (arch.fileSizeBytes / 1024).toFixed(1) }} KB</td>
+                  <td>
+                    <button class="btn-sm btn-outline-primary" (click)="downloadExportArchive(arch)">
+                      <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" class="mr-1">
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                        <polyline points="7 10 12 15 17 10"/>
+                        <line x1="12" y1="15" x2="12" y2="3"/>
+                      </svg>
+                      <span>Download</span>
+                    </button>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </div>
+  }
+
+  <!-- TAB 3: IMPORT HISTORY -->
+  @if (activeTab() === 'history') {
+    <div class="card history-card">
+      <div class="card-header-row">
+        <div>
+          <h3>Import Batches History</h3>
+          <p class="subtitle">View past data imports. Batches can be completely undone/rolled back within 7 days.</p>
+        </div>
+        <button type="button" class="btn-secondary btn-sm" (click)="loadHistory()">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" class="mr-1">
+            <polyline points="23 4 23 10 17 10"/>
+            <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/>
+          </svg>
+          <span>Refresh</span>
+        </button>
+      </div>
+
+      @if (historyList().length === 0) {
+        <div class="empty-state">No import batches found.</div>
+      } @else {
+        <div class="table-responsive">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Module</th>
+                <th>File Name</th>
+                <th>Status</th>
+                <th>Total</th>
+                <th>Success</th>
+                <th>Failed</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (b of historyList(); track b.id) {
+                <tr>
+                  <td>{{ b.createdAtUtc | date:'dd MMM yyyy, HH:mm' }}</td>
+                  <td><strong>{{ b.module }}</strong></td>
+                  <td>{{ b.fileName }}</td>
+                  <td>
+                    <span class="badge" [class.badge-success]="b.statusName === 'Completed'" [class.badge-danger]="b.statusName === 'Failed'" [class.badge-warning]="b.statusName === 'RolledBack'">
+                      {{ b.statusName }}
+                    </span>
+                  </td>
+                  <td>{{ b.totalRows }}</td>
+                  <td class="text-success">{{ b.successRows }}</td>
+                  <td class="text-danger">{{ b.failedRows }}</td>
+                  <td class="actions-cell">
+                    <button
+                      class="btn-sm btn-outline-primary"
+                      (click)="downloadOriginalFile(b)"
+                      [disabled]="downloadingBatchFile() === b.id"
+                      title="Download original file uploaded for this batch">
+                      <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" class="mr-1">
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                        <polyline points="7 10 12 15 17 10"/>
+                        <line x1="12" y1="15" x2="12" y2="3"/>
+                      </svg>
+                      <span>{{ downloadingBatchFile() === b.id ? 'Loading...' : 'Original' }}</span>
+                    </button>
+                    @if (b.failedRows > 0) {
+                      <button class="btn-sm btn-outline-danger" (click)="downloadErrors(b.id)" title="Download Errors">
+                        <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" class="mr-1">
+                          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                          <polyline points="7 10 12 15 17 10"/>
+                          <line x1="12" y1="15" x2="12" y2="3"/>
+                        </svg>
+                        <span>Errors</span>
+                      </button>
+                    }
+                    @if (b.canRollback) {
+                      <button
+                        class="btn-sm btn-outline-warning"
+                        (click)="rollbackBatch(b)"
+                        [disabled]="isRollingBack() === b.id"
+                        title="Undo all imports from this batch">
+                        <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" class="mr-1">
+                          <polyline points="1 4 1 10 7 10"/>
+                          <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/>
+                        </svg>
+                        <span>Rollback</span>
+                      </button>
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </div>
+  }
+
+  <!-- TAB 4: SAVED MAPPING PROFILES -->
+  @if (activeTab() === 'profiles') {
+    <div class="card profiles-card">
+      <div class="card-header-row">
+        <div>
+          <h3>Saved Mapping Profiles</h3>
+          <p class="subtitle">Reusable column mappings saved from previous file imports.</p>
+        </div>
+        <button type="button" class="btn-secondary btn-sm" (click)="loadProfiles()">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" class="mr-1">
+            <polyline points="23 4 23 10 17 10"/>
+            <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/>
+          </svg>
+          <span>Refresh</span>
+        </button>
+      </div>
+
+      @if (savedProfiles().length === 0) {
+        <div class="empty-state">No saved mapping profiles yet. You can save one in Step 3 of the Import Wizard.</div>
+      } @else {
+        <div class="profiles-grid">
+          @for (p of savedProfiles(); track p.id) {
+            <div class="profile-card">
+              <div class="p-header">
+                <h4>{{ p.name }}</h4>
+                <span class="badge badge-info">{{ p.module }}</span>
+              </div>
+              <p class="p-meta">Date format: <code>{{ p.dateFormat || 'dd-MM-yyyy' }}</code></p>
+              <div class="p-chips">
+                @for (item of getProfileMappingsList(p); track item.userHeader) {
+                  <span class="chip">{{ item.userHeader }} → <strong>{{ item.sysField }}</strong></span>
+                }
+              </div>
+              <div class="p-footer">
+                <button class="btn-danger btn-sm" (click)="deleteProfile(p.id)">
+                  <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" class="mr-1">
+                    <polyline points="3 6 5 6 21 6"/>
+                    <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
+                  </svg>
+                  <span>Delete</span>
+                </button>
+              </div>
+            </div>
+          }
+        </div>
+      }
+    </div>
+  }
+</div>

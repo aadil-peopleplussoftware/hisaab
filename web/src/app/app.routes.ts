@@ -66,7 +66,7 @@ export const routes: Routes = [
       },
       {
         path: 'khata',
-        canActivate: [authGuard],
+        canActivate: [authGuard, roleRightsGuard],
         data: { module: 'Khata' },
         loadComponent: () => import('./features/khata/khata.component').then(m => m.KhataComponent)
       },

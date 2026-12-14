@@ -1,0 +1,1100 @@
+<div
+  class="app-layout"
+  [attr.data-sidebar]="themeService.sidebarPosition()"
+  [attr.data-nav-mode]="themeService.navigationMode()"
+  [attr.data-menu-style]="themeService.menuStyle()"
+  [attr.data-shell-style]="themeService.shellStyle()"
+  [attr.data-topbar-style]="themeService.topbarStyle()"
+  [attr.data-density]="themeService.density()"
+>
+  <!-- Spatial AI Desktop Sidebar -->
+  @if (themeService.navigationMode() === 'sidebar') {
+    <aside class="desktop-sidebar no-print">
+      <div class="sidebar-brand">
+        <a routerLink="/dashboard" class="brand-link" title="Hisaab AI Financial OS">
+          <div class="brand-logo">
+            <div class="brand-emblem-aura"></div>
+            <svg viewBox="0 0 32 32" width="26" height="26" fill="none">
+              <defs>
+                <linearGradient id="brandPrismGrad" x1="2" y1="2" x2="30" y2="30" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="#10b981" />
+                  <stop offset="52%" stop-color="#0ea5e9" />
+                  <stop offset="100%" stop-color="#8b5cf6" />
+                </linearGradient>
+              </defs>
+              <rect x="2.5" y="2.5" width="27" height="27" rx="8.5" fill="url(#brandPrismGrad)" />
+              <path d="M10.5 8.5V23.5M21.5 8.5V23.5M10.5 16H21.5" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
+              <circle cx="16" cy="16" r="2.2" fill="#e0f2fe" />
+            </svg>
+          </div>
+          <div class="brand-info">
+            <div class="brand-title-row">
+              <span class="brand-title">Hisaab</span>
+              <span class="brand-chip-ai">AI OS</span>
+            </div>
+            <span class="brand-tagline">
+              <span class="pulse-beacon"></span>
+              Smart Wealth Engine
+            </span>
+          </div>
+        </a>
+        <button
+          type="button"
+          class="btn-sidebar-toggle"
+          (click)="themeService.toggleSidebarCollapse()"
+          [title]="themeService.sidebarPosition() === 'collapsed' ? 'Expand Sidebar' : 'Collapse to Mini Rail'"
+          aria-label="Toggle Sidebar"
+        >
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            @if (themeService.sidebarPosition() === 'collapsed') {
+              <polyline points="9 18 15 12 9 6" />
+            } @else {
+              <polyline points="15 18 9 12 15 6" />
+            }
+          </svg>
+        </button>
+      </div>
+
+      <nav class="side-nav" aria-label="Primary Sidebar Navigation">
+        @for (sec of sidebarSections(); track sec.id) {
+          <div class="nav-section-header">
+            <span class="nav-section-title">{{ sec.title }}</span>
+            <span class="nav-section-rule" aria-hidden="true"></span>
+          </div>
+
+          @for (item of sec.items; track item.id) {
+            <a
+              [routerLink]="item.route"
+              routerLinkActive="active"
+              class="nav-item"
+              [class.nav-item-khata]="item.badgeVariant === 'khata'"
+              [class.nav-item-ai]="item.badgeVariant === 'ai' || item.badgeVariant === 'ai-glow'"
+              [attr.data-tooltip]="item.label"
+              [title]="item.label"
+            >
+              <div class="nav-item-indicator"></div>
+              <app-nav-icon [type]="item.iconType" />
+              <span class="nav-label">{{ item.label }}</span>
+              @if (item.hasRecycleCount && recycleBinService.moduleCounts().all > 0) {
+                <span class="nav-badge-pill">{{ recycleBinService.moduleCounts().all }}</span>
+              } @else if (item.badge) {
+                @if (item.badgeVariant === 'khata') {
+                  <span class="nav-badge-khata">{{ item.badge }}</span>
+                } @else {
+                  <span class="nav-badge-ai" [class.glow]="item.badgeVariant === 'ai-glow'" [class.shimmer]="item.badgeVariant === 'ai'">{{ item.badge }}</span>
+                }
+              }
+            </a>
+          }
+        }
+      </nav>
+
+      <!-- Floating User Profile Dock -->
+      <div class="sidebar-user">
+        @if (authService.isAuthenticated()) {
+          <a class="user-chip-premium" routerLink="/profile" title="View Profile & Security Settings">
+            <div class="user-avatar-wrap">
+              <div class="user-avatar-premium">
+                {{ (authService.currentUser()?.fullName || 'U')[0].toUpperCase() }}
+              </div>
+              <span class="avatar-status-dot"></span>
+            </div>
+            <div class="user-details">
+              <span class="user-name">{{ authService.currentUser()?.fullName || 'User' }}</span>
+              <span class="user-role-badge">{{ roleRightsService.currentUserRole() || 'Member' }} Workspace</span>
+            </div>
+            <div class="user-chip-chevron">
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2">
+                <polyline points="9 18 15 12 9 6" />
+              </svg>
+            </div>
+          </a>
+        } @else {
+          <a routerLink="/auth/login" class="btn-signin-full">
+            <span>Sign In</span>
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3" />
+            </svg>
+          </a>
+        }
+      </div>
+    </aside>
+  }
+
+  <!-- Main Shell Area -->
+  <div class="main-wrapper">
+    <!-- Liquid Glass Top Command Bar -->
+    <header class="app-header no-print">
+      <div class="header-left">
+        <button
+          type="button"
+          class="mobile-menu-trigger"
+          (click)="toggleMobileMenu()"
+          aria-label="Toggle navigation menu"
+        >
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="3" y1="12" x2="21" y2="12" />
+            <line x1="3" y1="6" x2="21" y2="6" />
+            <line x1="3" y1="18" x2="21" y2="18" />
+          </svg>
+        </button>
+
+        @if (themeService.navigationMode() === 'sidebar') {
+          <button
+            type="button"
+            class="desktop-sidebar-trigger desktop-only"
+            (click)="themeService.toggleSidebarCollapse()"
+            [title]="themeService.sidebarPosition() === 'collapsed' ? 'Expand Sidebar' : 'Collapse Sidebar'"
+            aria-label="Toggle Sidebar"
+          >
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="3" width="18" height="18" rx="3" />
+              <line x1="9" y1="3" x2="9" y2="21" />
+            </svg>
+          </button>
+        } @else {
+          <a routerLink="/dashboard" class="header-brand-desktop desktop-only" title="Hisaab AI OS">
+            <div class="brand-logo sm">
+              <svg viewBox="0 0 32 32" width="22" height="22" fill="none">
+                <rect x="2" y="2" width="28" height="28" rx="8" fill="url(#brandPrismGrad)" />
+                <path d="M10.5 8.5V23.5M21.5 8.5V23.5M10.5 16H21.5" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" />
+              </svg>
+            </div>
+            <span class="desktop-app-name">Hisaab</span>
+          </a>
+
+          <button
+            type="button"
+            class="desktop-menu-launcher-btn desktop-only"
+            [class.active]="isAllModulesOpen()"
+            (click)="toggleAllModulesMenu($event)"
+            title="Open All Modules Launcher (Alt + M)"
+            aria-label="Open All Modules Menu"
+          >
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="3" y="3" width="4" height="4" rx="0.8" />
+              <rect x="10" y="3" width="4" height="4" rx="0.8" />
+              <rect x="17" y="3" width="4" height="4" rx="0.8" />
+              <rect x="3" y="10" width="4" height="4" rx="0.8" />
+              <rect x="10" y="10" width="4" height="4" rx="0.8" />
+              <rect x="17" y="10" width="4" height="4" rx="0.8" />
+              <rect x="3" y="17" width="4" height="4" rx="0.8" />
+              <rect x="10" y="17" width="4" height="4" rx="0.8" />
+              <rect x="17" y="17" width="4" height="4" rx="0.8" />
+            </svg>
+            <span>Apps</span>
+          </button>
+        }
+
+        <div class="header-brand-mobile">
+          <div class="brand-logo sm">
+            <svg viewBox="0 0 32 32" width="22" height="22" fill="none">
+              <rect x="2" y="2" width="28" height="28" rx="8" fill="#10b981" />
+              <path d="M10 8V24M22 8V24M10 16H22" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round" />
+            </svg>
+          </div>
+          <span class="mobile-app-name">Hisaab</span>
+        </div>
+
+        <!-- Contextual Breadcrumb Capsule -->
+        <div class="header-breadcrumb desktop-only">
+          <span class="live-status-dot" title="Synced & Operational"></span>
+          <span class="breadcrumb-category">{{ currentRouteCategory() }}</span>
+          <span class="breadcrumb-slash">/</span>
+          <span class="breadcrumb-title">{{ currentRouteTitle() }}</span>
+        </div>
+      </div>
+
+      <!-- Center: Topbar Command Variants (Spotlight / Telemetry / Zen Minimal) -->
+      <div class="header-center desktop-only">
+        @switch (themeService.topbarStyle()) {
+          @case ('telemetry') {
+            <div class="telemetry-command-strip">
+              <div class="telemetry-quick-links">
+                <a routerLink="/dashboard" routerLinkActive="active" class="telemetry-link">Dashboard</a>
+                @if (roleRightsService.canView('Transactions')) {
+                  <a routerLink="/transactions" routerLinkActive="active" class="telemetry-link">Ledgers</a>
+                }
+                @if (roleRightsService.canView('Reports')) {
+                  <a routerLink="/analytics" routerLinkActive="active" class="telemetry-link">KPI Studio</a>
+                }
+              </div>
+              <button
+                type="button"
+                class="btn-command-palette compact"
+                (click)="themeService.toggleCommandPalette(); filterCommands()"
+                title="Command Spotlight (Ctrl + K)"
+              >
+                <span class="spotlight-ai-spark" aria-hidden="true">✦</span>
+                <span class="key-shortcut">⌘K</span>
+              </button>
+            </div>
+          }
+          @case ('zen-minimal') {
+            <button
+              type="button"
+              class="btn-command-palette zen"
+              (click)="themeService.toggleCommandPalette(); filterCommands()"
+              title="Quick Jump & Commands (Ctrl + K)"
+            >
+              <span class="spotlight-ai-spark" aria-hidden="true">✦</span>
+              <span class="search-placeholder">Quick jump...</span>
+              <span class="key-shortcut">⌘K</span>
+            </button>
+          }
+          @default {
+            <button
+              type="button"
+              class="btn-command-palette"
+              (click)="themeService.toggleCommandPalette(); filterCommands()"
+              title="Jump to any page, switch themes, or change icon style (Ctrl + K)"
+            >
+              <span class="spotlight-ai-spark" aria-hidden="true">✦</span>
+              <span class="search-placeholder">Search ledgers, switch theme or run command...</span>
+              <span class="key-shortcut">⌘K</span>
+            </button>
+          }
+        }
+      </div>
+
+      <!-- Right Action Dock -->
+      <div class="header-right">
+        @if (roleRightsService.canCreate('Transactions')) {
+          <button
+            type="button"
+            class="btn-quick-add desktop-only"
+            (click)="themeService.openQuickAdd()"
+            title="Record quick expense or income"
+          >
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6">
+              <line x1="12" y1="5" x2="12" y2="19" />
+              <line x1="5" y1="12" x2="19" y2="12" />
+            </svg>
+            <span>New Entry</span>
+          </button>
+        }
+
+        <!-- Frosted Utility Dock -->
+        <div class="header-utility-dock">
+          <div class="currency-selector-pill" title="Display Currency">
+            <span class="currency-symbol">{{ getCurrencySymbol() }}</span>
+            <select
+              class="currency-select"
+              [value]="themeService.displayCurrency()"
+              (change)="onCurrencyChange($event)"
+            >
+              @for (c of themeService.availableCurrencies; track c.code) {
+                <option [value]="c.code">{{ c.code }}</option>
+              }
+            </select>
+          </div>
+
+          <span class="dock-sep" aria-hidden="true"></span>
+
+          <button
+            type="button"
+            class="btn-dock-tool"
+            [class.active]="themeService.privacyMode()"
+            (click)="themeService.togglePrivacy()"
+            [title]="themeService.privacyMode() ? 'Privacy Shield ON (Hover amounts to reveal)' : 'Mask Financial Amounts'"
+            aria-label="Toggle Privacy Mask"
+          >
+            @if (themeService.privacyMode()) {
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24" />
+                <line x1="1" y1="1" x2="23" y2="23" />
+              </svg>
+            } @else {
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+                <circle cx="12" cy="12" r="3" />
+              </svg>
+            }
+          </button>
+
+          <button
+            type="button"
+            class="btn-dock-tool"
+            (click)="themeService.toggleTheme()"
+            [attr.aria-label]="themeService.isDarkMode() ? 'Switch to Light Mode' : 'Switch to Dark Mode'"
+            title="Quick Light / Dark Flip (Alt + T)"
+          >
+            @if (themeService.isDarkMode()) {
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="12" cy="12" r="5" />
+                <line x1="12" y1="1" x2="12" y2="3" />
+                <line x1="12" y1="21" x2="12" y2="23" />
+                <line x1="4.22" y1="4.22" x2="5.64" y2="5.64" />
+                <line x1="18.36" y1="18.36" x2="19.78" y2="19.78" />
+                <line x1="1" y1="12" x2="3" y2="12" />
+                <line x1="21" y1="12" x2="23" y2="12" />
+                <line x1="4.22" y1="19.78" x2="5.64" y2="18.36" />
+                <line x1="18.36" y1="5.64" x2="19.78" y2="4.22" />
+              </svg>
+            } @else {
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+              </svg>
+            }
+          </button>
+
+          <button
+            type="button"
+            class="btn-dock-tool"
+            (click)="onNotificationsClick()"
+            title="Notifications & Recycle Alerts"
+            aria-label="Notifications"
+          >
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+              <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+            </svg>
+            @if (recycleBinService.moduleCounts().all > 0) {
+              <span class="notification-badge-dot"></span>
+            }
+          </button>
+        </div>
+
+        <!-- Live Active Theme Studio Pill -->
+        <button
+          type="button"
+          class="btn-customizer-trigger"
+          (click)="themeService.toggleCustomizer()"
+          [title]="'Appearance Studio — Active: ' + themeService.activeTheme().name"
+          aria-label="Open Appearance & Theme Studio"
+        >
+          <span class="studio-live-swatches">
+            @for (c of themeService.activeTheme().previewColors.slice(0, 3); track $index) {
+              <span class="swatch-dot" [style.background-color]="c"></span>
+            }
+          </span>
+          <span class="studio-btn-label">Studio</span>
+        </button>
+
+        @if (authService.isAuthenticated()) {
+          <a routerLink="/profile" class="header-avatar" [title]="authService.currentUser()?.fullName || 'Account Profile'">
+            <span>{{ (authService.currentUser()?.fullName || 'U')[0].toUpperCase() }}</span>
+          </a>
+        } @else {
+          <a routerLink="/auth/login" class="btn-signin-nav">Sign In</a>
+        }
+      </div>
+    </header>
+
+    <!-- Desktop Menu Mode Bar & All-Modules Launcher -->
+    @if (themeService.navigationMode() === 'menu') {
+      <nav class="top-menu-bar no-print" aria-label="Module Navigation Menu">
+        @if (themeService.menuStyle() === 'bar') {
+          <div class="menu-bar-inner">
+            <button
+              type="button"
+              class="menu-bar-item menu-all-trigger"
+              [class.active]="isAllModulesOpen()"
+              (click)="toggleAllModulesMenu($event)"
+              title="View all modules with icons (Alt + M)"
+            >
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="3" y="3" width="4" height="4" rx="0.8" />
+                <rect x="10" y="3" width="4" height="4" rx="0.8" />
+                <rect x="17" y="3" width="4" height="4" rx="0.8" />
+                <rect x="3" y="10" width="4" height="4" rx="0.8" />
+                <rect x="10" y="10" width="4" height="4" rx="0.8" />
+                <rect x="17" y="10" width="4" height="4" rx="0.8" />
+                <rect x="3" y="17" width="4" height="4" rx="0.8" />
+                <rect x="10" y="17" width="4" height="4" rx="0.8" />
+                <rect x="17" y="17" width="4" height="4" rx="0.8" />
+              </svg>
+              <span>All Modules</span>
+              <span class="menu-count-chip">{{ allVisibleItems().length }}</span>
+            </button>
+
+            <span class="menu-bar-divider" aria-hidden="true"></span>
+
+            <div class="menu-categories-row">
+              @for (sec of menuSections(); track sec.id) {
+                <div class="menu-cat-wrap">
+                  <button
+                    type="button"
+                    class="menu-bar-item"
+                    [class.active]="openMenuSectionId() === sec.id || isSectionActive(sec)"
+                    (click)="toggleMenuSection(sec.id, $event)"
+                  >
+                    <span>{{ sec.menuLabel }}</span>
+                    <svg class="menu-chevron" [class.rotated]="openMenuSectionId() === sec.id" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2">
+                      <polyline points="6 9 12 15 18 9" />
+                    </svg>
+                  </button>
+
+                  @if (openMenuSectionId() === sec.id) {
+                    <div class="menu-dropdown-panel" (click)="$event.stopPropagation()">
+                      <div class="menu-dropdown-heading">{{ sec.title }}</div>
+                      @for (item of sec.items; track item.id) {
+                        <a
+                          [routerLink]="item.route"
+                          routerLinkActive="active"
+                          class="menu-dropdown-item"
+                          (click)="closeMenus()"
+                        >
+                          <app-nav-icon [type]="item.iconType" size="sm" />
+                          <span class="menu-item-label">{{ item.label }}</span>
+                          @if (item.hasRecycleCount && recycleBinService.moduleCounts().all > 0) {
+                            <span class="nav-badge-pill">{{ recycleBinService.moduleCounts().all }}</span>
+                          } @else if (item.badge) {
+                            <span [class]="item.badgeVariant === 'khata' ? 'nav-badge-khata' : 'nav-badge-ai'">{{ item.badge }}</span>
+                          }
+                        </a>
+                      }
+                    </div>
+                  }
+                </div>
+              }
+            </div>
+
+            <a routerLink="/settings" class="menu-bar-settings-hint" title="Switch between Sidebar and Menu in Settings">
+              <app-nav-icon type="settings" size="sm" />
+              <span>Layout</span>
+            </a>
+          </div>
+        } @else {
+          <div class="menu-strip-inner">
+            @for (sec of menuSections(); track sec.id; let last = $last) {
+              <div class="menu-strip-group">
+                @for (item of sec.items; track item.id) {
+                  <a
+                    [routerLink]="item.route"
+                    routerLinkActive="active"
+                    class="menu-strip-item"
+                    [title]="item.label + ' (' + sec.menuLabel + ')'"
+                  >
+                    <app-nav-icon [type]="item.iconType" size="sm" />
+                    <span class="menu-strip-label">{{ item.shortLabel || item.label }}</span>
+                    @if (item.hasRecycleCount && recycleBinService.moduleCounts().all > 0) {
+                      <span class="nav-badge-pill">{{ recycleBinService.moduleCounts().all }}</span>
+                    } @else if (item.badge) {
+                      <span [class]="item.badgeVariant === 'khata' ? 'nav-badge-khata' : 'nav-badge-ai'">{{ item.badge }}</span>
+                    }
+                  </a>
+                }
+              </div>
+              @if (!last) {
+                <span class="menu-strip-sep" aria-hidden="true"></span>
+              }
+            }
+          </div>
+        }
+
+        @if (isAllModulesOpen()) {
+          <div class="all-modules-backdrop" (click)="closeMenus()"></div>
+          <div class="all-modules-panel" (click)="$event.stopPropagation()">
+            <div class="all-modules-header">
+              <div class="all-modules-title-group">
+                <span class="all-modules-title">All Modules</span>
+                <span class="all-modules-count">{{ allVisibleItems().length }} apps</span>
+              </div>
+              <div class="all-modules-actions">
+                <a routerLink="/settings" class="all-modules-settings-link" (click)="closeMenus()">
+                  Navigation Settings
+                </a>
+                <button type="button" class="btn-close-cmd" (click)="closeMenus()">Esc</button>
+              </div>
+            </div>
+
+            <div class="all-modules-sections">
+              @for (sec of menuSections(); track sec.id) {
+                <div class="all-modules-section">
+                  <div class="all-modules-sec-title">{{ sec.title }}</div>
+                  <div class="all-modules-grid">
+                    @for (item of sec.items; track item.id) {
+                      <a
+                        [routerLink]="item.route"
+                        routerLinkActive="active"
+                        class="modules-grid-item"
+                        (click)="closeMenus()"
+                      >
+                        <span class="modules-grid-icon">
+                          <app-nav-icon [type]="item.iconType" />
+                        </span>
+                        <span class="modules-grid-label">{{ item.label }}</span>
+                        @if (item.hasRecycleCount && recycleBinService.moduleCounts().all > 0) {
+                          <span class="nav-badge-pill">{{ recycleBinService.moduleCounts().all }}</span>
+                        } @else if (item.badge) {
+                          <span [class]="item.badgeVariant === 'khata' ? 'nav-badge-khata' : 'nav-badge-ai'">{{ item.badge }}</span>
+                        }
+                      </a>
+                    }
+                  </div>
+                </div>
+              }
+            </div>
+          </div>
+        }
+      </nav>
+    }
+
+    <!-- Routed Main Content -->
+    <main class="page-content">
+      <router-outlet />
+    </main>
+  </div>
+
+  <!-- Appearance, Theme & Icon Studio 2.0 -->
+  @if (themeService.isCustomizerOpen()) {
+    <div class="customizer-overlay no-print" (click)="themeService.closeCustomizer()">
+      <div class="customizer-drawer" (click)="$event.stopPropagation()">
+        <div class="customizer-header">
+          <div class="header-title-wrap">
+            <div class="title-with-icon">
+              <span class="studio-emblem">✦</span>
+              <h3>AI Appearance &amp; Theme Studio</h3>
+            </div>
+            <p>Active: <strong>{{ themeService.activeTheme().name }}</strong> · {{ themeService.iconStyle() | uppercase }} Icons</p>
+          </div>
+          <div class="header-actions-row">
+            <button
+              type="button"
+              class="btn-studio-reset"
+              (click)="themeService.resetStudioDefaults()"
+              title="Reset Studio to Enterprise Defaults"
+            >
+              Reset
+            </button>
+            <button
+              type="button"
+              class="btn-close-customizer"
+              (click)="themeService.closeCustomizer()"
+              aria-label="Close Studio"
+            >
+              ✕
+            </button>
+          </div>
+        </div>
+
+        <div class="customizer-body">
+          <!-- Section 1: 18 Themes with Visual Mini-App Thumbnails & Category Tabs -->
+          <div class="studio-section">
+            <div class="studio-label-row">
+              <label class="studio-section-label">Visual Themes ({{ themeService.availableThemes.length }})</label>
+            </div>
+
+            <div class="studio-filter-pills">
+              <button type="button" class="filter-pill" [class.active]="studioCategory() === 'all'" (click)="studioCategory.set('all')">All ({{ themeService.availableThemes.length }})</button>
+              <button type="button" class="filter-pill" [class.active]="studioCategory() === 'combination'" (click)="studioCategory.set('combination')">Dual-Tone</button>
+              <button type="button" class="filter-pill" [class.active]="studioCategory() === 'light'" (click)="studioCategory.set('light')">Light</button>
+              <button type="button" class="filter-pill" [class.active]="studioCategory() === 'dark'" (click)="studioCategory.set('dark')">Dark</button>
+              <button type="button" class="filter-pill" [class.active]="studioCategory() === 'colorful'" (click)="studioCategory.set('colorful')">AI Vibrant</button>
+            </div>
+
+            <div class="theme-visual-grid">
+              @for (t of filteredStudioThemes(); track t.id) {
+                <div
+                  class="theme-visual-card"
+                  [class.active]="themeService.currentTheme() === t.id"
+                  (click)="themeService.setTheme(t.id)"
+                  [title]="t.description"
+                >
+                  <!-- Miniature Live App Preview Mockup -->
+                  <div class="mini-ui-preview" [style.background]="t.previewColors[1]">
+                    <div class="mini-ui-rail" [style.background]="t.previewColors[0]">
+                      <span class="mini-dot" [style.background]="t.previewColors[2]"></span>
+                      <span class="mini-bar"></span>
+                      <span class="mini-bar short"></span>
+                    </div>
+                    <div class="mini-ui-stage">
+                      <div class="mini-ui-topbar" [style.background]="t.previewColors[0]">
+                        <span class="mini-pill" [style.background]="t.previewColors[2]"></span>
+                      </div>
+                      <div class="mini-ui-cards">
+                        <span class="mini-card" [style.border-top-color]="t.previewColors[2]"></span>
+                        <span class="mini-card" [style.border-top-color]="t.previewColors[3]"></span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="theme-visual-meta">
+                    <span class="theme-visual-name">{{ t.name }}</span>
+                    <div class="theme-visual-foot">
+                      <span class="theme-cat-chip">{{ t.category }}</span>
+                      @if (themeService.currentTheme() === t.id) {
+                        <span class="active-badge">✓ Active</span>
+                      }
+                    </div>
+                  </div>
+                </div>
+              }
+            </div>
+          </div>
+
+          <!-- Section 2: Vector Icon System with Live 4-Icon Previews -->
+          <div class="studio-section">
+            <label class="studio-section-label">Vector Icon System ({{ themeService.availableIconStyles.length }} Packs)</label>
+            <div class="icon-style-grid">
+              @for (ic of themeService.availableIconStyles; track ic.id) {
+                <div
+                  class="icon-style-card"
+                  [class.active]="themeService.iconStyle() === ic.id"
+                  (click)="themeService.setIconStyle(ic.id)"
+                >
+                  <div class="icon-style-top">
+                    <div class="icon-meta-col">
+                      <span class="icon-style-name">{{ ic.name }}</span>
+                      <span class="icon-style-desc">{{ ic.description }}</span>
+                    </div>
+                    <span class="icon-badge-pill">{{ ic.badge }}</span>
+                  </div>
+                  <div class="icon-live-strip">
+                    @for (sampleIcon of iconPreviewTypes; track sampleIcon) {
+                      <app-nav-icon [type]="sampleIcon" [style]="ic.id" size="sm" />
+                    }
+                  </div>
+                </div>
+              }
+            </div>
+          </div>
+
+          <!-- Section 3: Enterprise Typography & Corner Geometry -->
+          <div class="studio-section">
+            <label class="studio-section-label">Enterprise Typography ({{ themeService.availableFonts.length }} Stacks)</label>
+            <div class="icon-style-grid">
+              @for (f of themeService.availableFonts; track f.id) {
+                <div
+                  class="icon-style-card"
+                  [class.active]="themeService.fontFamily() === f.id"
+                  (click)="themeService.setFontFamily(f.id)"
+                >
+                  <div class="font-preview-row">
+                    <span class="icon-badge-pill">Aa</span>
+                    <div class="icon-meta-col">
+                      <span class="icon-style-name">{{ f.name }}</span>
+                      <span class="icon-style-desc">{{ f.description }}</span>
+                    </div>
+                  </div>
+                </div>
+              }
+            </div>
+          </div>
+
+          <div class="studio-section">
+            <label class="studio-section-label">Corner Geometry</label>
+            <div class="radius-pills-grid">
+              @for (r of themeService.availableRadii; track r.id) {
+                <button
+                  type="button"
+                  class="radius-choice-card"
+                  [class.active]="themeService.radiusPreset() === r.id"
+                  (click)="themeService.setRadiusPreset(r.id)"
+                >
+                  <span class="radius-corner-preview" [style.border-radius]="r.samplePx"></span>
+                  <span class="radius-name">{{ r.name }}</span>
+                  <span class="radius-px">{{ r.samplePx }}</span>
+                </button>
+              }
+            </div>
+          </div>
+
+          <!-- Section 4: Navigation Mode, Unique Frame Styles & Topbar Modes -->
+          <div class="studio-section">
+            <label class="studio-section-label">Sidebar &amp; Topbar Frame Style</label>
+            <div class="sidebar-pos-grid two-col">
+              @for (ss of themeService.availableShellStyles; track ss.id) {
+                <div
+                  class="sidebar-pos-card"
+                  [class.active]="themeService.shellStyle() === ss.id"
+                  (click)="themeService.setShellStyle(ss.id)"
+                  [title]="ss.description"
+                >
+                  <span class="pos-badge-pill">{{ ss.badge }}</span>
+                  <div class="pos-meta-col">
+                    <span class="pos-name">{{ ss.name }}</span>
+                  </div>
+                </div>
+              }
+            </div>
+          </div>
+
+          <div class="studio-section">
+            <label class="studio-section-label">Topbar Command Style</label>
+            <div class="sidebar-pos-grid">
+              @for (ts of themeService.availableTopbarStyles; track ts.id) {
+                <div
+                  class="sidebar-pos-card"
+                  [class.active]="themeService.topbarStyle() === ts.id"
+                  (click)="themeService.setTopbarStyle(ts.id)"
+                  [title]="ts.description"
+                >
+                  <span class="pos-badge-pill">{{ ts.badge }}</span>
+                  <div class="pos-meta-col">
+                    <span class="pos-name">{{ ts.name }}</span>
+                  </div>
+                </div>
+              }
+            </div>
+          </div>
+
+          <div class="studio-section">
+            <label class="studio-section-label">Workspace Navigation</label>
+            <div class="sidebar-pos-grid two-col">
+              @for (nm of themeService.availableNavigationModes; track nm.id) {
+                <div
+                  class="sidebar-pos-card"
+                  [class.active]="themeService.navigationMode() === nm.id"
+                  (click)="themeService.setNavigationMode(nm.id)"
+                >
+                  <span class="pos-badge-pill">{{ nm.badge }}</span>
+                  <div class="pos-meta-col">
+                    <span class="pos-name">{{ nm.name }}</span>
+                  </div>
+                </div>
+              }
+            </div>
+          </div>
+
+          @if (themeService.navigationMode() === 'sidebar') {
+            <div class="studio-section">
+              <label class="studio-section-label">Sidebar Dock Position</label>
+              <div class="sidebar-pos-grid two-col">
+                @for (sp of themeService.availableSidebarPositions; track sp.id) {
+                  <div
+                    class="sidebar-pos-card"
+                    [class.active]="themeService.sidebarPosition() === sp.id"
+                    (click)="themeService.setSidebarPosition(sp.id)"
+                  >
+                    <span class="pos-badge-pill">{{ sp.badge }}</span>
+                    <div class="pos-meta-col">
+                      <span class="pos-name">{{ sp.name }}</span>
+                    </div>
+                  </div>
+                }
+              </div>
+            </div>
+          } @else {
+            <div class="studio-section">
+              <label class="studio-section-label">Menu Strip Style</label>
+              <div class="sidebar-pos-grid two-col">
+                @for (ms of themeService.availableMenuStyles; track ms.id) {
+                  <div
+                    class="sidebar-pos-card"
+                    [class.active]="themeService.menuStyle() === ms.id"
+                    (click)="themeService.setMenuStyle(ms.id)"
+                  >
+                    <span class="pos-badge-pill">{{ ms.badge }}</span>
+                    <div class="pos-meta-col">
+                      <span class="pos-name">{{ ms.name }}</span>
+                    </div>
+                  </div>
+                }
+              </div>
+            </div>
+          }
+
+          <!-- Section 5: Workflow & Sensory Enhancements -->
+          <div class="studio-section">
+            <label class="studio-section-label">Workflow &amp; Sensory</label>
+            <div class="switch-row" (click)="themeService.toggleDensity()">
+              <div>
+                <strong>Compact Data Density</strong>
+                <p>High-signal tables and compact card spacing</p>
+              </div>
+              <div class="toggle-pill" [class.on]="themeService.density() === 'compact'">
+                {{ themeService.density() === 'compact' ? 'ON' : 'OFF' }}
+              </div>
+            </div>
+
+            <div class="switch-row" (click)="themeService.togglePrivacy()">
+              <div>
+                <strong>Financial Privacy Eye</strong>
+                <p>Masks sensitive balances in public (hover to reveal)</p>
+              </div>
+              <div class="toggle-pill" [class.on]="themeService.privacyMode()">
+                {{ themeService.privacyMode() ? 'ON' : 'OFF' }}
+              </div>
+            </div>
+
+            <div class="switch-row" (click)="themeService.toggleSoundEffects()">
+              <div>
+                <strong>Haptic Audio Feedback</strong>
+                <p>Crisp Web Audio chimes for interactions</p>
+              </div>
+              <div class="toggle-pill" [class.on]="themeService.soundEffects()">
+                {{ themeService.soundEffects() ? 'ON' : 'OFF' }}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="customizer-footer">
+          <button type="button" class="btn-primary" (click)="themeService.closeCustomizer()">
+            Done &amp; Save
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- Global Quick Add Action Modal -->
+  @if (themeService.isQuickAddOpen()) {
+    <div class="command-overlay no-print" (click)="themeService.closeQuickAdd()">
+      <div class="quick-add-modal" (click)="$event.stopPropagation()">
+        <div class="quick-add-header">
+          <div class="quick-add-title-group">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5">
+              <line x1="12" y1="5" x2="12" y2="19" />
+              <line x1="5" y1="12" x2="19" y2="12" />
+            </svg>
+            <h3>Quick Add Financial Entry</h3>
+          </div>
+          <button type="button" class="btn-close-cmd" (click)="themeService.closeQuickAdd()">
+            Esc
+          </button>
+        </div>
+
+        <form (ngSubmit)="submitQuickTransaction()" class="quick-add-form">
+          <div class="type-segmented-control">
+            <button
+              type="button"
+              class="seg-btn"
+              [class.active]="quickTxnType === 2"
+              (click)="quickTxnType = 2"
+            >
+              Expense Outflow
+            </button>
+            <button
+              type="button"
+              class="seg-btn"
+              [class.active]="quickTxnType === 1"
+              (click)="quickTxnType = 1"
+            >
+              Income Inflow
+            </button>
+          </div>
+
+          <div class="form-group">
+            <label>Amount ({{ getCurrencySymbol() }})</label>
+            <input
+              type="number"
+              step="0.01"
+              min="0.01"
+              class="form-control amount-input"
+              placeholder="0.00"
+              [(ngModel)]="quickAmount"
+              name="amount"
+              required
+              autofocus
+            />
+          </div>
+
+          <div class="form-row-2">
+            <div class="form-group">
+              <label>Category</label>
+              <select
+                class="form-control"
+                [(ngModel)]="quickCategoryId"
+                name="category"
+                required
+              >
+                @for (cat of quickCategories; track cat.id) {
+                  <option [value]="cat.id">{{ cat.name }}</option>
+                }
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label>Date</label>
+              <input
+                type="date"
+                class="form-control"
+                [(ngModel)]="quickDate"
+                name="date"
+                required
+              />
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label>Note / Description (Optional)</label>
+            <input
+              type="text"
+              class="form-control"
+              placeholder="e.g. Swiggy lunch, Freelance retainer, Shell petrol"
+              [(ngModel)]="quickNote"
+              name="note"
+            />
+          </div>
+
+          @if (quickAddMessage()) {
+            <div class="quick-add-alert" [class.error]="isQuickAddError()">
+              {{ quickAddMessage() }}
+            </div>
+          }
+
+          <div class="modal-footer">
+            <button type="button" class="btn" (click)="themeService.closeQuickAdd()">
+              Cancel
+            </button>
+            <button
+              type="submit"
+              class="btn-primary"
+              [disabled]="isQuickSubmitting() || !quickAmount || quickAmount <= 0"
+            >
+              {{ isQuickSubmitting() ? 'Recording...' : 'Record Entry' }}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  }
+
+  <!-- Command Palette 2.0 (Ctrl+K) with Keyboard Navigation & Icons -->
+  @if (themeService.isCommandPaletteOpen()) {
+    <div class="command-overlay no-print" (click)="themeService.closeCommandPalette()">
+      <div class="command-modal" (click)="$event.stopPropagation()">
+        <div class="command-search-row">
+          <span class="cmd-ai-spark" aria-hidden="true">✦</span>
+          <input
+            type="text"
+            class="command-input"
+            placeholder="Jump to ledgers, switch 18 themes, pick icon packs..."
+            [(ngModel)]="commandQuery"
+            (input)="filterCommands()"
+            autofocus
+          />
+          <button type="button" class="btn-close-cmd" (click)="themeService.closeCommandPalette()">
+            Esc
+          </button>
+        </div>
+
+        <div class="command-results-list">
+          @if (filteredCommands.length === 0) {
+            <div class="command-empty">No matching commands found.</div>
+          } @else {
+            @for (cmd of filteredCommands; track cmd.id; let idx = $index) {
+              <div
+                class="command-item"
+                [class.selected]="idx === activeCommandIndex()"
+                (mouseenter)="activeCommandIndex.set(idx)"
+                (click)="executeCommand(cmd)"
+              >
+                @if (cmd.icon) {
+                  <app-nav-icon [type]="cmd.icon" size="sm" />
+                }
+                <div class="cmd-text">
+                  <span class="cmd-title">{{ cmd.title }}</span>
+                  <span class="cmd-cat">{{ cmd.category }}</span>
+                </div>
+                <span class="cmd-enter">↵ Jump</span>
+              </div>
+            }
+          }
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- Mobile Drawer / Flyout Navigation Menu -->
+  @if (isMobileMenuOpen()) {
+    <div class="mobile-drawer-overlay no-print" (click)="closeMobileMenu()">
+      <div class="mobile-drawer-panel" (click)="$event.stopPropagation()">
+        <div class="drawer-header">
+          <div class="drawer-brand">
+            <div class="brand-logo sm">
+              <svg viewBox="0 0 32 32" width="22" height="22" fill="none">
+                <rect x="2" y="2" width="28" height="28" rx="8" fill="#10b981" />
+                <path d="M10 8V24M22 8V24M10 16H22" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round" />
+              </svg>
+            </div>
+            <div>
+              <span class="drawer-title">Hisaab AI OS</span>
+              <span class="drawer-sub">Finance Menu</span>
+            </div>
+          </div>
+          <button
+            type="button"
+            class="btn-close-drawer"
+            (click)="closeMobileMenu()"
+            aria-label="Close Menu"
+          >
+            ✕
+          </button>
+        </div>
+
+        <nav class="drawer-nav">
+          @for (item of allVisibleItems(); track item.id) {
+            <a
+              [routerLink]="item.route"
+              routerLinkActive="active"
+              (click)="closeMobileMenu()"
+              class="drawer-link"
+            >
+              <app-nav-icon [type]="item.iconType" size="sm" />
+              <span>{{ item.label }}</span>
+              @if (item.hasRecycleCount && recycleBinService.moduleCounts().all > 0) {
+                <span class="nav-badge-pill">{{ recycleBinService.moduleCounts().all }}</span>
+              } @else if (item.badge) {
+                @if (item.badgeVariant === 'khata') {
+                  <span class="nav-badge-khata">{{ item.badge }}</span>
+                } @else {
+                  <span class="nav-badge-ai">{{ item.badge }}</span>
+                }
+              }
+            </a>
+          }
+        </nav>
+
+        <div class="drawer-footer">
+          @if (authService.isAuthenticated()) {
+            <button
+              type="button"
+              class="btn-drawer-logout"
+              (click)="authService.logout(); closeMobileMenu()"
+            >
+              Sign Out
+            </button>
+          } @else {
+            <a routerLink="/auth/login" (click)="closeMobileMenu()" class="btn-drawer-login">
+              Sign In
+            </a>
+          }
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- Mobile Bottom Navigation Bar -->
+  <nav class="bottom-nav no-print">
+    @if (roleRightsService.canView('Dashboard')) {
+      <a routerLink="/dashboard" routerLinkActive="active" class="bottom-nav-item">
+        <app-nav-icon type="dashboard" size="sm" />
+        <span>Dashboard</span>
+      </a>
+    }
+
+    @if (roleRightsService.canView('Transactions')) {
+      <a routerLink="/transactions" routerLinkActive="active" class="bottom-nav-item">
+        <app-nav-icon type="transactions" size="sm" />
+        <span>Txns</span>
+      </a>
+    }
+
+    @if (roleRightsService.canView('Loans')) {
+      <a routerLink="/loans" routerLinkActive="active" class="bottom-nav-item">
+        <app-nav-icon type="loans" size="sm" />
+        <span>Loans</span>
+      </a>
+    }
+
+    @if (roleRightsService.canView('Epfo')) {
+      <a routerLink="/epfo" routerLinkActive="active" class="bottom-nav-item">
+        <app-nav-icon type="epfo" size="sm" />
+        <span>EPFO</span>
+      </a>
+    }
+
+    <button type="button" class="bottom-nav-item btn-more" (click)="toggleMobileMenu()">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2">
+        <circle cx="12" cy="12" r="1" />
+        <circle cx="19" cy="12" r="1" />
+        <circle cx="5" cy="12" r="1" />
+      </svg>
+      <span>More</span>
+    </button>
+  </nav>
+</div>

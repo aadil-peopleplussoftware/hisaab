@@ -1,3 +1,6 @@
+import { StockSearchResult, MarketAgentUserSetting, MarketAgentAlertLog } from '../../../shared/models/common.model';
+export type { StockSearchResult, MarketAgentUserSetting, MarketAgentAlertLog };
+
 export interface MarketQuote {
   ticker: string;
   companyName: string;
@@ -154,15 +157,6 @@ export interface AskMarketAiResponse {
   risks?: string[] | null;
 }
 
-export interface StockSearchResult {
-  ticker: string;
-  companyName: string;
-  exchange: string;
-  sector: string;
-  currentPrice: number;
-  dayChangePercent: number;
-}
-
 export interface PreMarketStockItem {
   ticker: string;
   companyName: string;
@@ -212,18 +206,6 @@ export interface PortfolioTargetHitAlert {
   formattedHtmlEmail: string;
 }
 
-export interface MarketAgentUserSetting {
-  whatsAppPhoneNumber?: string | null;
-  emailAddress?: string | null;
-  enablePreMarketScan: boolean;
-  enableTargetHitAlerts: boolean;
-  enableStopLossAlerts: boolean;
-  enableEmailDispatch: boolean;
-  enableWhatsAppDispatch: boolean;
-  preMarketScanTime: string;
-  lastPreMarketReportDate?: string | null;
-}
-
 export interface UpdateMarketAgentUserSettingRequest {
   whatsAppPhoneNumber?: string | null;
   emailAddress?: string | null;
@@ -233,23 +215,6 @@ export interface UpdateMarketAgentUserSettingRequest {
   enableEmailDispatch: boolean;
   enableWhatsAppDispatch: boolean;
   preMarketScanTime?: string | null;
-}
-
-export interface MarketAgentAlertLog {
-  id: string;
-  ticker: string;
-  companyName: string;
-  alertType: string;
-  title: string;
-  message: string;
-  triggerPrice: number;
-  targetPrice?: number | null;
-  profitOrLossAmount?: number | null;
-  whatsAppStatus: string;
-  emailStatus: string;
-  whatsAppClickUrl?: string | null;
-  createdAtUtc: string;
-  createdAtIst: string;
 }
 
 export interface MarketAgentStatus {

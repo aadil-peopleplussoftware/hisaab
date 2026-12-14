@@ -1,0 +1,391 @@
+<div class="holding-detail-page">
+  <!-- Navigation & Action Bar -->
+  <div class="page-nav no-print">
+    <button type="button" class="btn-back" (click)="goBack()">
+      &larr; Back to Investments
+    </button>
+
+    <div class="header-buttons">
+      <button type="button" class="btn-outline btn-print" (click)="printReport()">
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" class="mr-1">
+          <polyline points="6 9 6 2 18 2 18 9"/>
+          <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/>
+          <rect x="6" y="14" width="12" height="8"/>
+        </svg>
+        <span>Print Report</span>
+      </button>
+      <button type="button" class="btn-primary" (click)="openAddTxnModal()">
+        + Record Transaction
+      </button>
+    </div>
+  </div>
+
+  <!-- Loading State -->
+  @if (loading()) {
+    <div class="loading-state">
+      <div class="skeleton-header"></div>
+      <div class="skeleton-grid"></div>
+    </div>
+  }
+
+  @if (!loading() && detail(); as d) {
+    <!-- Asset Header Card -->
+    <div class="asset-header-card card">
+      <div class="header-main-info">
+        <div>
+          <div class="badge-row">
+            <span class="badge" [style.background-color]="getAllocationColor(d.holding.type) + '20'" [style.color]="getAllocationColor(d.holding.type)">
+              {{ d.holding.typeName }}
+            </span>
+            <span class="text-xs text-muted">
+              Valuation updated {{ d.holding.valueUpdatedAtUtc | date:'mediumDate' }}
+            </span>
+          </div>
+          <h1 class="holding-title">{{ d.holding.name }}</h1>
+          @if (d.holding.note) {
+            <div class="holding-subnote">{{ d.holding.note }}</div>
+          }
+        </div>
+
+        <!-- Management Buttons -->
+        <div class="action-buttons no-print">
+          <button type="button" class="btn-action" (click)="openUpdateValModal()">
+            Update Valuation
+          </button>
+          <button type="button" class="btn-action" (click)="openEditModal()">
+            Edit Details
+          </button>
+          <button type="button" class="btn-action btn-danger" (click)="confirmDeleteHolding()">
+            Delete Asset
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Financial KPI Cards -->
+    <div class="summary-grid">
+      <app-stat-card
+        title="Current Valuation"
+        [amount]="d.holding.currentValue"
+        subtitle="Market Value"
+        variant="neutral"
+      />
+      <app-stat-card
+        title="Net Invested"
+        [amount]="d.holding.totalInvested"
+        subtitle="Principal Deployed"
+        variant="neutral"
+      />
+      <app-stat-card
+        title="Total Profit / Loss"
+        [amount]="d.holding.absoluteGainLoss"
+        [subtitle]="(d.holding.absoluteGainLoss >= 0 ? '+' : '') + d.holding.gainLossPercentage + '% Overall Return'"
+        [variant]="d.holding.absoluteGainLoss >= 0 ? 'income' : 'expense'"
+      />
+      <app-stat-card
+        title="Dividends Earned"
+        [amount]="d.holding.totalDividend"
+        subtitle="Payout Inflow"
+        variant="income"
+      />
+    </div>
+
+    <!-- Printable Header (Print Only) -->
+    <div class="print-statement-header print-only">
+      <div class="print-brand">
+        <h1>HISAAB — INVESTMENT HOLDING REPORT</h1>
+        <p>Generated on {{ today | date:'medium' }}</p>
+      </div>
+      <div class="print-meta-grid">
+        <div><strong>Asset Name:</strong> {{ d.holding.name }}</div>
+        <div><strong>Asset Class:</strong> {{ d.holding.typeName }}</div>
+        <div><strong>Current Value:</strong> {{ d.holding.currentValue | inrCurrency }}</div>
+        <div><strong>Net Invested:</strong> {{ d.holding.totalInvested | inrCurrency }}</div>
+        <div><strong>Total Gain / Loss:</strong> {{ d.holding.absoluteGainLoss | inrCurrency }} ({{ d.holding.gainLossPercentage }}%)</div>
+        <div><strong>Units Held:</strong> {{ d.holding.totalUnits > 0 ? d.holding.totalUnits : 'N/A' }}</div>
+      </div>
+    </div>
+
+    <!-- Transactions Ledger Section -->
+    <div class="ledger-section card">
+      <div class="ledger-header no-print">
+        <div>
+          <h3>Transaction History</h3>
+          <p class="subtitle">{{ d.transactions.length }} recorded buy, sell, or dividend events</p>
+        </div>
+        <button type="button" class="btn-primary btn-sm" (click)="openAddTxnModal()">
+          + Add Transaction
+        </button>
+      </div>
+
+      <!-- Empty Transactions -->
+      @if (d.transactions.length === 0) {
+        <div class="empty-ledger">
+          <p>No transactions recorded yet.</p>
+        </div>
+      } @else {
+        <!-- Mobile Transaction List (< 768px) -->
+        <div class="mobile-txn-list">
+          @for (txn of d.transactions; track txn.id) {
+            <div class="txn-card">
+              <div class="txn-row-top">
+                <span class="badge" [ngClass]="getKindBadgeClass(txn.kind)">
+                  {{ txn.kindName }}
+                </span>
+                <span class="txn-date">{{ txn.transactionDate | date:'mediumDate' }}</span>
+              </div>
+
+              <div class="txn-row-amounts">
+                <div>
+                  <span class="amount-label">Amount:</span>
+                  <span class="tabular-nums font-bold" [ngClass]="getAmountColorClass(txn.kind)">
+                    {{ txn.kind === 2 ? '-' : '+' }}{{ txn.amount | inrCurrency }}
+                  </span>
+                </div>
+                @if (txn.units) {
+                  <div>
+                    <span class="amount-label">Units:</span>
+                    <span class="tabular-nums font-medium text-main">{{ txn.units }}</span>
+                  </div>
+                }
+              </div>
+
+              @if (txn.note) {
+                <div class="txn-note">{{ txn.note }}</div>
+              }
+
+              <div class="txn-actions no-print">
+                <button type="button" class="btn-text-danger" (click)="deleteTransaction(txn.id)">
+                  Delete
+                </button>
+              </div>
+            </div>
+          }
+        </div>
+
+        <!-- Desktop Ledger Table (>= 768px) -->
+        <div class="desktop-table-wrapper">
+          <table class="ledger-table">
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Type</th>
+                <th>Units / Quantity</th>
+                <th class="text-right">Transaction Amount</th>
+                <th>Note / Reference</th>
+                <th class="text-right no-print">Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (txn of d.transactions; track txn.id) {
+                <tr>
+                  <td class="text-muted">{{ txn.transactionDate | date:'mediumDate' }}</td>
+                  <td>
+                    <span class="badge" [ngClass]="getKindBadgeClass(txn.kind)">
+                      {{ txn.kindName }}
+                    </span>
+                  </td>
+                  <td class="tabular-nums font-medium">{{ txn.units ? txn.units : '—' }}</td>
+                  <td class="text-right tabular-nums font-bold" [ngClass]="getAmountColorClass(txn.kind)">
+                    {{ txn.kind === 2 ? '-' : '+' }}{{ txn.amount | inrCurrency }}
+                  </td>
+                  <td class="text-muted">{{ txn.note || '—' }}</td>
+                  <td class="text-right no-print">
+                    <button type="button" class="btn-icon-danger" title="Delete" (click)="deleteTransaction(txn.id)">
+                      &times;
+                    </button>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </div>
+  }
+
+  <!-- Add Transaction Modal -->
+  @if (showAddTxnModal()) {
+    <div class="modal-backdrop" (click)="closeAddTxnModal()">
+      <div class="modal-dialog" (click)="$event.stopPropagation()">
+        <div class="modal-header">
+          <h3>Record Asset Transaction</h3>
+          <button type="button" class="btn-close" (click)="closeAddTxnModal()">&times;</button>
+        </div>
+
+        <form [formGroup]="txnForm" (ngSubmit)="submitTransaction()">
+          <div class="modal-body">
+            <div class="form-group">
+              <label class="form-label">Transaction Kind *</label>
+              <select class="form-control" formControlName="kind">
+                <option [value]="1">Buy / Add Units (Increases Invested)</option>
+                <option [value]="2">Sell / Redeem (Reduces Invested)</option>
+                <option [value]="3">Dividend Payout (Cash Return)</option>
+              </select>
+            </div>
+
+            <div class="form-row">
+              <div class="form-group col-half">
+                <label class="form-label" for="txnAmt">Amount (₹) *</label>
+                <input
+                  id="txnAmt"
+                  type="number"
+                  step="0.01"
+                  class="form-control"
+                  placeholder="e.g. 5000"
+                  formControlName="amount"
+                />
+                @if (txnForm.get('amount')?.invalid && txnForm.get('amount')?.touched) {
+                  <span class="form-error">Amount must be greater than zero.</span>
+                }
+              </div>
+
+              <div class="form-group col-half">
+                <label class="form-label" for="txnUnits">Units / Quantity</label>
+                <input
+                  id="txnUnits"
+                  type="number"
+                  step="0.0001"
+                  class="form-control"
+                  placeholder="e.g. 10.5"
+                  formControlName="units"
+                />
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="tDate">Transaction Date *</label>
+              <input
+                id="tDate"
+                type="date"
+                class="form-control"
+                formControlName="transactionDate"
+              />
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="newVal">Update Current Value (Optional)</label>
+              <input
+                id="newVal"
+                type="number"
+                step="0.01"
+                class="form-control"
+                placeholder="Updated total market value of holding"
+                formControlName="updatedCurrentValue"
+              />
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="tNote">Note / Reference</label>
+              <input
+                id="tNote"
+                type="text"
+                class="form-control"
+                placeholder="e.g. Monthly SIP / Dividend transfer"
+                formControlName="note"
+              />
+            </div>
+          </div>
+
+          <div class="modal-footer">
+            <button type="button" class="btn-outline" (click)="closeAddTxnModal()" [disabled]="submitting()">
+              Cancel
+            </button>
+            <button type="submit" class="btn-primary" [disabled]="txnForm.invalid || submitting()">
+              {{ submitting() ? 'Saving...' : 'Record Transaction' }}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  }
+
+  <!-- Update Valuation Modal -->
+  @if (showUpdateValModal()) {
+    <div class="modal-backdrop" (click)="closeUpdateValModal()">
+      <div class="modal-dialog" (click)="$event.stopPropagation()">
+        <div class="modal-header">
+          <h3>Update Asset Valuation</h3>
+          <button type="button" class="btn-close" (click)="closeUpdateValModal()">&times;</button>
+        </div>
+
+        <form [formGroup]="valForm" (ngSubmit)="submitUpdateValuation()">
+          <div class="modal-body">
+            <div class="form-group">
+              <label class="form-label" for="valAmt">Latest Market Value (₹) *</label>
+              <input
+                id="valAmt"
+                type="number"
+                step="0.01"
+                class="form-control"
+                placeholder="Enter latest portfolio value"
+                formControlName="currentValue"
+              />
+              @if (valForm.get('currentValue')?.invalid && valForm.get('currentValue')?.touched) {
+                <span class="form-error">Current value must be greater than or equal to 0.</span>
+              }
+            </div>
+          </div>
+
+          <div class="modal-footer">
+            <button type="button" class="btn-outline" (click)="closeUpdateValModal()" [disabled]="submitting()">
+              Cancel
+            </button>
+            <button type="submit" class="btn-primary" [disabled]="valForm.invalid || submitting()">
+              {{ submitting() ? 'Updating...' : 'Update Value' }}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  }
+
+  <!-- Edit Holding Modal -->
+  @if (showEditModal()) {
+    <div class="modal-backdrop" (click)="closeEditModal()">
+      <div class="modal-dialog" (click)="$event.stopPropagation()">
+        <div class="modal-header">
+          <h3>Edit Asset Details</h3>
+          <button type="button" class="btn-close" (click)="closeEditModal()">&times;</button>
+        </div>
+
+        <form [formGroup]="editForm" (ngSubmit)="submitEditHolding()">
+          <div class="modal-body">
+            <div class="form-group">
+              <label class="form-label" for="editName">Holding Name *</label>
+              <input id="editName" type="text" class="form-control" formControlName="name" />
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="editType">Asset Class *</label>
+              <select id="editType" class="form-control" formControlName="type">
+                <option [value]="1">Mutual Fund</option>
+                <option [value]="2">Stock / Equity</option>
+                <option [value]="7">Gold / SGB / Silver</option>
+                <option [value]="3">Fixed Deposit (FD)</option>
+                <option [value]="4">Recurring Deposit (RD)</option>
+                <option [value]="5">Public Provident Fund (PPF)</option>
+                <option [value]="6">National Pension System (NPS)</option>
+                <option [value]="8">Other Investment</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="editNote">Notes</label>
+              <input id="editNote" type="text" class="form-control" formControlName="note" />
+            </div>
+          </div>
+
+          <div class="modal-footer">
+            <button type="button" class="btn-outline" (click)="closeEditModal()" [disabled]="submitting()">
+              Cancel
+            </button>
+            <button type="submit" class="btn-primary" [disabled]="editForm.invalid || submitting()">
+              {{ submitting() ? 'Saving...' : 'Save Changes' }}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  }
+</div>

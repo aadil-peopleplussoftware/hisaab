@@ -51,11 +51,7 @@ export class RoleRightsService {
   public isLoaded = signal<boolean>(Object.keys(this.myRights()).length > 0);
 
   constructor() {
-    // If we have cached rights or on boot, try to hydrate fresh rights from server
-    this.loadMyRights().subscribe({
-      next: () => {},
-      error: (err) => console.warn('Could not auto-hydrate user role rights on init:', err)
-    });
+    // Hydrated post-login and on ShellComponent initialization to avoid unauthenticated 401 loops
   }
 
   private loadRightsFromStorage(): Record<string, ModuleRight> {
@@ -131,6 +127,8 @@ export class RoleRightsService {
     if (key === 'epfo passbook' || key === 'epf' || key === 'epfo') return rights['epfo'];
     if (key === 'investments' || key === 'sharemarket') return rights['investments'];
     if (key === 'tradedesk' || key === 'trade-desk' || key === 'trade & ipo desk') return rights['tradedesk'] || rights['investments'];
+    if (key === 'khata' || key === 'local khata') return rights['khata'];
+    if (key === 'myassistant' || key === 'my-assistant' || key === 'my assistant') return rights['myassistant'];
     if (key === 'dashboard') return rights['dashboard'];
 
     return undefined;

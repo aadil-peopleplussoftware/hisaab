@@ -1,0 +1,1226 @@
+<div class="trade-desk-page">
+  <!-- Zerodha Kite Pro Header -->
+  <div class="page-header no-print">
+    <div class="header-left">
+      <div class="title-row">
+        <h1 class="page-title">Trade & IPO Desk</h1>
+        <span class="pulse-pill">
+          <span class="pulse-dot"></span>
+          <span>Swing & IPO Portfolio</span>
+        </span>
+      </div>
+      <p class="subtitle">Track short-term swing trades, planned holding days, realized P&L, and IPO allotments with listing gains.</p>
+    </div>
+
+    <div class="header-actions">
+      <button
+        type="button"
+        class="btn-outline view-toggle-pill"
+        [class.active]="activeTab() === 'dashboard'"
+        (click)="setActiveTab('dashboard')">
+        <span>📊 Performance Dashboard</span>
+      </button>
+      <button
+        type="button"
+        class="btn-outline view-toggle-pill"
+        [class.active]="activeTab() === 'trades'"
+        (click)="setActiveTab('trades')">
+        <span>📈 Swing Trades</span>
+      </button>
+      <button
+        type="button"
+        class="btn-outline view-toggle-pill"
+        [class.active]="activeTab() === 'ipos'"
+        (click)="setActiveTab('ipos')">
+        <span>🎯 IPO Desk</span>
+      </button>
+      <button type="button" class="btn-outline" (click)="loadOverview()" [disabled]="loading()" title="Refresh live quotes and data">
+        <span>⚡ Refresh</span>
+      </button>
+      <button type="button" class="btn-outline" (click)="openCreateIpoModal()">
+        <span>🎯 Apply IPO</span>
+      </button>
+      <button type="button" class="btn-primary" (click)="openCreateTradeModal()">
+        <span>+ New Swing Trade</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Zerodha Kite Compact Summary Strip -->
+  @if (overview()?.summary; as s) {
+    <div class="summary-strip card">
+      <div class="summary-col">
+        <span class="sum-label">ACTIVE INVESTED CAPITAL</span>
+        <span class="sum-val">{{ s.totalCapitalInTrades | inrCurrency }}</span>
+        <span class="sum-sub">Current Val: <strong>{{ s.totalCurrentValueInTrades | inrCurrency }}</strong></span>
+      </div>
+
+      <div class="summary-divider"></div>
+
+      <div class="summary-col">
+        <span class="sum-label">LIVE UNREALIZED P&L</span>
+        <div class="sum-val" [class.profit]="s.totalUnrealizedProfitLoss >= 0" [class.loss]="s.totalUnrealizedProfitLoss < 0">
+          {{ s.totalUnrealizedProfitLoss >= 0 ? '+' : '' }}{{ s.totalUnrealizedProfitLoss | inrCurrency }}
+          <span class="sum-badge" [class.profit]="s.totalUnrealizedProfitLoss >= 0" [class.loss]="s.totalUnrealizedProfitLoss < 0">
+            {{ s.totalUnrealizedProfitLossPercentage >= 0 ? '+' : '' }}{{ s.totalUnrealizedProfitLossPercentage }}%
+          </span>
+        </div>
+        <span class="sum-sub">{{ s.activeTradesCount }} Active Swing Trades</span>
+      </div>
+
+      <div class="summary-divider"></div>
+
+      <div class="summary-col">
+        <span class="sum-label">NET REALIZED P&L (AFTER CHARGES)</span>
+        <div class="sum-val" [class.profit]="s.totalNetRealizedProfitLoss >= 0" [class.loss]="s.totalNetRealizedProfitLoss < 0">
+          {{ s.totalNetRealizedProfitLoss >= 0 ? '+' : '' }}{{ s.totalNetRealizedProfitLoss | inrCurrency }}
+          <span class="sum-badge" [class.profit]="s.totalNetRealizedProfitLoss >= 0" [class.loss]="s.totalNetRealizedProfitLoss < 0">
+            {{ s.totalNetRealizedProfitLossPercentage >= 0 ? '+' : '' }}{{ s.totalNetRealizedProfitLossPercentage }}%
+          </span>
+        </div>
+        <span class="sum-sub">
+          Total Charges Paid: <strong>-{{ s.totalChargesPaidOnTrades | inrCurrency }}</strong> • {{ s.closedTradesCount }} Closed
+        </span>
+      </div>
+
+      <div class="summary-divider"></div>
+
+      <div class="summary-col">
+        <span class="sum-label">BLOCKED IN IPOS</span>
+        <span class="sum-val">{{ s.totalCapitalBlockedInIpos | inrCurrency }}</span>
+        <span class="sum-sub">{{ s.totalIpoApplicationsCount }} Applications ({{ s.allottedIposCount }} Allotted)</span>
+      </div>
+    </div>
+  }
+
+  <!-- Main Navigation Tabs -->
+  <div class="tabs-nav-bar no-print">
+    <div class="desk-tabs">
+      <button
+        type="button"
+        class="tab-btn"
+        [class.active]="activeTab() === 'dashboard'"
+        (click)="setActiveTab('dashboard')">
+        <span>📊 Performance Dashboard</span>
+        <span class="tab-badge special">Live Analytics</span>
+      </button>
+
+      <button
+        type="button"
+        class="tab-btn"
+        [class.active]="activeTab() === 'trades'"
+        (click)="setActiveTab('trades')">
+        <span>📈 Swing & Short-Term Trades</span>
+        <span class="tab-badge">{{ (overview()?.activeTrades?.length || 0) + (overview()?.closedTrades?.length || 0) }}</span>
+      </button>
+
+      <button
+        type="button"
+        class="tab-btn"
+        [class.active]="activeTab() === 'ipos'"
+        (click)="setActiveTab('ipos')">
+        <span>🎯 IPO Applications Desk</span>
+        <span class="tab-badge special">{{ overview()?.ipos?.length || 0 }}</span>
+      </button>
+    </div>
+
+    @if (activeTab() === 'trades') {
+      <div class="trade-sub-pills">
+        <button
+          type="button"
+          class="sub-pill"
+          [class.active]="tradeSubFilter() === 'open'"
+          (click)="tradeSubFilter.set('open')">
+          <span>Active Open ({{ overview()?.activeTrades?.length || 0 }})</span>
+        </button>
+        <button
+          type="button"
+          class="sub-pill"
+          [class.active]="tradeSubFilter() === 'closed'"
+          (click)="tradeSubFilter.set('closed')">
+          <span>Closed History ({{ overview()?.closedTrades?.length || 0 }})</span>
+        </button>
+      </div>
+    }
+  </div>
+
+  <!-- Loading State -->
+  @if (loading()) {
+    <div class="loading-state">
+      <div class="skeleton-bar"></div>
+      <div class="skeleton-table"></div>
+    </div>
+  }
+
+  <!-- TAB: PERFORMANCE DASHBOARD -->
+  @if (!loading() && activeTab() === 'dashboard') {
+    @if (dashboard(); as d) {
+      <div class="dashboard-container">
+        <!-- 1. KEY HERO STRIP: LIVE UNREALIZED, TODAY'S MOVE & REALIZED P&L -->
+        <div class="dash-grid-4">
+          <!-- Card 1: Live Unrealized Portfolio P&L -->
+          <div class="dash-card hero-card">
+            <div class="card-head-sm">
+              <span class="card-eyebrow">LIVE UNREALIZED P&L</span>
+              <span class="dash-badge" [class.profit]="d.activeUnrealizedProfitLoss >= 0" [class.loss]="d.activeUnrealizedProfitLoss < 0">
+                {{ d.activeUnrealizedProfitLossPercentage >= 0 ? '+' : '' }}{{ d.activeUnrealizedProfitLossPercentage }}%
+              </span>
+            </div>
+            <div class="dash-big-num" [class.profit]="d.activeUnrealizedProfitLoss >= 0" [class.loss]="d.activeUnrealizedProfitLoss < 0">
+              {{ d.activeUnrealizedProfitLoss >= 0 ? '+' : '' }}{{ d.activeUnrealizedProfitLoss | inrCurrency }}
+            </div>
+            <div class="dash-sub-details">
+              <div class="sub-item">
+                <span>Active Capital Invested:</span>
+                <strong class="font-mono">{{ d.activeCapitalInvested | inrCurrency }}</strong>
+              </div>
+              <div class="sub-item">
+                <span>Current Valuation:</span>
+                <strong class="font-mono">{{ d.activeCurrentValuation | inrCurrency }}</strong>
+              </div>
+            </div>
+          </div>
+
+          <!-- Card 2: Today's Movement -->
+          <div class="dash-card">
+            <div class="card-head-sm">
+              <span class="card-eyebrow">TODAY'S MOVEMENT (DAY'S P&L)</span>
+              <span class="dash-badge" [class.profit]="d.todayTotalProfitLoss >= 0" [class.loss]="d.todayTotalProfitLoss < 0">
+                {{ d.todayProfitLossPercentage >= 0 ? '+' : '' }}{{ d.todayProfitLossPercentage }}% Today
+              </span>
+            </div>
+            <div class="dash-big-num" [class.profit]="d.todayTotalProfitLoss >= 0" [class.loss]="d.todayTotalProfitLoss < 0">
+              {{ d.todayTotalProfitLoss >= 0 ? '+' : '' }}{{ d.todayTotalProfitLoss | inrCurrency }}
+            </div>
+            <div class="dash-sub-details">
+              <div class="sub-item">
+                <span>Active Day Movement:</span>
+                <strong [class.profit]="d.todayUnrealizedProfitLoss >= 0" [class.loss]="d.todayUnrealizedProfitLoss < 0">
+                  {{ d.todayUnrealizedProfitLoss >= 0 ? '+' : '' }}{{ d.todayUnrealizedProfitLoss | inrCurrency }}
+                </strong>
+              </div>
+              <div class="sub-item">
+                <span>Closed Today ({{ d.tradesClosedTodayCount }}):</span>
+                <strong [class.profit]="d.todayRealizedProfitLoss >= 0" [class.loss]="d.todayRealizedProfitLoss < 0">
+                  {{ d.todayRealizedProfitLoss >= 0 ? '+' : '' }}{{ d.todayRealizedProfitLoss | inrCurrency }}
+                </strong>
+              </div>
+              @if (d.todayTopGainerTicker) {
+                <div class="sub-item">
+                  <span>Top Gainer:</span>
+                  <strong class="profit font-mono">{{ d.todayTopGainerTicker }} ({{ d.todayTopGainerChangePercentage >= 0 ? '+' : '' }}{{ d.todayTopGainerChangePercentage }}%)</strong>
+                </div>
+              }
+              @if (d.todayTopLoserTicker) {
+                <div class="sub-item">
+                  <span>Top Drag:</span>
+                  <strong class="loss font-mono">{{ d.todayTopLoserTicker }} ({{ d.todayTopLoserChangePercentage }}%)</strong>
+                </div>
+              }
+            </div>
+          </div>
+
+          <!-- Card 3: Cumulative Net Realized P&L -->
+          <div class="dash-card">
+            <div class="card-head-sm">
+              <span class="card-eyebrow">NET REALIZED (IN-HAND)</span>
+              <span class="dash-badge" [class.profit]="d.totalNetRealizedProfitLoss >= 0" [class.loss]="d.totalNetRealizedProfitLoss < 0">
+                {{ d.totalNetRealizedProfitLossPercentage >= 0 ? '+' : '' }}{{ d.totalNetRealizedProfitLossPercentage }}%
+              </span>
+            </div>
+            <div class="dash-big-num" [class.profit]="d.totalNetRealizedProfitLoss >= 0" [class.loss]="d.totalNetRealizedProfitLoss < 0">
+              {{ d.totalNetRealizedProfitLoss >= 0 ? '+' : '' }}{{ d.totalNetRealizedProfitLoss | inrCurrency }}
+            </div>
+            <div class="dash-sub-details">
+              <div class="sub-item">
+                <span>Gross Realized:</span>
+                <strong class="font-mono">{{ d.totalGrossRealizedProfitLoss | inrCurrency }}</strong>
+              </div>
+              <div class="sub-item">
+                <span>Brokerage & Charges:</span>
+                <strong class="loss font-mono">-{{ d.totalChargesPaid | inrCurrency }}</strong>
+              </div>
+            </div>
+          </div>
+
+          <!-- Card 4: Total Lifetime Combined P&L -->
+          <div class="dash-card">
+            <div class="card-head-sm">
+              <span class="card-eyebrow">LIFETIME COMBINED P&L</span>
+              <span class="dash-badge" [class.profit]="d.overallTotalProfitLoss >= 0" [class.loss]="d.overallTotalProfitLoss < 0">
+                {{ d.overallTotalProfitLossPercentage >= 0 ? '+' : '' }}{{ d.overallTotalProfitLossPercentage }}% Return
+              </span>
+            </div>
+            <div class="dash-big-num" [class.profit]="d.overallTotalProfitLoss >= 0" [class.loss]="d.overallTotalProfitLoss < 0">
+              {{ d.overallTotalProfitLoss >= 0 ? '+' : '' }}{{ d.overallTotalProfitLoss | inrCurrency }}
+            </div>
+            <div class="dash-sub-details">
+              <div class="sub-item">
+                <span>Active Unrealized:</span>
+                <strong [class.profit]="d.activeUnrealizedProfitLoss >= 0" [class.loss]="d.activeUnrealizedProfitLoss < 0">
+                  {{ d.activeUnrealizedProfitLoss >= 0 ? '+' : '' }}{{ d.activeUnrealizedProfitLoss | inrCurrency }}
+                </strong>
+              </div>
+              <div class="sub-item">
+                <span>Net Realized:</span>
+                <strong [class.profit]="d.totalNetRealizedProfitLoss >= 0" [class.loss]="d.totalNetRealizedProfitLoss < 0">
+                  {{ d.totalNetRealizedProfitLoss >= 0 ? '+' : '' }}{{ d.totalNetRealizedProfitLoss | inrCurrency }}
+                </strong>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 2. ANALYTICS GRID: WIN/LOSS SCORECARD & DISCIPLINE RADAR -->
+        <div class="dash-grid-2 mt-4">
+          <!-- Win Rate & Profitability Card -->
+          <div class="dash-card">
+            <div class="card-head-bar">
+              <div class="head-title">
+                <span class="section-icon">🎯</span>
+                <h3>Swing Trading Scorecard & Win Rate</h3>
+              </div>
+              <span class="pill-kpi" [class.profit]="d.winRatePercentage >= 50" [class.loss]="d.winRatePercentage < 50">
+                {{ d.winRatePercentage }}% Win Rate
+              </span>
+            </div>
+
+            <!-- Win vs Loss Progress Bar -->
+            <div class="win-loss-visual mt-3">
+              <div class="progress-split">
+                <div class="win-bar" [style.width.%]="d.winRatePercentage" title="Wins: {{ d.winningTradesCount }}"></div>
+                <div class="loss-bar" [style.width.%]="100 - d.winRatePercentage" title="Losses: {{ d.losingTradesCount }}"></div>
+              </div>
+              <div class="win-loss-labels">
+                <span class="label-win">🟢 {{ d.winningTradesCount }} Winning Trades</span>
+                <span class="label-loss">🔴 {{ d.losingTradesCount }} Losing Trades</span>
+              </div>
+            </div>
+
+            <!-- Scorecard Metrics Grid -->
+            <div class="metrics-subgrid mt-4">
+              <div class="metric-box">
+                <span class="m-label">PROFIT FACTOR</span>
+                <strong class="m-val" [class.profit]="d.profitFactor >= 1.5">{{ d.profitFactor }}x</strong>
+                <span class="m-hint">Ratio of gross gains to losses</span>
+              </div>
+              <div class="metric-box">
+                <span class="m-label">AVERAGE WIN</span>
+                <strong class="m-val profit">+{{ d.averageWinningTradeAmount | inrCurrency }}</strong>
+                <span class="m-hint">Per profitable trade</span>
+              </div>
+              <div class="metric-box">
+                <span class="m-label">AVERAGE LOSS</span>
+                <strong class="m-val loss">-{{ d.averageLosingTradeAmount | inrCurrency }}</strong>
+                <span class="m-hint">Per losing trade</span>
+              </div>
+              <div class="metric-box">
+                <span class="m-label">CHARGES EROSION</span>
+                <strong class="m-val" [class.loss]="d.chargesToGrossProfitPercentage > 10">{{ d.chargesToGrossProfitPercentage }}%</strong>
+                <span class="m-hint">Of gross profit paid in taxes</span>
+              </div>
+            </div>
+
+            <!-- Best & Worst Records -->
+            <div class="records-row mt-3">
+              <div class="record-badge best">
+                <span class="rec-tag">🏆 Best Trade:</span>
+                @if (d.bestTradeTicker) {
+                  <strong>{{ d.bestTradeTicker }}</strong>
+                  <span class="profit font-mono">+{{ d.bestTradeNetProfit | inrCurrency }} ({{ d.bestTradeNetProfitPercentage }}%)</span>
+                } @else {
+                  <span class="text-muted">None</span>
+                }
+              </div>
+              <div class="record-badge worst">
+                <span class="rec-tag">⚠️ Worst Trade:</span>
+                @if (d.worstTradeTicker) {
+                  <strong>{{ d.worstTradeTicker }}</strong>
+                  <span class="loss font-mono">{{ d.worstTradeNetLoss | inrCurrency }} ({{ d.worstTradeNetLossPercentage }}%)</span>
+                } @else {
+                  <span class="profit font-semibold">None (0 losing trades)</span>
+                }
+              </div>
+            </div>
+          </div>
+
+          <!-- Active Risk Surveillance & IPO Intelligence Card -->
+          <div class="dash-card">
+            <div class="card-head-bar">
+              <div class="head-title">
+                <span class="section-icon">🛡️</span>
+                <h3>Active Position Risk Surveillance</h3>
+              </div>
+              <span class="badge-mini">{{ d.activeTradesCount }} Open Trades</span>
+            </div>
+
+            <!-- Risk Alerts Row -->
+            <div class="risk-signals mt-3">
+              <div class="risk-pill target" title="Stocks within 8% of target price or exceeded">
+                <span class="risk-dot green"></span>
+                <span class="risk-title">Near Target (Book Profit):</span>
+                <strong class="risk-count">{{ d.tradesNearTargetCount }}</strong>
+              </div>
+              <div class="risk-pill warn" title="Stocks within 3% of Stop-Loss level">
+                <span class="risk-dot amber"></span>
+                <span class="risk-title">Near Stop-Loss (Watch):</span>
+                <strong class="risk-count">{{ d.tradesNearStopLossCount }}</strong>
+              </div>
+              <div class="risk-pill danger" title="Stocks below your defined Stop-Loss level">
+                <span class="risk-dot red"></span>
+                <span class="risk-title">Breached SL (Cut Loss):</span>
+                <strong class="risk-count">{{ d.tradesBreachedStopLossCount }}</strong>
+              </div>
+            </div>
+
+            <!-- Discipline & IPO Quick Split -->
+            <div class="metrics-subgrid mt-3">
+              <div class="metric-box">
+                <span class="m-label">AVG HOLDING TIME</span>
+                <strong class="m-val">{{ d.averageHoldingDays }} Days</strong>
+                <span class="m-hint">Planned target: 10-14 days</span>
+              </div>
+              <div class="metric-box">
+                <span class="m-label">PLAN ADHERENCE</span>
+                <strong class="m-val profit">{{ d.plannedHoldingAdherencePercentage }}%</strong>
+                <span class="m-hint">Exited within planned period</span>
+              </div>
+              <div class="metric-box">
+                <span class="m-label">IPO ALLOTMENT STRIKE</span>
+                <strong class="m-val accent">{{ d.ipoAllotmentStrikeRatePercentage }}%</strong>
+                <span class="m-hint">{{ d.totalIposAllotted }} Allotted / {{ d.totalIposApplied }} Applied</span>
+              </div>
+              <div class="metric-box">
+                <span class="m-label">IPO LISTING GAINS</span>
+                <strong class="m-val profit">+{{ d.totalListingGainRealized | inrCurrency }}</strong>
+                <span class="m-hint">{{ d.totalListingGainPercentage }}% Gain Realized</span>
+              </div>
+            </div>
+
+            <!-- Quick Navigation Shortcuts -->
+            <div class="quick-nav-actions mt-3">
+              <button type="button" class="btn-quick-nav" (click)="setActiveTab('trades'); tradeSubFilter.set('open')">
+                <span>👉 Manage Active Open Trades ({{ d.activeTradesCount }})</span>
+              </button>
+              <button type="button" class="btn-quick-nav" (click)="setActiveTab('trades'); tradeSubFilter.set('closed')">
+                <span>📜 Closed Trades History ({{ d.totalClosedTradesCount }})</span>
+              </button>
+              <button type="button" class="btn-quick-nav" (click)="setActiveTab('ipos')">
+                <span>🎯 IPO Desk ({{ d.totalIposApplied }})</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 3. TOP ACTIVE MOVERS TABLE -->
+        @if (d.topActiveMovers && d.topActiveMovers.length > 0) {
+          <div class="dash-card mt-4">
+            <div class="card-head-bar">
+              <div class="head-title">
+                <span class="section-icon">⚡</span>
+                <h3>Active Positions Live Movement</h3>
+              </div>
+              <span class="badge-mini">Top Movers Sorted by Today's Volatility</span>
+            </div>
+
+            <div class="table-container mt-2">
+              <table class="desk-table">
+                <thead>
+                  <tr>
+                    <th>Stock / Ticker</th>
+                    <th class="text-right">Qty</th>
+                    <th class="text-right">Buy Price</th>
+                    <th class="text-right">Live CMP</th>
+                    <th class="text-right">Today's Move</th>
+                    <th class="text-right">Invested</th>
+                    <th class="text-right">Current Value</th>
+                    <th class="text-right">Total Unrealized P&L</th>
+                    <th class="text-right">Holding</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (t of d.topActiveMovers; track t.id) {
+                    <tr>
+                      <td>
+                        <div class="inst-cell">
+                          <span class="ticker-bold">{{ t.ticker }}</span>
+                          <span class="badge-exchange">{{ t.exchange }}</span>
+                        </div>
+                        <div class="company-sub">{{ t.companyName }}</div>
+                      </td>
+                      <td class="text-right font-mono">{{ t.quantity }}</td>
+                      <td class="text-right font-mono">{{ t.buyPrice | inrCurrency }}</td>
+                      <td class="text-right font-mono">
+                        <strong>{{ (t.currentMarketPrice || t.buyPrice) | inrCurrency }}</strong>
+                      </td>
+                      <td class="text-right font-mono">
+                        <span class="day-change-tag" [class.profit]="t.dayChangePercent > 0" [class.loss]="t.dayChangePercent < 0">
+                          {{ t.dayChangePercent >= 0 ? '+' : '' }}{{ t.dayChangePercent }}%
+                          @if (t.dayChange !== 0) {
+                            ({{ t.dayChange >= 0 ? '+' : '' }}{{ t.dayChange | inrCurrency }})
+                          }
+                        </span>
+                      </td>
+                      <td class="text-right font-mono">{{ t.investedAmount | inrCurrency }}</td>
+                      <td class="text-right font-mono">{{ t.currentValue | inrCurrency }}</td>
+                      <td class="text-right font-mono">
+                        <span class="pnl-pill" [class.profit]="t.unrealizedProfitLoss >= 0" [class.loss]="t.unrealizedProfitLoss < 0">
+                          {{ t.unrealizedProfitLoss >= 0 ? '+' : '' }}{{ t.unrealizedProfitLoss | inrCurrency }}
+                          ({{ t.unrealizedProfitLossPercentage >= 0 ? '+' : '' }}{{ t.unrealizedProfitLossPercentage }}%)
+                        </span>
+                      </td>
+                      <td class="text-right font-mono text-muted">{{ t.currentHoldingDays }}d / {{ t.plannedHoldingDays }}d</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          </div>
+        }
+      </div>
+    }
+  }
+  @if (loading()) {
+    <div class="loading-state">
+      <div class="skeleton-bar"></div>
+      <div class="skeleton-table"></div>
+    </div>
+  }
+
+  <!-- TAB 1: SWING TRADES DESK -->
+  @if (!loading() && activeTab() === 'trades') {
+    @if (tradeSubFilter() === 'open') {
+      @if (!overview()?.activeTrades || overview()!.activeTrades.length === 0) {
+        <div class="empty-state card">
+          <div class="empty-icon">📈</div>
+          <h3>No Active Swing Trades</h3>
+          <p>Add the shares you bought for 10-15 days or swing targets. Track holding duration and sell them directly with one click!</p>
+          <button type="button" class="btn-primary mt-3" (click)="openCreateTradeModal()">
+            + Record New Swing Trade
+          </button>
+        </div>
+      } @else {
+        <div class="table-container card">
+          <table class="desk-table">
+            <thead>
+              <tr>
+                <th>Stock / Ticker</th>
+                <th class="text-right">Qty</th>
+                <th class="text-right">Buy Price</th>
+                <th class="text-right">Live CMP</th>
+                <th class="text-right">Invested vs Current</th>
+                <th class="text-right">Live P&L</th>
+                <th>Holding Status</th>
+                <th>Target & SL</th>
+                <th class="text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (t of overview()!.activeTrades; track t.id) {
+                <tr>
+                  <td>
+                    <div class="inst-cell">
+                      <span class="ticker-bold">{{ t.ticker }}</span>
+                      <span class="badge-exchange">{{ t.exchange }}</span>
+                      <span class="badge-trade-type">{{ t.tradeTypeName }}</span>
+                    </div>
+                    <div class="company-sub">{{ t.companyName }}</div>
+                  </td>
+
+                  <td class="text-right font-mono">{{ t.quantity }}</td>
+
+                  <td class="text-right font-mono">{{ t.buyPrice | inrCurrency }}</td>
+
+                  <!-- Live CMP -->
+                  <td class="text-right font-mono">
+                    <strong class="live-cmp-price">{{ (t.currentMarketPrice || t.buyPrice) | inrCurrency }}</strong>
+                    @if (t.dayChangePercent !== 0) {
+                      <div class="day-change-tag" [class.profit]="t.dayChangePercent > 0" [class.loss]="t.dayChangePercent < 0">
+                        {{ t.dayChangePercent > 0 ? '+' : '' }}{{ t.dayChangePercent }}%
+                      </div>
+                    } @else {
+                      <div class="day-change-tag text-muted">LIVE</div>
+                    }
+                  </td>
+
+                  <!-- Invested vs Current -->
+                  <td class="text-right font-mono">
+                    <div><strong>{{ (t.currentValue || t.investedAmount) | inrCurrency }}</strong></div>
+                    <div class="text-xs text-muted">Cost: {{ t.investedAmount | inrCurrency }}</div>
+                  </td>
+
+                  <!-- Live Unrealized P&L -->
+                  <td class="text-right font-mono">
+                    <strong [class.profit]="t.unrealizedProfitLoss >= 0" [class.loss]="t.unrealizedProfitLoss < 0">
+                      {{ t.unrealizedProfitLoss >= 0 ? '+' : '' }}{{ t.unrealizedProfitLoss | inrCurrency }}
+                    </strong>
+                    <div>
+                      <span class="pnl-pill" [class.profit]="t.unrealizedProfitLossPercentage >= 0" [class.loss]="t.unrealizedProfitLossPercentage < 0">
+                        {{ t.unrealizedProfitLossPercentage >= 0 ? '+' : '' }}{{ t.unrealizedProfitLossPercentage }}%
+                      </span>
+                    </div>
+                  </td>
+
+                  <td>
+                    <div class="duration-cell">
+                      <span class="days-badge" [class.warning]="t.currentHoldingDays > t.plannedHoldingDays">
+                        ⏱️ {{ t.currentHoldingDays }} / {{ t.plannedHoldingDays }}d
+                      </span>
+                      @if (t.currentHoldingDays > t.plannedHoldingDays) {
+                        <span class="text-xs loss">Overdue by {{ t.currentHoldingDays - t.plannedHoldingDays }}d</span>
+                      }
+                    </div>
+                  </td>
+
+                  <td>
+                    <div class="targets-cell font-mono">
+                      @if (t.targetPrice) {
+                        <span class="profit text-xs">🎯 {{ t.targetPrice | inrCurrency }}</span>
+                      }
+                      @if (t.stopLossPrice) {
+                        <span class="loss text-xs">🛡️ {{ t.stopLossPrice | inrCurrency }}</span>
+                      }
+                    </div>
+                  </td>
+
+                  <td class="text-right">
+                    <div class="action-btn-group">
+                      <button type="button" class="btn-sell-action" (click)="openCloseTradeModal(t)" title="Sell shares at market price and record profit/loss">
+                        💰 Sell & Close
+                      </button>
+                      <button type="button" class="btn-icon-del" (click)="deleteTrade(t.id)" title="Delete Trade">
+                        🗑️
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    } @else {
+      <!-- Closed Trades History -->
+      @if (!overview()?.closedTrades || overview()!.closedTrades.length === 0) {
+        <div class="empty-state card">
+          <div class="empty-icon">💰</div>
+          <h3>No Closed Trades Yet</h3>
+          <p>When you sell shares from your active open trades, their complete holding period, realized profit, and exit details will appear here.</p>
+        </div>
+      } @else {
+        <div class="table-container card">
+          <table class="desk-table">
+            <thead>
+              <tr>
+                <th>Stock / Ticker</th>
+                <th class="text-right">Qty</th>
+                <th class="text-right">Buy Price</th>
+                <th class="text-right">Sell Price</th>
+                <th>Holding Period</th>
+                <th class="text-right">Invested</th>
+                <th class="text-right">Gross P&L</th>
+                <th class="text-right">Charges & Taxes</th>
+                <th class="text-right">Net In-Hand P&L</th>
+                <th class="text-right">Net Return %</th>
+                <th class="text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (t of overview()!.closedTrades; track t.id) {
+                <tr>
+                  <td>
+                    <div class="inst-cell">
+                      <span class="ticker-bold">{{ t.ticker }}</span>
+                      <span class="badge-closed">CLOSED</span>
+                    </div>
+                    <div class="company-sub">{{ t.companyName }}</div>
+                  </td>
+
+                  <td class="text-right font-mono">{{ t.quantity }}</td>
+
+                  <td class="text-right font-mono">{{ t.buyPrice | inrCurrency }}</td>
+
+                  <td class="text-right font-mono">
+                    <strong>{{ (t.sellPrice || 0) | inrCurrency }}</strong>
+                    <div class="text-xs text-muted">{{ t.sellDate | date:'mediumDate' }}</div>
+                  </td>
+
+                  <td>
+                    <span class="holding-badge">
+                      🗓️ {{ t.actualHoldingDays || t.currentHoldingDays }} days
+                    </span>
+                  </td>
+
+                  <td class="text-right font-mono">{{ t.investedAmount | inrCurrency }}</td>
+
+                  <!-- Gross P&L -->
+                  <td class="text-right font-mono">
+                    <span [class.profit]="(t.realizedProfitLoss || 0) >= 0" [class.loss]="(t.realizedProfitLoss || 0) < 0">
+                      {{ (t.realizedProfitLoss || 0) >= 0 ? '+' : '' }}{{ (t.realizedProfitLoss || 0) | inrCurrency }}
+                    </span>
+                  </td>
+
+                  <!-- Charges & Taxes -->
+                  <td class="text-right font-mono">
+                    @if ((t.totalCharges || 0) > 0) {
+                      <span class="charges-badge">-{{ (t.totalCharges || 0) | inrCurrency }}</span>
+                    } @else {
+                      <span class="text-xs text-muted">₹0.00</span>
+                    }
+                  </td>
+
+                  <!-- Net Realized P&L -->
+                  <td class="text-right font-mono">
+                    <strong [class.profit]="(t.netProfitLoss || t.realizedProfitLoss || 0) >= 0" [class.loss]="(t.netProfitLoss || t.realizedProfitLoss || 0) < 0">
+                      {{ (t.netProfitLoss || t.realizedProfitLoss || 0) >= 0 ? '+' : '' }}{{ (t.netProfitLoss || t.realizedProfitLoss || 0) | inrCurrency }}
+                    </strong>
+                  </td>
+
+                  <td class="text-right font-mono">
+                    <span class="pnl-pill" [class.profit]="(t.netProfitLossPercentage || t.realizedProfitLossPercentage || 0) >= 0" [class.loss]="(t.netProfitLossPercentage || t.realizedProfitLossPercentage || 0) < 0">
+                      {{ (t.netProfitLossPercentage || t.realizedProfitLossPercentage || 0) >= 0 ? '+' : '' }}{{ (t.netProfitLossPercentage || t.realizedProfitLossPercentage || 0) }}%
+                    </span>
+                  </td>
+
+                  <td class="text-right">
+                    <div class="action-btn-group">
+                      <button type="button" class="btn-table-edit" (click)="openEditClosedTradeModal(t)" title="Update Charges or Sell Details">
+                        ✏️ Edit Charges
+                      </button>
+                      <button type="button" class="btn-table-reopen" (click)="confirmReopenTrade(t)" title="Reopen Trade (Move back to Active Open Trades)">
+                        🔄 Reopen
+                      </button>
+                      <button type="button" class="btn-icon-del" (click)="deleteTrade(t.id)" title="Delete Trade Record">
+                        🗑️
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    }
+  }
+
+  <!-- TAB 2: IPO APPLICATIONS DESK -->
+  @if (!loading() && activeTab() === 'ipos') {
+    @if (!overview()?.ipos || overview()!.ipos.length === 0) {
+      <div class="empty-state card">
+        <div class="empty-icon">🎯</div>
+        <h3>No IPO Applications Recorded</h3>
+        <p>Keep track of all your Mainboard and SME IPO bids, allotment status, and listing gains in one single dashboard!</p>
+        <button type="button" class="btn-primary mt-3" (click)="openCreateIpoModal()">
+          + Apply & Record IPO
+        </button>
+      </div>
+    } @else {
+      <div class="table-container card">
+        <table class="desk-table">
+          <thead>
+            <tr>
+              <th>IPO Company</th>
+              <th>Type</th>
+              <th>Applied Date</th>
+              <th class="text-right">Lots & Shares</th>
+              <th class="text-right">Bid Price</th>
+              <th class="text-right">Amount Blocked</th>
+              <th>Status</th>
+              <th class="text-right">Allotted / P&L</th>
+              <th class="text-right">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (ipo of overview()!.ipos; track ipo.id) {
+              <tr>
+                <td>
+                  <div class="ticker-bold">{{ ipo.companyName }}</div>
+                  <div class="company-sub">Symbol: {{ ipo.symbol }}</div>
+                </td>
+
+                <td>
+                  <span class="issue-type-badge" [class.sme]="ipo.issueType === 2">
+                    {{ ipo.issueTypeName }}
+                  </span>
+                </td>
+
+                <td>
+                  <div class="text-sm font-mono">{{ ipo.applicationDate | date:'mediumDate' }}</div>
+                </td>
+
+                <td class="text-right font-mono">
+                  <div>{{ ipo.lotsApplied }} lot ({{ ipo.totalShares }} sh)</div>
+                  <div class="text-xs text-muted">Lot: {{ ipo.lotSize }}</div>
+                </td>
+
+                <td class="text-right font-mono">{{ ipo.bidPrice | inrCurrency }}</td>
+
+                <td class="text-right font-mono">
+                  <strong>{{ ipo.totalAmountBlocked | inrCurrency }}</strong>
+                </td>
+
+                <td>
+                  <span class="status-pill status-{{ ipo.status }}">
+                    {{ ipo.statusName }}
+                  </span>
+                </td>
+
+                <td class="text-right font-mono">
+                  @if (ipo.status === 2 || ipo.status === 4) {
+                    <div>{{ ipo.sharesAllotted }} sh Allotted</div>
+                    @if (ipo.realizedProfitLoss) {
+                      <div class="profit text-xs font-bold">+{{ ipo.realizedProfitLoss | inrCurrency }} ({{ ipo.realizedProfitLossPercentage }}%)</div>
+                    }
+                  } @else if (ipo.status === 3) {
+                    <span class="text-muted text-xs">Refund Processed</span>
+                  } @else {
+                    <span class="text-muted text-xs">Awaiting Result</span>
+                  }
+                </td>
+
+                <td class="text-right">
+                  <div class="action-btn-group">
+                    <button type="button" class="btn-sm btn-outline" (click)="openUpdateIpoModal(ipo)">
+                      ✏️ Update
+                    </button>
+                    <button type="button" class="btn-icon-del" (click)="deleteIpo(ipo.id)">
+                      🗑️
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  }
+
+  <!-- MODAL 1: CREATE SWING TRADE -->
+  @if (showCreateTradeModal()) {
+    <div class="modal-backdrop" (click)="closeCreateTradeModal()">
+      <div class="modal-dialog" (click)="$event.stopPropagation()">
+        <div class="modal-header">
+          <h3>Record New Swing / Short-Term Trade</h3>
+          <button type="button" class="btn-close" (click)="closeCreateTradeModal()">&times;</button>
+        </div>
+
+        <form [formGroup]="tradeForm" (ngSubmit)="submitCreateTrade()">
+          <div class="modal-body">
+            <div class="form-row">
+              <div class="form-group col-half search-relative" (click)="$event.stopPropagation()">
+                <label class="form-label">
+                  Stock Ticker / Search Share *
+                  <span class="live-tag">⚡ Live Market</span>
+                </label>
+                <div class="input-with-icon">
+                  <input
+                    type="text"
+                    class="form-control"
+                    formControlName="ticker"
+                    placeholder="Type share name (e.g. TATA, RELIANCE)..."
+                    (input)="onStockSearchInput($event)"
+                    (focus)="onStockSearchFocus()"
+                    autocomplete="off"
+                  />
+                  @if (searchingStocks()) {
+                    <span class="input-spinner">⏳</span>
+                  }
+                </div>
+
+                <!-- Live Stock Autocomplete Dropdown -->
+                @if (showStockSuggestions() && stockSuggestions().length > 0) {
+                  <div class="autocomplete-dropdown card shadow-lg">
+                    <div class="dropdown-header">
+                      <span>⚡ Indian Stocks (NSE / BSE)</span>
+                      <button type="button" class="btn-tiny-close" (click)="showStockSuggestions.set(false)">&times;</button>
+                    </div>
+                    <div class="dropdown-list">
+                      @for (s of stockSuggestions(); track s.ticker) {
+                        <div class="suggestion-item" (click)="selectStock(s)">
+                          <div class="item-left">
+                            <div class="ticker-row">
+                              <strong class="item-ticker">{{ s.ticker }}</strong>
+                              <span class="badge-exchange">{{ s.exchange }}</span>
+                            </div>
+                            <div class="item-name">{{ s.companyName }}</div>
+                          </div>
+                          <div class="item-right">
+                            @if (s.currentPrice > 0) {
+                              <div class="item-price">₹{{ s.currentPrice | number:'1.2-2' }}</div>
+                              <div class="item-cmp">Live CMP</div>
+                            } @else {
+                              <div class="item-cmp text-muted">Select</div>
+                            }
+                          </div>
+                        </div>
+                      }
+                    </div>
+                  </div>
+                }
+              </div>
+
+              <div class="form-group col-half">
+                <label class="form-label">Company Name</label>
+                <input type="text" class="form-control" formControlName="companyName" placeholder="Auto-filled or manual" />
+              </div>
+            </div>
+
+            <div class="form-row">
+              <div class="form-group col-half">
+                <label class="form-label">Buy Price (₹) *</label>
+                <input type="number" step="0.05" class="form-control" formControlName="buyPrice" placeholder="Auto-filled from CMP" />
+              </div>
+              <div class="form-group col-half">
+                <label class="form-label">Quantity *</label>
+                <input type="number" class="form-control" formControlName="quantity" placeholder="100" />
+              </div>
+            </div>
+
+            @if (tradeForm.get('buyPrice')?.value && tradeForm.get('quantity')?.value) {
+              <div class="calc-preview-strip">
+                <span>Total Invested Capital:</span>
+                <strong>₹{{ ((tradeForm.get('buyPrice')?.value || 0) * (tradeForm.get('quantity')?.value || 0)) | number:'1.2-2' }}</strong>
+              </div>
+            }
+
+            <div class="form-row">
+              <div class="form-group col-half">
+                <label class="form-label">Buy Date *</label>
+                <input type="date" class="form-control" formControlName="buyDate" />
+              </div>
+              <div class="form-group col-half">
+                <label class="form-label">Planned Holding Period (Days)</label>
+                <input type="number" class="form-control" formControlName="plannedHoldingDays" placeholder="10" />
+              </div>
+            </div>
+
+            <div class="form-row">
+              <div class="form-group col-half">
+                <label class="form-label">
+                  Target Price (₹)
+                  <span class="text-xs text-muted">(Suggested +8%)</span>
+                </label>
+                <input type="number" step="0.05" class="form-control" formControlName="targetPrice" placeholder="Target level" />
+              </div>
+              <div class="form-group col-half">
+                <label class="form-label">
+                  Stop-Loss (₹)
+                  <span class="text-xs text-muted">(Suggested -3%)</span>
+                </label>
+                <input type="number" step="0.05" class="form-control" formControlName="stopLossPrice" placeholder="Stop-loss level" />
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">Strategy / Notes</label>
+              <input type="text" class="form-control" formControlName="notes" placeholder="e.g. 20 EMA Bounce setup, selling in 10 days" />
+            </div>
+          </div>
+
+          <div class="modal-footer">
+            <button type="button" class="btn-outline" (click)="closeCreateTradeModal()" [disabled]="submitting()">
+              Cancel
+            </button>
+            <button type="submit" class="btn-primary" [disabled]="tradeForm.invalid || submitting()">
+              {{ submitting() ? 'Saving...' : 'Add Trade' }}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  }
+
+  <!-- MODAL 2: CLOSE / SELL TRADE -->
+  @if (selectedTradeToClose(); as trade) {
+    <div class="modal-backdrop" (click)="closeCloseTradeModal()">
+      <div class="modal-dialog" (click)="$event.stopPropagation()">
+        <div class="modal-header">
+          <h3>{{ isEditingClosedTrade() ? '✏️ Edit Charges & Exit Details: ' + trade.ticker : '💰 Sell & Close Trade: ' + trade.ticker }}</h3>
+          <button type="button" class="btn-close" (click)="closeCloseTradeModal()">&times;</button>
+        </div>
+
+        <form [formGroup]="closeTradeForm" (ngSubmit)="submitCloseTrade()">
+          <div class="modal-body">
+            <div class="trade-summary-card">
+              <div><strong>Buy Price:</strong> ₹{{ trade.buyPrice }} | <strong>Qty:</strong> {{ trade.quantity }}</div>
+              <div><strong>Total Invested:</strong> ₹{{ trade.investedAmount }}</div>
+              <div><strong>Days in Trade:</strong> {{ trade.currentHoldingDays }} days</div>
+            </div>
+
+            <div class="form-row">
+              <div class="form-group col-half">
+                <label class="form-label">Sell / Exit Price (₹) *</label>
+                <input type="number" step="0.05" class="form-control" formControlName="sellPrice" placeholder="e.g. 162.50" />
+              </div>
+              <div class="form-group col-half">
+                <label class="form-label">Sell Date *</label>
+                <input type="date" class="form-control" formControlName="sellDate" />
+              </div>
+            </div>
+
+            <div class="form-group">
+              <div class="charges-label-row">
+                <label class="form-label">Brokerage & Charges / Taxes (₹)</label>
+                <button type="button" class="btn-calc-charges" (click)="autoEstimateCharges(trade)" title="Auto calculate estimated Indian charges: STT (0.1%) + DP charges (₹15.34) + Exch/GST (0.02%)">
+                  ⚡ Auto-Estimate Indian Charges
+                </button>
+              </div>
+              <input type="number" step="0.05" min="0" class="form-control font-mono" formControlName="totalCharges" placeholder="e.g. 25.50 or 0" />
+              <span class="text-xs text-muted">STT, DP charges (₹15.34), Exchange fees, Stamp duty & GST charges.</span>
+            </div>
+
+            @if (closeTradeForm.get('sellPrice')?.value; as sp) {
+              @if (sp > 0) {
+                @let gross = sp * trade.quantity - trade.investedAmount;
+                @let charges = closeTradeForm.get('totalCharges')?.value || 0;
+                @let net = gross - charges;
+                @let netPct = trade.investedAmount > 0 ? (net / trade.investedAmount * 100) : 0;
+
+                <div class="preview-pnl-card" [class.profit]="net >= 0" [class.loss]="net < 0">
+                  <div class="pnl-breakdown-row">
+                    <span>Gross P&L (Bina charges):</span>
+                    <strong [class.profit]="gross >= 0" [class.loss]="gross < 0">
+                      {{ gross >= 0 ? '+' : '' }}₹{{ gross | number:'1.2-2' }}
+                    </strong>
+                  </div>
+                  <div class="pnl-breakdown-row">
+                    <span>Total Brokerage & Taxes:</span>
+                    <span class="loss">-₹{{ charges | number:'1.2-2' }}</span>
+                  </div>
+                  <div class="pnl-breakdown-divider"></div>
+                  <div class="pnl-breakdown-row net-row">
+                    <strong>Net In-Hand Profit / Loss:</strong>
+                    <strong class="net-val" [class.profit]="net >= 0" [class.loss]="net < 0">
+                      {{ net >= 0 ? '+' : '' }}₹{{ net | number:'1.2-2' }} ({{ netPct | number:'1.2-2' }}%)
+                    </strong>
+                  </div>
+                </div>
+              }
+            }
+
+            <div class="form-group">
+              <label class="form-label">Exit Reason / Notes</label>
+              <input type="text" class="form-control" formControlName="notes" placeholder="e.g. Target reached at 8th day, booked profit" />
+            </div>
+          </div>
+
+          <div class="modal-footer">
+            <button type="button" class="btn-outline" (click)="closeCloseTradeModal()" [disabled]="submitting()">
+              Cancel
+            </button>
+            <button type="submit" class="btn-primary" [disabled]="closeTradeForm.invalid || submitting()">
+              {{ submitting() ? 'Saving...' : (isEditingClosedTrade() ? 'Update Charges & Settle' : 'Confirm Sell & Settle') }}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  }
+
+  <!-- MODAL 3: APPLY / RECORD IPO -->
+  @if (showCreateIpoModal()) {
+    <div class="modal-backdrop" (click)="closeCreateIpoModal()">
+      <div class="modal-dialog" (click)="$event.stopPropagation()">
+        <div class="modal-header">
+          <h3>Apply / Record IPO Bid</h3>
+          <button type="button" class="btn-close" (click)="closeCreateIpoModal()">&times;</button>
+        </div>
+
+        <form [formGroup]="ipoForm" (ngSubmit)="submitCreateIpo()">
+          <div class="modal-body">
+            <div class="form-row">
+              <div class="form-group col-half search-relative" (click)="$event.stopPropagation()">
+                <label class="form-label">
+                  IPO Company / Search Live IPO *
+                  <span class="live-tag">🎯 Active IPOs</span>
+                </label>
+                <div class="input-with-icon">
+                  <input
+                    type="text"
+                    class="form-control"
+                    formControlName="companyName"
+                    placeholder="Type IPO name (e.g. Swiggy, NTPC, Hyundai)..."
+                    (input)="onIpoSearchInput($event)"
+                    (focus)="onIpoSearchFocus()"
+                    autocomplete="off"
+                  />
+                  @if (searchingIpos()) {
+                    <span class="input-spinner">⏳</span>
+                  }
+                </div>
+
+                <!-- Live IPO Autocomplete Dropdown -->
+                @if (showIpoSuggestions() && ipoSuggestions().length > 0) {
+                  <div class="autocomplete-dropdown card shadow-lg ipo-dropdown">
+                    <div class="dropdown-header">
+                      <span>🎯 Live & Upcoming Indian IPOs</span>
+                      <button type="button" class="btn-tiny-close" (click)="showIpoSuggestions.set(false)">&times;</button>
+                    </div>
+                    <div class="dropdown-list">
+                      @for (ipo of ipoSuggestions(); track ipo.companyName + ipo.symbol) {
+                        <div class="suggestion-item ipo-suggestion-item" (click)="selectIpo(ipo); $event.stopPropagation()">
+                          <div class="item-left">
+                            <div class="ticker-row">
+                              <strong class="item-ticker">{{ ipo.companyName }}</strong>
+                              <span class="issue-type-badge" [class.sme]="ipo.issueType?.toLowerCase()?.includes('sme')">{{ ipo.issueType }}</span>
+                              <span class="status-pill-mini" [class.open]="ipo.status === 'Open'" [class.upcoming]="ipo.status === 'Upcoming'" [class.listed]="ipo.status === 'Listed'">
+                                {{ ipo.status }}
+                              </span>
+                            </div>
+                            <div class="item-name text-xs text-muted">
+                              Price Band: ₹{{ ipo.minPrice }} - ₹{{ ipo.maxPrice }} • Lot: {{ ipo.lotSize }} sh
+                            </div>
+                          </div>
+                          <div class="item-right">
+                            <div class="item-price">₹{{ ipo.maxPrice }}</div>
+                            <div class="item-cmp">Cut-off</div>
+                          </div>
+                        </div>
+                      }
+                    </div>
+                  </div>
+                }
+              </div>
+
+              <div class="form-group col-half">
+                <label class="form-label">Symbol / Short Code</label>
+                <input type="text" class="form-control" formControlName="symbol" placeholder="e.g. SWIGGY" />
+              </div>
+            </div>
+
+            <div class="form-row">
+              <div class="form-group col-half">
+                <label class="form-label">Issue Type</label>
+                <select class="form-control" formControlName="issueType">
+                  <option [value]="1">Mainboard IPO</option>
+                  <option [value]="2">SME IPO</option>
+                </select>
+              </div>
+              <div class="form-group col-half">
+                <label class="form-label">Application Date *</label>
+                <input type="date" class="form-control" formControlName="applicationDate" />
+              </div>
+            </div>
+
+            <div class="form-row">
+              <div class="form-group col-half">
+                <label class="form-label">Lot Size (Shares per lot) *</label>
+                <input type="number" class="form-control" formControlName="lotSize" placeholder="15" />
+              </div>
+              <div class="form-group col-half">
+                <label class="form-label">Lots Applied *</label>
+                <input type="number" class="form-control" formControlName="lotsApplied" placeholder="1" />
+              </div>
+            </div>
+
+            <div class="form-row">
+              <div class="form-group col-half">
+                <label class="form-label">Cut-off / Bid Price (₹) *</label>
+                <input type="number" step="0.05" class="form-control" formControlName="bidPrice" placeholder="Cutoff price" />
+              </div>
+              <div class="form-group col-half">
+                <label class="form-label">UPI / Bank App</label>
+                <input type="text" class="form-control" formControlName="upiId" placeholder="e.g. GPay / HDFC ASBA" />
+              </div>
+            </div>
+
+            @if (ipoForm.get('lotSize')?.value && ipoForm.get('bidPrice')?.value) {
+              <div class="calc-preview-strip ipo-calc">
+                <div>
+                  <span>Total Applied Shares:</span>
+                  <strong>{{ ((ipoForm.get('lotSize')?.value || 0) * (ipoForm.get('lotsApplied')?.value || 1)) }} shares</strong>
+                </div>
+                <div>
+                  <span>Total Amount Blocked:</span>
+                  <strong>₹{{ (((ipoForm.get('lotSize')?.value || 0) * (ipoForm.get('lotsApplied')?.value || 1) * (ipoForm.get('bidPrice')?.value || 0))) | number:'1.2-2' }}</strong>
+                </div>
+              </div>
+            }
+
+            <div class="form-group">
+              <label class="form-label">Notes / Expected Listing Date</label>
+              <input type="text" class="form-control" formControlName="notes" placeholder="e.g. GMP is +25%, Allotment on 24th Oct" />
+            </div>
+          </div>
+
+          <div class="modal-footer">
+            <button type="button" class="btn-outline" (click)="closeCreateIpoModal()" [disabled]="submitting()">
+              Cancel
+            </button>
+            <button type="submit" class="btn-primary" [disabled]="ipoForm.invalid || submitting()">
+              {{ submitting() ? 'Saving...' : 'Record IPO Bid' }}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  }
+
+  <!-- MODAL 4: UPDATE IPO STATUS -->
+  @if (selectedIpoToUpdate(); as ipo) {
+    <div class="modal-backdrop" (click)="closeUpdateIpoModal()">
+      <div class="modal-dialog" (click)="$event.stopPropagation()">
+        <div class="modal-header">
+          <h3>Update IPO: {{ ipo.companyName }}</h3>
+          <button type="button" class="btn-close" (click)="closeUpdateIpoModal()">&times;</button>
+        </div>
+
+        <form [formGroup]="updateIpoForm" (ngSubmit)="submitUpdateIpoStatus()">
+          <div class="modal-body">
+            <div class="form-group">
+              <label class="form-label">Allotment Status *</label>
+              <select class="form-control" formControlName="status">
+                <option [value]="1">Applied (Pending)</option>
+                <option [value]="2">Allotted (Shares Received 🎉)</option>
+                <option [value]="3">Not Allotted (Refunded ❌)</option>
+                <option [value]="4">Sold on Listing / Post-Listing 💰</option>
+              </select>
+            </div>
+
+            @if (updateIpoForm.get('status')?.value == 2 || updateIpoForm.get('status')?.value == 4) {
+              <div class="form-row">
+                <div class="form-group col-half">
+                  <label class="form-label">Shares Allotted</label>
+                  <input type="number" class="form-control" formControlName="sharesAllotted" [placeholder]="ipo.totalShares" />
+                </div>
+                <div class="form-group col-half">
+                  <label class="form-label">Listing Day Price (₹)</label>
+                  <input type="number" step="0.05" class="form-control" formControlName="listingPrice" placeholder="e.g. 2100" />
+                </div>
+              </div>
+            }
+
+            @if (updateIpoForm.get('status')?.value == 4) {
+              <div class="form-row">
+                <div class="form-group col-half">
+                  <label class="form-label">Sell / Exit Price (₹) *</label>
+                  <input type="number" step="0.05" class="form-control" formControlName="sellPrice" placeholder="e.g. 2150" />
+                </div>
+                <div class="form-group col-half">
+                  <label class="form-label">Sell Date</label>
+                  <input type="date" class="form-control" formControlName="sellDate" />
+                </div>
+              </div>
+            }
+
+            <div class="form-group">
+              <label class="form-label">Notes</label>
+              <input type="text" class="form-control" formControlName="notes" placeholder="e.g. Booked listing gain of 18%" />
+            </div>
+          </div>
+
+          <div class="modal-footer">
+            <button type="button" class="btn-outline" (click)="closeUpdateIpoModal()" [disabled]="submitting()">
+              Cancel
+            </button>
+            <button type="submit" class="btn-primary" [disabled]="submitting()">
+              {{ submitting() ? 'Saving...' : 'Update Status' }}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  }
+</div>

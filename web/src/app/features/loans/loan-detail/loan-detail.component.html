@@ -1,0 +1,449 @@
+<div class="loan-detail-page">
+  <!-- Top Action & Navigation Bar -->
+  <div class="page-nav no-print">
+    <button type="button" class="btn-back" (click)="goBack()">
+      &larr; Back to Loans
+    </button>
+
+    <div class="header-buttons">
+      <button type="button" class="btn-outline btn-print" (click)="printStatement()">
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" class="mr-1">
+          <polyline points="6 9 6 2 18 2 18 9"/>
+          <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/>
+          <rect x="6" y="14" width="12" height="8"/>
+        </svg>
+        <span>Print Statement</span>
+      </button>
+      @if (detail()?.account?.status === 1) {
+        <button type="button" class="btn-primary" (click)="openAddTxnModal()">
+          + Record Payment
+        </button>
+      }
+    </div>
+  </div>
+
+  <!-- Loading State -->
+  @if (loading()) {
+    <div class="loading-state">
+      <div class="skeleton-header"></div>
+      <div class="skeleton-grid"></div>
+    </div>
+  }
+
+  @if (!loading() && detail(); as d) {
+    <!-- Account Header Card -->
+    <div class="account-header-card card">
+      <div class="header-main-info">
+        <div class="title-section">
+          <div class="badges-row">
+            <span
+              class="badge"
+              [class.badge-given]="d.account.direction === 1"
+              [class.badge-taken]="d.account.direction === 2">
+              {{ d.account.direction === 1 ? 'Given (Lent)' : 'Taken (Borrowed)' }}
+            </span>
+            <span
+              class="priority-badge"
+              [class.priority-urgent]="d.account.priority === 4"
+              [class.priority-high]="d.account.priority === 3"
+              [class.priority-medium]="d.account.priority === 2"
+              [class.priority-low]="d.account.priority === 1">
+              Priority: {{ getPriorityLabel(d.account.priority) }}
+            </span>
+            <span
+              class="badge"
+              [class.badge-active]="d.account.status === 1"
+              [class.badge-closed]="d.account.status === 2">
+              {{ d.account.status === 1 ? 'Active' : 'Closed' }}
+            </span>
+          </div>
+          <h1 class="account-name">{{ d.account.name }}</h1>
+          <div class="counterparty-name">
+            {{ d.account.direction === 1 ? 'Borrower: ' : 'Lender: ' }}
+            <strong>{{ d.account.counterparty }}</strong>
+          </div>
+        </div>
+
+        <!-- Management Actions -->
+        <div class="account-actions no-print">
+          @if (d.account.status === 1) {
+            <button type="button" class="btn-action" (click)="toggleAccountStatus(2)">
+              Mark as Closed
+            </button>
+          } @else {
+            <button type="button" class="btn-action" (click)="toggleAccountStatus(1)">
+              Reopen Account
+            </button>
+          }
+          <button type="button" class="btn-action" (click)="openEditModal()">
+            Edit Details
+          </button>
+          <button type="button" class="btn-action btn-danger" (click)="confirmDeleteLoan()">
+            Delete Loan
+          </button>
+        </div>
+      </div>
+
+      <!-- Quick Parameters Grid -->
+      <div class="params-grid">
+        <div class="param-item">
+          <span class="param-label">{{ d.account.direction === 2 ? 'Payoff Priority' : 'Collection Priority' }}</span>
+          <select
+            class="quick-priority-select"
+            [ngModel]="d.account.priority"
+            (ngModelChange)="changePriority($event)"
+            [class.p-sel-urgent]="d.account.priority == 4"
+            [class.p-sel-high]="d.account.priority == 3"
+            [class.p-sel-medium]="d.account.priority == 2"
+            [class.p-sel-low]="d.account.priority == 1"
+            title="1-Click Priority Changer">
+            <option [ngValue]="4" [selected]="d.account.priority == 4">🔴 Urgent</option>
+            <option [ngValue]="3" [selected]="d.account.priority == 3">🟠 High</option>
+            <option [ngValue]="2" [selected]="d.account.priority == 2">🟡 Medium</option>
+            <option [ngValue]="1" [selected]="d.account.priority == 1">🟢 Low</option>
+          </select>
+        </div>
+        <div class="param-item">
+          <span class="param-label">Interest Rate</span>
+          <span class="param-value">
+            {{ d.account.interestRate }}% <span class="text-muted text-xs">({{ d.account.interestTypeName }})</span>
+          </span>
+        </div>
+        <div class="param-item">
+          <span class="param-label">Daily Accrual</span>
+          <span class="param-value tabular-nums">{{ d.dailyInterest | inrCurrency }}/day</span>
+        </div>
+        <div class="param-item">
+          <span class="param-label">Start Date</span>
+          <span class="param-value">{{ d.account.startDate | date:'mediumDate' }}</span>
+        </div>
+        <div class="param-item">
+          <span class="param-label">Due Date</span>
+          <span class="param-value">{{ d.account.dueDate ? (d.account.dueDate | date:'mediumDate') : 'No due date' }}</span>
+        </div>
+        <div class="param-item">
+          <span class="param-label">Duration Elapsed</span>
+          <span class="param-value">{{ d.daysElapsed }} days</span>
+        </div>
+        @if (d.account.note) {
+          <div class="param-item full-width">
+            <span class="param-label">Notes & Terms</span>
+            <span class="param-value note-text">{{ d.account.note }}</span>
+          </div>
+        }
+      </div>
+    </div>
+
+    <!-- Financial KPI Cards -->
+    <div class="summary-grid">
+      <app-stat-card
+        title="Original Principal"
+        [amount]="d.account.principal"
+        subtitle="Initial Disbursed Amount"
+        variant="neutral"
+      />
+      <app-stat-card
+        title="Total Repaid"
+        [amount]="d.account.totalRepaid"
+        subtitle="Paid Back So Far"
+        variant="income"
+      />
+      <app-stat-card
+        title="Outstanding Balance"
+        [amount]="d.account.outstandingBalance"
+        [subtitle]="d.account.direction === 1 ? 'Current Receivable' : 'Current Payable'"
+        [variant]="d.account.direction === 1 ? 'income' : 'expense'"
+      />
+      <app-stat-card
+        title="Accrued Interest"
+        [amount]="d.account.accruedInterest"
+        subtitle="Estimated to Date"
+        variant="neutral"
+      />
+      <app-stat-card
+        title="Projected Payoff"
+        [amount]="d.projectedPayoffAmount"
+        subtitle="Outstanding + Accrued Interest"
+        variant="neutral"
+      />
+    </div>
+
+    <!-- Printable Header (Visible only when printing) -->
+    <div class="print-statement-header print-only">
+      <div class="print-brand">
+        <h1>HISAAB — LOAN STATEMENT</h1>
+        <p>Generated on {{ today | date:'medium' }}</p>
+      </div>
+      <div class="print-meta-grid">
+        <div><strong>Loan:</strong> {{ d.account.name }}</div>
+        <div><strong>Counterparty:</strong> {{ d.account.counterparty }}</div>
+        <div><strong>Direction:</strong> {{ d.account.direction === 1 ? 'Given (Receivable)' : 'Taken (Payable)' }}</div>
+        <div><strong>Interest:</strong> {{ d.account.interestRate }}% {{ d.account.interestTypeName }}</div>
+        <div><strong>Principal:</strong> {{ d.account.principal | inrCurrency }}</div>
+        <div><strong>Current Outstanding:</strong> {{ d.account.outstandingBalance | inrCurrency }}</div>
+      </div>
+    </div>
+
+    <!-- Transaction Ledger Section -->
+    <div class="ledger-section card">
+      <div class="ledger-header no-print">
+        <div>
+          <h3>Account Ledger</h3>
+          <p class="subtitle">{{ d.transactions.length }} transaction records with running balance</p>
+        </div>
+        <div class="ledger-header-actions">
+          @if (d.transactions.length > 0) {
+            <button
+              type="button"
+              class="btn-action btn-danger btn-sm"
+              title="Delete all transactions from this loan"
+              (click)="clearAllTransactions()">
+              🗑️ Clear All Transactions
+            </button>
+          }
+          @if (d.account.status === 1) {
+            <button type="button" class="btn-primary btn-sm" (click)="openAddTxnModal()">
+              + Add Transaction
+            </button>
+          }
+        </div>
+      </div>
+
+      <!-- Empty Transactions -->
+      @if (d.transactions.length === 0) {
+        <div class="empty-ledger">
+          <p>No transactions recorded yet.</p>
+        </div>
+      } @else {
+        <!-- Mobile Transaction List (< 768px) -->
+        <div class="mobile-txn-list">
+          @for (txn of d.transactions; track txn.id) {
+            <div class="txn-card">
+              <div class="txn-row-top">
+                <span
+                  class="badge"
+                  [ngClass]="getKindBadgeClass(txn.kind)">
+                  {{ txn.kindName }}
+                </span>
+                <span class="txn-date">{{ txn.transactionDate | date:'mediumDate' }}</span>
+              </div>
+
+              <div class="txn-row-amounts">
+                <div>
+                  <span class="amount-label">Amount:</span>
+                  <span class="tabular-nums font-bold" [ngClass]="getAmountTextClass(txn.kind)">
+                    {{ txn.kind === 2 ? '-' : '+' }}{{ txn.amount | inrCurrency }}
+                  </span>
+                </div>
+                <div>
+                  <span class="amount-label">Running Bal:</span>
+                  <span class="tabular-nums font-bold text-main">{{ txn.runningBalance | inrCurrency }}</span>
+                </div>
+              </div>
+
+              @if (txn.note) {
+                <div class="txn-note">{{ txn.note }}</div>
+              }
+
+              <div class="txn-actions no-print">
+                <button
+                  type="button"
+                  class="btn-text-danger"
+                  (click)="deleteTransaction(txn.id)">
+                  Delete
+                </button>
+              </div>
+            </div>
+          }
+        </div>
+
+        <!-- Desktop Ledger Table (>= 768px) -->
+        <div class="desktop-ledger-table-wrapper">
+          <table class="ledger-table">
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Type</th>
+                <th>Description / Note</th>
+                <th class="text-right">Transaction Amount</th>
+                <th class="text-right">Running Balance</th>
+                <th class="text-right no-print">Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (txn of d.transactions; track txn.id) {
+                <tr>
+                  <td class="text-muted">{{ txn.transactionDate | date:'mediumDate' }}</td>
+                  <td>
+                    <span class="badge" [ngClass]="getKindBadgeClass(txn.kind)">
+                      {{ txn.kindName }}
+                    </span>
+                  </td>
+                  <td class="note-cell">{{ txn.note || '—' }}</td>
+                  <td class="text-right tabular-nums font-medium" [ngClass]="getAmountTextClass(txn.kind)">
+                    {{ txn.kind === 2 ? '-' : '+' }}{{ txn.amount | inrCurrency }}
+                  </td>
+                  <td class="text-right tabular-nums font-bold text-main">
+                    {{ txn.runningBalance | inrCurrency }}
+                  </td>
+                  <td class="text-right no-print">
+                    <button
+                      type="button"
+                      class="btn-icon-danger"
+                      title="Delete transaction"
+                      (click)="deleteTransaction(txn.id)">
+                      &times;
+                    </button>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </div>
+  }
+
+  <!-- Record Transaction Modal -->
+  @if (showAddTxnModal()) {
+    <div class="modal-backdrop" (click)="closeAddTxnModal()">
+      <div class="modal-dialog" (click)="$event.stopPropagation()">
+        <div class="modal-header">
+          <h3>Record Loan Transaction</h3>
+          <button type="button" class="btn-close" (click)="closeAddTxnModal()">&times;</button>
+        </div>
+
+        <form [formGroup]="txnForm" (ngSubmit)="submitTransaction()">
+          <div class="modal-body">
+            <div class="form-group">
+              <label class="form-label">Transaction Kind *</label>
+              <select class="form-control" formControlName="kind">
+                <option [value]="2">Repayment (Reduces Balance)</option>
+                <option [value]="1">Additional Disburse (Increases Balance)</option>
+                <option [value]="3">Interest Charge (Adds to Balance)</option>
+                <option [value]="4">Late Fee / Penalty (Adds to Balance)</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="txnAmount">Amount (₹) *</label>
+              <input
+                id="txnAmount"
+                type="number"
+                step="0.01"
+                class="form-control"
+                placeholder="e.g. 10000"
+                formControlName="amount"
+              />
+              @if (txnForm.get('amount')?.invalid && txnForm.get('amount')?.touched) {
+                <span class="form-error">Amount must be greater than zero.</span>
+              }
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="txnDate">Date *</label>
+              <input
+                id="txnDate"
+                type="date"
+                class="form-control"
+                formControlName="transactionDate"
+              />
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="txnNote">Note / Reference</label>
+              <input
+                id="txnNote"
+                type="text"
+                class="form-control"
+                placeholder="e.g. UPI Ref #49281, Cash repayment"
+                formControlName="note"
+              />
+            </div>
+          </div>
+
+          <div class="modal-footer">
+            <button type="button" class="btn-outline" (click)="closeAddTxnModal()" [disabled]="submitting()">
+              Cancel
+            </button>
+            <button type="submit" class="btn-primary" [disabled]="txnForm.invalid || submitting()">
+              {{ submitting() ? 'Saving...' : 'Record Transaction' }}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  }
+
+  <!-- Edit Loan Modal -->
+  @if (showEditModal()) {
+    <div class="modal-backdrop" (click)="closeEditModal()">
+      <div class="modal-dialog" (click)="$event.stopPropagation()">
+        <div class="modal-header">
+          <h3>Edit Loan Details</h3>
+          <button type="button" class="btn-close" (click)="closeEditModal()">&times;</button>
+        </div>
+
+        <form [formGroup]="editForm" (ngSubmit)="submitEditLoan()">
+          <div class="modal-body">
+            <div class="form-group">
+              <label class="form-label">Loan Name *</label>
+              <input type="text" class="form-control" formControlName="name" />
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">Counterparty *</label>
+              <input type="text" class="form-control" formControlName="counterparty" />
+            </div>
+
+            <div class="form-row">
+              <div class="form-group col-half">
+                <label class="form-label">Interest Rate (% p.a.)</label>
+                <input type="number" step="0.1" class="form-control" formControlName="interestRate" />
+              </div>
+              <div class="form-group col-half">
+                <label class="form-label">Interest Type</label>
+                <select class="form-control" formControlName="interestType">
+                  <option [value]="0">None (0%)</option>
+                  <option [value]="1">Simple Interest</option>
+                  <option [value]="2">Compound Interest (Monthly)</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">Due Date (Optional)</label>
+              <input type="date" class="form-control" formControlName="dueDate" />
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">
+                {{ detail()?.account?.direction === 2 ? 'Payoff Priority (Konsa pehle bharna he) *' : 'Collection Priority (Konsa pehle lena he) *' }}
+              </label>
+              <select class="form-control" formControlName="priority">
+                <option [ngValue]="4">🔴 Urgent (Immediate action)</option>
+                <option [ngValue]="3">🟠 High (Pay / collect soon)</option>
+                <option [ngValue]="2">🟡 Medium (Standard)</option>
+                <option [ngValue]="1">🟢 Low (Flexible)</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">Notes & Terms</label>
+              <textarea class="form-control" rows="2" formControlName="note"></textarea>
+            </div>
+          </div>
+
+          <div class="modal-footer">
+            <button type="button" class="btn-outline" (click)="closeEditModal()" [disabled]="submitting()">
+              Cancel
+            </button>
+            <button type="submit" class="btn-primary" [disabled]="editForm.invalid || submitting()">
+              {{ submitting() ? 'Saving...' : 'Save Changes' }}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  }
+</div>

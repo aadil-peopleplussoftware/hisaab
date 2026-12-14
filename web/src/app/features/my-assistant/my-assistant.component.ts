@@ -12,6 +12,7 @@ import {
   StockSearchResult
 } from './models/my-assistant.model';
 import { InrCurrencyPipe } from '../../shared/pipes/inr-currency.pipe';
+import { ConfirmDialogService } from '../../core/services/confirm-dialog.service';
 
 @Component({
   selector: 'app-my-assistant',
@@ -23,6 +24,7 @@ import { InrCurrencyPipe } from '../../shared/pipes/inr-currency.pipe';
 export class MyAssistantComponent implements OnInit {
   private readonly assistantService = inject(MyAssistantService);
   private readonly fb = inject(FormBuilder);
+  private readonly confirmDialog = inject(ConfirmDialogService);
 
   // Reactive state signals
   readonly overview = signal<MyAssistantOverview | null>(null);
@@ -476,8 +478,13 @@ export class MyAssistantComponent implements OnInit {
     }
   }
 
-  deleteStock(stock: MyAssistantStockItem): void {
-    if (!confirm(`Are you sure you want to stop tracking ${stock.companyName} (${stock.ticker})?`)) {
+  async deleteStock(stock: MyAssistantStockItem): Promise<void> {
+    const ok = await this.confirmDialog.confirm({
+      title: 'Stop Tracking Stock',
+      message: `Are you sure you want to stop tracking ${stock.companyName} (${stock.ticker})?`,
+      confirmLabel: 'Remove Stock'
+    });
+    if (!ok) {
       return;
     }
     this.assistantService.deleteStock(stock.id).subscribe({

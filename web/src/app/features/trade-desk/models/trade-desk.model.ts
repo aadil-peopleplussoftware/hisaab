@@ -155,14 +155,8 @@ export interface UpdateIpoStatusPayload {
   notes?: string | null;
 }
 
-export interface StockSearchResult {
-  ticker: string;
-  companyName: string;
-  exchange: string;
-  sector: string;
-  currentPrice: number;
-  dayChangePercent: number;
-}
+import { StockSearchResult } from '../../../shared/models/common.model';
+export type { StockSearchResult };
 
 export interface LiveIpo {
   companyName: string;

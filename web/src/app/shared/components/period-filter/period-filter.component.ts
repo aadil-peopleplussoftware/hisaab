@@ -1,7 +1,20 @@
 import { Component, OnInit, input, output, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { PeriodFilterParams, PeriodType } from '../../../features/dashboard/services/dashboard.service';
+import { PeriodFilterParams, PeriodType } from '../../models/common.model';
+
+function toLocalIsoDate(d: Date): string {
+  const yyyy = d.getFullYear();
+  const mm = String(d.getMonth() + 1).padStart(2, '0');
+  const dd = String(d.getDate()).padStart(2, '0');
+  return `${yyyy}-${mm}-${dd}`;
+}
+
+function toLocalIsoMonth(d: Date): string {
+  const yyyy = d.getFullYear();
+  const mm = String(d.getMonth() + 1).padStart(2, '0');
+  return `${yyyy}-${mm}`;
+}
 
 @Component({
   selector: 'app-period-filter',
@@ -17,14 +30,14 @@ export class PeriodFilterComponent implements OnInit {
   // Modes
   readonly activeMode = signal<PeriodType>('month');
 
-  // Values
-  readonly selectedMonth = signal<string>(new Date().toISOString().substring(0, 7));
+  // Values (local calendar dates to avoid UTC off-by-one shifts)
+  readonly selectedMonth = signal<string>(toLocalIsoMonth(new Date()));
   readonly selectedYear = signal<number>(new Date().getFullYear());
-  readonly selectedDate = signal<string>(new Date().toISOString().substring(0, 10));
+  readonly selectedDate = signal<string>(toLocalIsoDate(new Date()));
   readonly customStartDate = signal<string>(
-    new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString().substring(0, 10)
+    toLocalIsoDate(new Date(Date.now() - 30 * 24 * 60 * 60 * 1000))
   );
-  readonly customEndDate = signal<string>(new Date().toISOString().substring(0, 10));
+  readonly customEndDate = signal<string>(toLocalIsoDate(new Date()));
 
   // Available Years
   readonly availableYears: number[] = [];
@@ -117,21 +130,23 @@ export class PeriodFilterComponent implements OnInit {
 
   // --- Day Controls ---
   prevDay(): void {
-    const cur = new Date(this.selectedDate());
+    const [y, m, d] = this.selectedDate().split('-').map(Number);
+    const cur = new Date(y, m - 1, d);
     cur.setDate(cur.getDate() - 1);
-    this.selectedDate.set(cur.toISOString().substring(0, 10));
+    this.selectedDate.set(toLocalIsoDate(cur));
     this.emitChange();
   }
 
   nextDay(): void {
-    const cur = new Date(this.selectedDate());
+    const [y, m, d] = this.selectedDate().split('-').map(Number);
+    const cur = new Date(y, m - 1, d);
     cur.setDate(cur.getDate() + 1);
-    this.selectedDate.set(cur.toISOString().substring(0, 10));
+    this.selectedDate.set(toLocalIsoDate(cur));
     this.emitChange();
   }
 
   setToday(): void {
-    this.selectedDate.set(new Date().toISOString().substring(0, 10));
+    this.selectedDate.set(toLocalIsoDate(new Date()));
     this.emitChange();
   }
 
@@ -144,7 +159,7 @@ export class PeriodFilterComponent implements OnInit {
   }
 
   formatDateLabel(dateIso: string): string {
-    const todayIso = new Date().toISOString().substring(0, 10);
+    const todayIso = toLocalIsoDate(new Date());
     const d = new Date(dateIso + 'T00:00:00');
     const formatted = d.toLocaleDateString('en-US', { day: 'numeric', month: 'short', year: 'numeric' });
     return dateIso === todayIso ? `Today (${formatted})` : formatted;

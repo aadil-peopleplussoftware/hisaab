@@ -1,0 +1,781 @@
+<div class="business-container">
+  <!-- Top Header -->
+  <header class="page-header">
+    <div class="header-main">
+      <div class="header-title-row">
+        <div class="icon-avatar">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="2" y="7" width="20" height="14" rx="2" />
+            <path d="M16 7V4a1 1 0 0 0-1-1H9a1 1 0 0 0-1 1v3" />
+            <line x1="12" y1="12" x2="12" y2="15" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="page-title">Business & Ventures</h1>
+          <p class="page-subtitle">
+            Multi-entity bookkeeping, client invoicing, vendor OPEX, and real-time P&L intelligence.
+          </p>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <button
+          type="button"
+          class="btn btn-outline"
+          (click)="openNewBusinessModal()"
+          title="Add New Venture"
+        >
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="12" y1="5" x2="12" y2="19" />
+            <line x1="5" y1="12" x2="19" y2="12" />
+          </svg>
+          <span>New Business</span>
+        </button>
+
+        <button
+          type="button"
+          class="btn btn-primary"
+          (click)="openNewTxnModal()"
+          [disabled]="businesses().length === 0"
+          title="Record Income or Expense"
+        >
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="10" />
+            <line x1="12" y1="8" x2="12" y2="16" />
+            <line x1="8" y1="12" x2="16" y2="12" />
+          </svg>
+          <span>Record Transaction</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Business Entity Switcher Tabs -->
+    <div class="business-nav-tabs">
+      <button
+        type="button"
+        class="tab-btn"
+        [class.active]="selectedBusinessId() === null"
+        (click)="selectBusiness(null)"
+      >
+        <span class="tab-indicator all-indicator"></span>
+        <span class="tab-label">Consolidated (All Ventures)</span>
+        <span class="tab-badge">{{ businesses().length }}</span>
+      </button>
+
+      @for (biz of businesses(); track biz.id) {
+        <div class="tab-pill-wrapper" [class.active]="selectedBusinessId() === biz.id">
+          <button
+            type="button"
+            class="tab-btn tab-pill"
+            (click)="selectBusiness(biz.id)"
+          >
+            <span class="tab-indicator" [style.backgroundColor]="biz.color || '#2563eb'"></span>
+            <span class="tab-label">{{ biz.name }}</span>
+            <span class="tab-type-tag">{{ biz.typeName }}</span>
+          </button>
+          @if (selectedBusinessId() === biz.id) {
+            <button
+              type="button"
+              class="tab-edit-btn"
+              (click)="openEditBusinessModal(biz)"
+              title="Configure {{ biz.name }}"
+            >
+              <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M12 20h9" />
+                <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" />
+              </svg>
+            </button>
+          }
+        </div>
+      }
+    </div>
+  </header>
+
+  @if (loading()) {
+    <div class="state-card loading-state">
+      <div class="spinner"></div>
+      <p>Calculating financial metrics & ledger summaries...</p>
+    </div>
+  } @else if (businesses().length === 0) {
+    <!-- Zero state when no business is created yet -->
+    <div class="state-card empty-state">
+      <div class="empty-icon">
+        <svg viewBox="0 0 24 24" width="48" height="48" fill="none" stroke="currentColor" stroke-width="1.6">
+          <rect x="2" y="7" width="20" height="14" rx="2" />
+          <path d="M16 7V4a1 1 0 0 0-1-1H9a1 1 0 0 0-1 1v3" />
+          <line x1="12" y1="12" x2="12" y2="15" />
+        </svg>
+      </div>
+      <h2>No Business Ventures Registered</h2>
+      <p>
+        Create your first venture — whether it's freelancing, agency client work, a SaaS product, an e-commerce store, or consulting — to track revenue, expenses, and net profit margins.
+      </p>
+      <button type="button" class="btn btn-primary" (click)="openNewBusinessModal()">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="12" y1="5" x2="12" y2="19" />
+          <line x1="5" y1="12" x2="19" y2="12" />
+        </svg>
+        <span>Create Your First Business</span>
+      </button>
+    </div>
+  } @else {
+    <!-- Executive P&L Scorecard -->
+    @if (activeSummary(); as summary) {
+      <div class="scorecard-grid">
+        <!-- Gross Revenue -->
+        <div class="score-card revenue-card">
+          <div class="card-head">
+            <span class="card-label">GROSS REVENUE</span>
+            <span class="trend-pill positive">Inflow</span>
+          </div>
+          <div class="card-value income-sensitive">{{ summary.grossRevenue | inrCurrency }}</div>
+          <div class="card-footer">
+            <span class="footer-text">Total client billing & receipts</span>
+          </div>
+        </div>
+
+        <!-- OPEX / Expenses -->
+        <div class="score-card expense-card">
+          <div class="card-head">
+            <span class="card-label">TOTAL OPEX & EXPENSES</span>
+            <span class="trend-pill negative">Outflow</span>
+          </div>
+          <div class="card-value">{{ summary.totalExpenses | inrCurrency }}</div>
+          <div class="card-footer">
+            <span class="footer-text">Payroll, tools, ads & overhead</span>
+          </div>
+        </div>
+
+        <!-- Net Profit / Loss -->
+        <div class="score-card profit-card" [class.is-loss]="summary.netProfit < 0">
+          <div class="card-head">
+            <span class="card-label">NET PROFIT / LOSS</span>
+            <span
+              class="trend-pill"
+              [class.positive]="summary.netProfit >= 0"
+              [class.negative]="summary.netProfit < 0"
+            >
+              {{ summary.netProfit >= 0 ? 'NET PROFIT' : 'NET LOSS' }}
+            </span>
+          </div>
+          <div class="card-value" [class.loss-value]="summary.netProfit < 0">
+            {{ summary.netProfit | inrCurrency }}
+          </div>
+          <div class="card-footer">
+            <span class="margin-badge">
+              <strong>{{ summary.profitMarginPercent }}%</strong> Profit Margin
+            </span>
+          </div>
+        </div>
+
+        <!-- Working Capital & Tax Overview -->
+        <div class="score-card capital-card">
+          <div class="card-head">
+            <span class="card-label">RECEIVABLES & TAXES</span>
+            <span class="trend-pill neutral">Balance</span>
+          </div>
+          <div class="metrics-split">
+            <div class="split-col">
+              <span class="sub-label">Awaiting Collection</span>
+              <strong class="col-val text-amber">{{ summary.accountsReceivable | inrCurrency }}</strong>
+              <span class="sub-meta">{{ summary.pendingInvoicesCount }} pending</span>
+            </div>
+            <div class="split-col">
+              <span class="sub-label">Vendor Payables</span>
+              <strong class="col-val text-rose">{{ summary.accountsPayable | inrCurrency }}</strong>
+              <span class="sub-meta">{{ summary.overdueInvoicesCount }} overdue</span>
+            </div>
+          </div>
+          <div class="tax-line">
+            <span>Net Tax/GST Reserved:</span>
+            <strong>{{ summary.netTaxLiability | inrCurrency }}</strong>
+          </div>
+        </div>
+      </div>
+
+      <!-- Financial Trend & Category Breakdown Visuals -->
+      <div class="analytics-row">
+        <!-- 6-Month Cashflow Trend -->
+        <div class="chart-panel">
+          <div class="panel-head">
+            <div class="panel-title-group">
+              <span class="panel-title">6-Month Revenue vs. OPEX Trend</span>
+              <span class="panel-subtitle">Monthly cash flow & profitability trajectory</span>
+            </div>
+            <div class="chart-legend">
+              <span class="legend-item"><i class="dot rev-dot"></i> Revenue</span>
+              <span class="legend-item"><i class="dot exp-dot"></i> Expenses</span>
+            </div>
+          </div>
+
+          <div class="bars-container">
+            @for (m of summary.monthlyTrend; track m.monthKey) {
+              <div class="month-column">
+                <div class="bar-pair">
+                  <!-- Revenue bar -->
+                  <div
+                    class="trend-bar bar-rev"
+                    [style.height.%]="getBarHeight(m.revenue, maxMonthlyAmount(summary))"
+                    [title]="'Revenue: ' + m.revenue"
+                  ></div>
+                  <!-- Expense bar -->
+                  <div
+                    class="trend-bar bar-exp"
+                    [style.height.%]="getBarHeight(m.expense, maxMonthlyAmount(summary))"
+                    [title]="'OPEX: ' + m.expense"
+                  ></div>
+                </div>
+                <span class="month-lbl">{{ m.monthLabel }}</span>
+                <span
+                  class="net-indicator"
+                  [class.positive]="m.netProfit >= 0"
+                  [class.negative]="m.netProfit < 0"
+                >
+                  {{ m.netProfit >= 0 ? '+' : '' }}{{ formatK(m.netProfit) }}
+                </span>
+              </div>
+            }
+          </div>
+        </div>
+
+        <!-- OPEX Category Breakdown -->
+        <div class="breakdown-panel">
+          <div class="panel-head">
+            <div class="panel-title-group">
+              <span class="panel-title">Expense Distribution</span>
+              <span class="panel-subtitle">Top operational cost drivers</span>
+            </div>
+          </div>
+
+          <div class="breakdown-list">
+            @if (expenseBreakdowns(summary).length === 0) {
+              <p class="empty-breakdown">No operational expenses recorded yet.</p>
+            } @else {
+              @for (cat of expenseBreakdowns(summary); track cat.category) {
+                <div class="breakdown-item">
+                  <div class="item-info">
+                    <span class="cat-name">{{ cat.category }}</span>
+                    <span class="cat-amount">{{ cat.amount | inrCurrency }} ({{ cat.percentage }}%)</span>
+                  </div>
+                  <div class="cat-progress-bg">
+                    <div class="cat-progress-fill" [style.width.%]="cat.percentage"></div>
+                  </div>
+                </div>
+              }
+            }
+          </div>
+        </div>
+      </div>
+    }
+
+    <!-- Bookkeeping Ledger Section -->
+    <section class="ledger-section">
+      <div class="ledger-header">
+        <div class="ledger-title-group">
+          <h2 class="section-title">Transactions Ledger</h2>
+          <span class="badge badge-subtle">{{ filteredTransactions().length }} entries</span>
+        </div>
+
+        <div class="ledger-tools">
+          <!-- Search -->
+          <div class="search-input-box">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="11" cy="11" r="8" />
+              <line x1="21" y1="21" x2="16.65" y2="16.65" />
+            </svg>
+            <input
+              type="text"
+              placeholder="Filter client, vendor, invoice #..."
+              [(ngModel)]="searchQuery"
+              (ngModelChange)="onFilterChange()"
+            />
+          </div>
+
+          <!-- Type Filter -->
+          <select [(ngModel)]="filterType" (ngModelChange)="onFilterChange()" class="select-filter">
+            <option value="">All Types</option>
+            <option [value]="1">Revenue / Income</option>
+            <option [value]="2">Expense / OPEX</option>
+          </select>
+
+          <!-- Status Filter -->
+          <select [(ngModel)]="filterStatus" (ngModelChange)="onFilterChange()" class="select-filter">
+            <option value="">All Statuses</option>
+            <option [value]="1">Paid</option>
+            <option [value]="2">Pending</option>
+            <option [value]="3">Overdue</option>
+            <option [value]="4">Cancelled</option>
+          </select>
+
+          <!-- CSV Export -->
+          <button
+            type="button"
+            class="btn btn-outline btn-sm"
+            (click)="exportTransactionsCsv()"
+            title="Export filtered transactions as CSV"
+          >
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+              <polyline points="7 10 12 15 17 10" />
+              <line x1="12" y1="15" x2="12" y2="3" />
+            </svg>
+            <span>Export CSV</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Ledger Table -->
+      <div class="table-responsive">
+        <table class="ledger-table">
+          <thead>
+            <tr>
+              <th>Date & Ref</th>
+              <th>Counterparty / Entity</th>
+              <th>Category</th>
+              <th>Status</th>
+              <th>Tax & Base</th>
+              <th class="text-right">Total Amount</th>
+              <th class="text-center">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            @if (filteredTransactions().length === 0) {
+              <tr>
+                <td colspan="7" class="table-empty-row">
+                  <p>No transactions match your active filters.</p>
+                </td>
+              </tr>
+            } @else {
+              @for (t of filteredTransactions(); track t.id) {
+                <tr class="ledger-row">
+                  <!-- Date & Ref -->
+                  <td>
+                    <div class="cell-main">{{ t.transactionDate | date:'mediumDate' }}</div>
+                    <div class="cell-sub">
+                      @if (t.invoiceNumber) {
+                        <span class="inv-chip">{{ t.invoiceNumber }}</span>
+                      } @else {
+                        <span>No ref</span>
+                      }
+                    </div>
+                  </td>
+
+                  <!-- Counterparty & Business -->
+                  <td>
+                    <div class="cell-main font-medium">{{ t.counterparty }}</div>
+                    <div class="cell-sub">
+                      <span class="entity-pill">{{ t.businessName }}</span>
+                      @if (t.paymentMethod) {
+                        <span class="method-chip">• {{ t.paymentMethod }}</span>
+                      }
+                    </div>
+                  </td>
+
+                  <!-- Category -->
+                  <td>
+                    <span class="category-chip" [class.cat-income]="t.type === 1" [class.cat-expense]="t.type === 2">
+                      {{ t.category }}
+                    </span>
+                    @if (t.description) {
+                      <div class="cell-notes" [title]="t.description">{{ t.description }}</div>
+                    }
+                  </td>
+
+                  <!-- Payment Status -->
+                  <td>
+                    <div class="status-cell">
+                      <span
+                        class="status-chip"
+                        [class.status-paid]="t.paymentStatus === 1"
+                        [class.status-pending]="t.paymentStatus === 2"
+                        [class.status-overdue]="t.paymentStatus === 3"
+                        [class.status-cancelled]="t.paymentStatus === 4"
+                      >
+                        {{ t.paymentStatusName }}
+                      </span>
+                      @if (t.paymentStatus === 2 && t.dueDate) {
+                        <span class="due-date">Due {{ t.dueDate | date:'shortDate' }}</span>
+                      }
+                    </div>
+                  </td>
+
+                  <!-- Tax & Base -->
+                  <td>
+                    <div class="cell-main" [class.income-sensitive]="t.type === 1">{{ t.amount | inrCurrency }}</div>
+                    <div class="cell-sub tax-info" [class.income-sensitive]="t.type === 1">
+                      Tax ({{ t.taxRatePercent }}%): {{ t.taxAmount | inrCurrency }}
+                    </div>
+                  </td>
+
+                  <!-- Total Amount -->
+                  <td class="text-right">
+                    <div
+                      class="amount-display font-semibold"
+                      [class.text-income]="t.type === 1"
+                      [class.text-expense]="t.type === 2"
+                      [class.income-sensitive]="t.type === 1"
+                    >
+                      {{ t.type === 1 ? '+' : '-' }}{{ t.totalAmount | inrCurrency }}
+                    </div>
+                  </td>
+
+                  <!-- Actions -->
+                  <td class="text-center actions-col">
+                    <div class="action-buttons-row">
+                      @if (t.paymentStatus === 2 || t.paymentStatus === 3) {
+                        <button
+                          type="button"
+                          class="btn-icon btn-action-paid"
+                          (click)="markAsPaid(t)"
+                          title="Mark as Paid"
+                        >
+                          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5">
+                            <polyline points="20 6 9 17 4 12" />
+                          </svg>
+                        </button>
+                      }
+                      <button
+                        type="button"
+                        class="btn-icon"
+                        (click)="openEditTxnModal(t)"
+                        title="Edit transaction"
+                      >
+                        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2">
+                          <path d="M12 20h9" />
+                          <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" />
+                        </svg>
+                      </button>
+                      <button
+                        type="button"
+                        class="btn-icon btn-icon-danger"
+                        (click)="deleteTransaction(t.id)"
+                        title="Delete transaction"
+                      >
+                        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2">
+                          <polyline points="3 6 5 6 21 6" />
+                          <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+                        </svg>
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              }
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+  }
+
+  <!-- Modal: Create / Edit Business -->
+  @if (showBusinessModal()) {
+    <div class="modal-backdrop" (click)="closeBusinessModal()">
+      <div class="modal-panel" (click)="$event.stopPropagation()">
+        <div class="modal-head">
+          <h2 class="modal-title">
+            {{ editingBusiness() ? 'Edit Venture: ' + editingBusiness()?.name : 'Register New Business Venture' }}
+          </h2>
+          <button type="button" class="btn-close" (click)="closeBusinessModal()">×</button>
+        </div>
+
+        <div class="modal-body">
+          <div class="form-row">
+            <div class="form-group flex-1">
+              <label>Business Name <span class="req">*</span></label>
+              <input
+                type="text"
+                [(ngModel)]="businessForm.name"
+                placeholder="e.g. Acme Studio, Nexus SaaS"
+                class="form-control"
+              />
+            </div>
+            <div class="form-group flex-1">
+              <label>Legal Entity Name</label>
+              <input
+                type="text"
+                [(ngModel)]="businessForm.legalName"
+                placeholder="e.g. Acme Technologies LLP"
+                class="form-control"
+              />
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group flex-1">
+              <label>Business Type</label>
+              <select [(ngModel)]="businessForm.type" class="form-control">
+                <option [value]="1">Freelance / Solo</option>
+                <option [value]="2">Agency / Studio</option>
+                <option [value]="3">SaaS / Tech Product</option>
+                <option [value]="4">E-Commerce</option>
+                <option [value]="5">Consulting & Advisory</option>
+                <option [value]="6">Retail / Trading</option>
+                <option [value]="7">Services</option>
+                <option [value]="8">Manufacturing</option>
+                <option [value]="9">Other</option>
+              </select>
+            </div>
+            <div class="form-group flex-1">
+              <label>Operating Currency</label>
+              <select [(ngModel)]="businessForm.currency" class="form-control">
+                <option value="INR">INR (₹)</option>
+                <option value="USD">USD ($)</option>
+                <option value="EUR">EUR (€)</option>
+                <option value="GBP">GBP (£)</option>
+                <option value="AED">AED (AED)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group flex-1">
+              <label>GSTIN / Tax Registration ID</label>
+              <input
+                type="text"
+                [(ngModel)]="businessForm.taxId"
+                placeholder="e.g. 27AABCB1234F1Z5"
+                class="form-control"
+              />
+            </div>
+            <div class="form-group flex-1">
+              <label>Brand Badge Color</label>
+              <div class="color-picker-row">
+                @for (col of brandColors; track col) {
+                  <button
+                    type="button"
+                    class="color-swatch"
+                    [style.backgroundColor]="col"
+                    [class.selected]="businessForm.color === col"
+                    (click)="businessForm.color = col"
+                  ></button>
+                }
+              </div>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label>Description / Notes</label>
+            <textarea
+              [(ngModel)]="businessForm.description"
+              rows="2"
+              placeholder="Primary services, clients, or domain focus..."
+              class="form-control"
+            ></textarea>
+          </div>
+
+          @if (editingBusiness()) {
+            <div class="danger-zone">
+              <span class="danger-title">Delete this business</span>
+              <p class="danger-desc">
+                Permanently deletes this business entity and all associated income/expense records.
+              </p>
+              <button
+                type="button"
+                class="btn btn-danger btn-sm"
+                (click)="deleteBusiness(editingBusiness()!.id)"
+              >
+                Delete Venture
+              </button>
+            </div>
+          }
+        </div>
+
+        <div class="modal-foot">
+          <button type="button" class="btn btn-secondary" (click)="closeBusinessModal()">Cancel</button>
+          <button
+            type="button"
+            class="btn btn-primary"
+            [disabled]="!businessForm.name.trim()"
+            (click)="saveBusiness()"
+          >
+            {{ editingBusiness() ? 'Update Business' : 'Create Business' }}
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- Modal: Record / Edit Transaction -->
+  @if (showTxnModal()) {
+    <div class="modal-backdrop" (click)="closeTxnModal()">
+      <div class="modal-panel modal-lg" (click)="$event.stopPropagation()">
+        <div class="modal-head">
+          <h2 class="modal-title">
+            {{ editingTxn() ? 'Edit Business Transaction' : 'Record Business Transaction' }}
+          </h2>
+          <button type="button" class="btn-close" (click)="closeTxnModal()">×</button>
+        </div>
+
+        <div class="modal-body">
+          <!-- Type toggle -->
+          <div class="txn-type-toggle">
+            <button
+              type="button"
+              class="toggle-btn"
+              [class.active-income]="txnForm.type === 1"
+              (click)="setTxnType(1)"
+            >
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5">
+                <line x1="12" y1="19" x2="12" y2="5" />
+                <polyline points="5 12 12 5 19 12" />
+              </svg>
+              <span>Client Revenue / Inflow</span>
+            </button>
+            <button
+              type="button"
+              class="toggle-btn"
+              [class.active-expense]="txnForm.type === 2"
+              (click)="setTxnType(2)"
+            >
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5">
+                <line x1="12" y1="5" x2="12" y2="19" />
+                <polyline points="19 12 12 19 5 12" />
+              </svg>
+              <span>Business Expense / OPEX</span>
+            </button>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group flex-1">
+              <label>Assign to Business <span class="req">*</span></label>
+              <select [(ngModel)]="txnForm.businessId" class="form-control">
+                @for (b of businesses(); track b.id) {
+                  <option [value]="b.id">{{ b.name }} ({{ b.currency }})</option>
+                }
+              </select>
+            </div>
+            <div class="form-group flex-1">
+              <label>Category <span class="req">*</span></label>
+              <select [(ngModel)]="txnForm.category" class="form-control">
+                @for (cat of currentCategories(); track cat) {
+                  <option [value]="cat">{{ cat }}</option>
+                }
+              </select>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group flex-1">
+              <label>Base Amount <span class="req">*</span></label>
+              <div class="input-with-prefix">
+                <span class="prefix-label">₹</span>
+                <input
+                  type="number"
+                  step="0.01"
+                  min="0"
+                  [(ngModel)]="txnForm.amount"
+                  (ngModelChange)="onTxnAmountOrTaxChange()"
+                  class="form-control"
+                  placeholder="0.00"
+                />
+              </div>
+            </div>
+
+            <div class="form-group flex-1">
+              <label>GST / Tax Rate %</label>
+              <select
+                [(ngModel)]="txnForm.taxRatePercent"
+                (ngModelChange)="onTxnAmountOrTaxChange()"
+                class="form-control"
+              >
+                <option [value]="0">0% (Nil / Exempt)</option>
+                <option [value]="5">5% GST</option>
+                <option [value]="12">12% GST</option>
+                <option [value]="18">18% GST (Standard)</option>
+                <option [value]="28">28% GST</option>
+              </select>
+            </div>
+
+            <div class="form-group flex-1">
+              <label>Calculated Total</label>
+              <div class="total-preview-box">
+                <strong>{{ calculateTotalPreview() | inrCurrency }}</strong>
+                <span class="sub-calc">Incl. {{ txnForm.taxAmount | inrCurrency }} Tax</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group flex-1">
+              <label>
+                {{ txnForm.type === 1 ? 'Client Name' : 'Vendor / Contractor' }}
+                <span class="req">*</span>
+              </label>
+              <input
+                type="text"
+                [(ngModel)]="txnForm.counterparty"
+                [placeholder]="txnForm.type === 1 ? 'e.g. Acme Corp, Jane Doe' : 'e.g. AWS, Figma, Landlord'"
+                class="form-control"
+              />
+            </div>
+            <div class="form-group flex-1">
+              <label>Invoice / Reference #</label>
+              <input
+                type="text"
+                [(ngModel)]="txnForm.invoiceNumber"
+                placeholder="e.g. INV-2026-0042, PO-102"
+                class="form-control"
+              />
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group flex-1">
+              <label>Transaction Date <span class="req">*</span></label>
+              <input type="date" [(ngModel)]="txnForm.transactionDate" class="form-control" />
+            </div>
+            <div class="form-group flex-1">
+              <label>Due Date (For Receivables/Payables)</label>
+              <input type="date" [(ngModel)]="txnForm.dueDate" class="form-control" />
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group flex-1">
+              <label>Payment Status</label>
+              <select [(ngModel)]="txnForm.paymentStatus" class="form-control">
+                <option [value]="1">Paid</option>
+                <option [value]="2">Pending / Awaiting</option>
+                <option [value]="3">Overdue</option>
+                <option [value]="4">Cancelled</option>
+              </select>
+            </div>
+            <div class="form-group flex-1">
+              <label>Payment Method</label>
+              <select [(ngModel)]="txnForm.paymentMethod" class="form-control">
+                <option value="Bank Transfer (NEFT/IMPS)">Bank Transfer (NEFT/IMPS)</option>
+                <option value="UPI">UPI</option>
+                <option value="Credit Card">Credit Card</option>
+                <option value="Stripe / Razorpay">Stripe / Razorpay</option>
+                <option value="Cash">Cash</option>
+                <option value="Cheque">Cheque</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label>Description / Line Item Notes</label>
+            <textarea
+              [(ngModel)]="txnForm.description"
+              rows="2"
+              placeholder="Service deliverables, milestone details, or vendor notes..."
+              class="form-control"
+            ></textarea>
+          </div>
+        </div>
+
+        <div class="modal-foot">
+          <button type="button" class="btn btn-secondary" (click)="closeTxnModal()">Cancel</button>
+          <button
+            type="button"
+            class="btn btn-primary"
+            [disabled]="!txnForm.businessId || !txnForm.counterparty.trim() || txnForm.amount <= 0"
+            (click)="saveTransaction()"
+          >
+            {{ editingTxn() ? 'Update Entry' : 'Save Transaction' }}
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+</div>

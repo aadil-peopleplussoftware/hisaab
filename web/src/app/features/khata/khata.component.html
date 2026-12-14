@@ -1,0 +1,1084 @@
+<div class="goals-page khata-page">
+  <!-- Header & Top Actions (Matching Dreams & Goals / Transactions) -->
+  <div class="page-header no-print">
+    <div class="header-titles">
+      <div class="title-with-badge">
+        <h1 class="page-title">Local Khata & Len-Den</h1>
+        <span class="header-badge">कच्चा-पक्का हिसाब</span>
+      </div>
+      <p class="subtitle">Complete Passbooks, Net Balance vs Accounts, and Shopping/Trip Expense Reconciliation</p>
+    </div>
+
+    <div class="header-actions">
+      <button type="button" class="btn-console-pill" (click)="importSampleSheetData()" [disabled]="loading()" title="Import pre-configured data">
+        ⚡ Import Sheet
+      </button>
+      <button type="button" class="btn-console-pill danger-outline" (click)="confirmClearAllData()" [disabled]="loading()" title="Clear all local khata data">
+        🗑️ Reset All
+      </button>
+      @if (activeTab() === 'parties') {
+        <button type="button" class="btn-primary" (click)="openNewPartyModal()">
+          <span class="btn-icon">＋</span> New Person Khata
+        </button>
+      } @else if (activeTab() === 'liquidity') {
+        <button type="button" class="btn-primary" (click)="openAddAccountModal()">
+          <span class="btn-icon">＋</span> Add Bank/Share A/c
+        </button>
+      } @else if (activeTab() === 'events') {
+        <button type="button" class="btn-primary" (click)="openNewEventModal()">
+          <span class="btn-icon">＋</span> New Shopping Trip
+        </button>
+      }
+    </div>
+  </div>
+
+  <!-- KPI Summary Stat Cards (Clean 4-Card Row matching Goals / Transactions) -->
+  <div class="summary-grid">
+    <app-stat-card
+      title="Total Dena Hai (Payable)"
+      [amount]="summary()?.totalDenaHai || 0"
+      [subtitle]="(summary()?.payableCount ?? 0) + ' Accounts • Lenders & family debts to repay'"
+      variant="expense"
+    />
+    <app-stat-card
+      title="Total Lena Hai (Receivable)"
+      [amount]="summary()?.totalLenaHai || 0"
+      [subtitle]="(summary()?.receivableCount ?? 0) + ' Accounts • Money lent to collect'"
+      variant="income"
+    />
+    <app-stat-card
+      title="Net Balance Position"
+      [amount]="summary()?.netBalance || 0"
+      subtitle="Surplus or Net Debt to clear"
+      variant="neutral"
+    />
+    <div class="stat-card settled-kpi-card" (click)="setPartyStatusFilter('SETTLED')" style="cursor: pointer;" title="Click to view all closed/settled accounts">
+      <div class="stat-header">
+        <span class="stat-title">Closed / Settled (हिसाब चुकता)</span>
+      </div>
+      <div class="stat-amount text-success">
+        {{ summary()?.settledCount || 0 }} Accounts
+      </div>
+      <div class="stat-subtitle">Click to view settled history</div>
+    </div>
+  </div>
+
+  <!-- Section Navigation Tabs -->
+  <nav class="main-nav-tabs no-print">
+    <button
+      type="button"
+      class="nav-tab-btn"
+      [class.active]="activeTab() === 'parties'"
+      (click)="setActiveTab('parties')">
+      <span class="nav-tab-icon">👥</span>
+      <span>Party Ledgers (व्यक्तिगत खाते)</span>
+      <span class="nav-tab-badge">{{ parties().length }}</span>
+    </button>
+
+    <button
+      type="button"
+      class="nav-tab-btn"
+      [class.active]="activeTab() === 'liquidity'"
+      (click)="setActiveTab('liquidity')">
+      <span class="nav-tab-icon">🏦</span>
+      <span>Settlement & Liquidity (Image 1 Engine)</span>
+      @if (liquidityData(); as liq) {
+        <span class="nav-tab-badge warning">In-Hand ₹{{ liq.finalInHand | number:'1.0-0' }}</span>
+      }
+    </button>
+
+    <button
+      type="button"
+      class="nav-tab-btn"
+      [class.active]="activeTab() === 'events'"
+      (click)="setActiveTab('events')">
+      <span class="nav-tab-icon">🛍️</span>
+      <span>Shopping & Local Kharcha (Image 2)</span>
+      <span class="nav-tab-badge">{{ events().length }}</span>
+    </button>
+  </nav>
+
+  <!-- Alert Notification Banner -->
+  @if (alertMessage()) {
+    <div class="alert-banner" [class.success]="alertType() === 'success'" [class.error]="alertType() === 'error'">
+      <div class="alert-left">
+        <span>{{ alertType() === 'success' ? '✅' : '⚠️' }}</span>
+        <span>{{ alertMessage() }}</span>
+      </div>
+      <button type="button" class="close-alert" (click)="alertMessage.set(null)">✕</button>
+    </div>
+  }
+
+  <!-- TAB 1: PARTIES & PASSBOOKS -->
+  @if (activeTab() === 'parties') {
+    <section class="tab-content">
+      <!-- Unified Filters & Toolbar (Matches Image 2 Goals Toolbar Structure) -->
+      <div class="toolbar card no-print">
+        <!-- Status Tabs (Top Row) -->
+        <div class="status-tabs">
+          <button
+            type="button"
+            class="tab-btn"
+            [class.active]="partyStatusFilter() === 'ACTIVE'"
+            (click)="setPartyStatusFilter('ACTIVE')">
+            Active Accounts ({{ summary()?.activeCount ?? 0 }})
+          </button>
+          <button
+            type="button"
+            class="tab-btn"
+            [class.active]="partyStatusFilter() === 'SETTLED'"
+            (click)="setPartyStatusFilter('SETTLED')">
+            Closed / Settled ({{ summary()?.settledCount ?? 0 }})
+          </button>
+          <button
+            type="button"
+            class="tab-btn"
+            [class.active]="partyStatusFilter() === 'ALL'"
+            (click)="setPartyStatusFilter('ALL')">
+            All ({{ summary()?.totalParties ?? 0 }})
+          </button>
+        </div>
+
+        <!-- Filter Controls (Bottom Row) -->
+        <div class="filter-controls">
+          <div class="search-wrap">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="11" cy="11" r="8"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+            <input
+              type="text"
+              class="search-input"
+              placeholder="Search person by name, phone, or remark..."
+              [ngModel]="searchQuery()"
+              (ngModelChange)="onSearchChange($event)"
+            />
+            @if (searchQuery()) {
+              <button type="button" class="clear-search" (click)="onSearchChange('')">✕</button>
+            }
+          </div>
+
+          <div class="filter-pills">
+            <button
+              type="button"
+              class="pill-btn"
+              [class.active]="partyFilter() === 'ALL'"
+              (click)="setPartyFilter('ALL')">
+              All Types ({{ statusParties().length }})
+            </button>
+            <button
+              type="button"
+              class="pill-btn pill-danger"
+              [class.active]="partyFilter() === 'Payable'"
+              (click)="setPartyFilter('Payable')">
+              🔴 Dena Hai (Payable) ({{ payableCount() }})
+            </button>
+            <button
+              type="button"
+              class="pill-btn pill-success"
+              [class.active]="partyFilter() === 'Receivable'"
+              (click)="setPartyFilter('Receivable')">
+              🟢 Lena Hai (Receivable) ({{ receivableCount() }})
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Parties Grid -->
+      @if (loading() && parties().length === 0) {
+        <div class="empty-state card">
+          <div class="spinner"></div>
+          <p>Loading personal ledgers...</p>
+        </div>
+      } @else if (filteredParties().length === 0) {
+        <div class="empty-state card">
+          <div class="empty-icon">{{ partyStatusFilter() === 'SETTLED' ? '🏁' : '📂' }}</div>
+          <h3>{{ partyStatusFilter() === 'SETTLED' ? 'No Settled Accounts Found' : 'No Active Accounts Found' }}</h3>
+          <p>
+            @if (partyStatusFilter() === 'SETTLED') {
+              Accounts that are marked as settled (हिसाब चुकता) or fully cleared will appear here.
+            } @else {
+              Create your first person's khata or click "Import Sheet" above to load Junaid, Mosin, and other loans.
+            }
+          </p>
+          @if (partyStatusFilter() === 'SETTLED') {
+            <button type="button" class="btn-primary" (click)="setPartyStatusFilter('ACTIVE')">View Active Accounts</button>
+          } @else {
+            <button type="button" class="btn-primary" (click)="openNewPartyModal()">+ Create Khata</button>
+          }
+        </div>
+      } @else {
+        <div class="parties-grid">
+          @for (party of filteredParties(); track party.id) {
+            <div class="khata-card card" [class.is-payable]="party.type === 'Payable'" [class.is-receivable]="party.type === 'Receivable'" [class.is-settled]="party.isSettled" (click)="openPartyPassbook(party.id)">
+              <!-- Card Header -->
+              <div class="card-header">
+                <div class="header-left">
+                  <div class="party-avatar" [class.payable]="party.type === 'Payable'" [class.receivable]="party.type === 'Receivable'">
+                    {{ party.name.substring(0, 2).toUpperCase() }}
+                  </div>
+                  <div class="party-titles">
+                    <h3 class="party-name">{{ party.name }}</h3>
+                    <span class="party-subtitle">{{ party.category || 'General' }} &bull; {{ party.entriesCount }} transactions</span>
+                  </div>
+                </div>
+                <div class="header-right">
+                  <span class="badge" [class.badge-danger]="party.type === 'Payable'" [class.badge-success]="party.type === 'Receivable'">
+                    {{ party.type === 'Payable' ? 'Dena Hai' : 'Lena Hai' }}
+                  </span>
+                  @if (party.isSettled) {
+                    <span class="status-pill status-achieved">🏁 Settled</span>
+                  } @else if (party.netPending === 0 && party.entriesCount > 0) {
+                    <span class="status-pill status-paused">✨ ₹0 Clear</span>
+                  } @else {
+                    <span class="status-pill status-progress">🟢 Active</span>
+                  }
+                </div>
+              </div>
+
+              <!-- Amounts Grid (Matches Goals amounts-grid) -->
+              <div class="amounts-grid">
+                <div class="amount-box">
+                  <span class="amount-lbl">Mila (IN)</span>
+                  <span class="amount-val text-green">{{ party.totalIn | inrCurrency }}</span>
+                </div>
+                <div class="amount-box">
+                  <span class="amount-lbl">Diya (OUT)</span>
+                  <span class="amount-val text-danger">{{ party.totalOut | inrCurrency }}</span>
+                </div>
+                <div class="amount-box highlight">
+                  <span class="amount-lbl">Net Pending</span>
+                  <span class="amount-val font-bold" [class.text-danger]="!party.isSettled && party.type === 'Payable'" [class.text-success]="!party.isSettled && party.type === 'Receivable'" [class.text-settled]="party.isSettled">
+                    {{ party.isSettled ? '✓ Chukta' : (party.netPending | inrCurrency) }}
+                  </span>
+                </div>
+              </div>
+
+              <!-- Notes Preview if available -->
+              @if (party.notes) {
+                <div class="note-preview">
+                  <span class="note-text">📝 {{ party.notes }}</span>
+                </div>
+              }
+
+              <!-- Card Footer (Matches Goals card-footer) -->
+              <div class="card-footer" (click)="$event.stopPropagation()">
+                <div class="footer-left">
+                  <button type="button" class="btn-detail" (click)="openPartyPassbook(party.id)">
+                    {{ party.isSettled ? 'View Passbook →' : 'Passbook →' }}
+                  </button>
+                  @if (!party.isSettled && party.netPending === 0 && party.entriesCount > 0) {
+                    <button type="button" class="btn-quick-settle" (click)="toggleSettleParty(party, $event)" title="Mark account as settled">
+                      ✓ Settle
+                    </button>
+                  }
+                </div>
+
+                <div class="footer-right">
+                  @if (party.isSettled) {
+                    <button type="button" class="icon-action-btn" (click)="toggleSettleParty(party, $event)" title="Reopen Khata (खाता दोबारा चालू करें)">
+                      🔄
+                    </button>
+                  } @else {
+                    <button type="button" class="icon-action-btn" (click)="toggleSettleParty(party, $event)" title="Mark as Settled / Close Khata">
+                      ✓
+                    </button>
+                  }
+                  <button type="button" class="icon-action-btn" (click)="openEditPartyModal(party)" title="Edit Person Details">
+                    ✏️
+                  </button>
+                  <button type="button" class="icon-action-btn btn-del" (click)="deleteParty(party)" title="Delete Khata">
+                    🗑️
+                  </button>
+                </div>
+              </div>
+            </div>
+          }
+        </div>
+      }
+    </section>
+  }
+
+  <!-- TAB 2: LIQUIDITY HUB & SETTLEMENT ENGINE (Matches Image 1) -->
+  @if (activeTab() === 'liquidity') {
+    <section class="tab-content">
+      @if (liquidityData(); as liq) {
+        <!-- Hero Settlement Banner matching Image 1 Calculations -->
+        <div class="settlement-hero card">
+          <div class="hero-top">
+            <div class="hero-badge-tag">Image 1 • Liquidity Reconciliation Hub</div>
+            <h2 class="hero-title">Live Settlement & Cash In-Hand ("Jajuke")</h2>
+            <p class="hero-desc">Formula: Total Available Balance (Bank + Share) − Total Dena Hai − Buffer Adjustments = Final In-Hand Cash</p>
+          </div>
+
+          <div class="formula-pipeline">
+            <div class="pipeline-step">
+              <span class="step-lbl">1. Available Funds</span>
+              <span class="step-val text-primary">{{ liq.totalBalance | inrCurrency }}</span>
+              <span class="step-sub">Bank ({{ liq.totalBank | inrCurrency }}) + Share ({{ liq.totalShare | inrCurrency }})</span>
+            </div>
+            <div class="pipeline-operator">−</div>
+            <div class="pipeline-step">
+              <span class="step-lbl">2. Total Dena Hai</span>
+              <span class="step-val text-danger">{{ liq.totalDenaHai | inrCurrency }}</span>
+              <span class="step-sub">All active payable accounts</span>
+            </div>
+            <div class="pipeline-operator">=</div>
+            <div class="pipeline-step">
+              <span class="step-lbl">3. Baki A/C Surplus</span>
+              <span class="step-val text-warning">{{ liq.bakiAc | inrCurrency }}</span>
+              <span class="step-sub">Surplus before deductions</span>
+            </div>
+            <div class="pipeline-operator">−</div>
+            <div class="pipeline-step">
+              <span class="step-lbl">4. Adjustments</span>
+              <div class="adj-input-wrapper">
+                <span>₹</span>
+                <input
+                  type="number"
+                  class="adj-input"
+                  [ngModel]="userAdjustment()"
+                  (ngModelChange)="onAdjustmentChange($event)"
+                  placeholder="e.g. 27800" />
+              </div>
+              <span class="step-sub">Misc / Buffer deductions</span>
+            </div>
+            <div class="pipeline-operator">=</div>
+            <div class="pipeline-step highlight">
+              <span class="step-lbl">5. Final In-Hand (Jajuke)</span>
+              <span class="step-val text-final-success">{{ liq.finalInHand | inrCurrency }}</span>
+              <span class="step-sub">Net clear cash in your hand</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Two Column Comparison Grid -->
+        <div class="liquidity-two-col">
+          <!-- Left Column: Pending Debts Breakdown (Dena Hai) -->
+          <div class="col-card card">
+            <div class="col-header">
+              <div>
+                <h3>🔴 Total Dena Hai Breakdown</h3>
+                <span class="col-subtitle">People you owe money to (Sum: {{ liq.totalDenaHai | inrCurrency }})</span>
+              </div>
+            </div>
+
+            <div class="debts-list">
+              @for (debt of liq.debtsBreakdown; track debt.id) {
+                <div class="debt-row">
+                  <div class="debt-info">
+                    <span class="debt-avatar">👤</span>
+                    <div>
+                      <span class="debt-name">{{ debt.name }}</span>
+                      <span class="debt-tag">{{ debt.type === 'Payable' ? 'Dena Hai' : 'Lena Hai' }}</span>
+                    </div>
+                  </div>
+                  <span class="debt-amount text-danger font-mono">{{ debt.pending | inrCurrency }}</span>
+                </div>
+              }
+            </div>
+          </div>
+
+          <!-- Right Column: Bank Accounts & Share Portfolios -->
+          <div class="col-card card">
+            <div class="col-header">
+              <div>
+                <h3>🏦 Available Accounts & Wallets</h3>
+                <span class="col-subtitle">Liquid bank balances & stock accounts (Sum: {{ liq.totalBalance | inrCurrency }})</span>
+              </div>
+              <button type="button" class="btn-sm-primary" (click)="openAddAccountModal()">+ Add Account</button>
+            </div>
+
+            <div class="accounts-list">
+              @for (acc of liq.accounts; track acc.id) {
+                <div class="account-row">
+                  <div class="account-left">
+                    <span class="acc-icon-box">{{ acc.accountType === 'Share' ? '📈' : (acc.accountType === 'Bank' ? '🏦' : '💵') }}</span>
+                    <div>
+                      <span class="acc-name">{{ acc.accountName }}</span>
+                      <span class="acc-type">{{ acc.accountType }} @if (acc.notes) { • {{ acc.notes }} }</span>
+                    </div>
+                  </div>
+                  <div class="account-right">
+                    <span class="acc-balance font-mono">{{ acc.balance | inrCurrency }}</span>
+                    <button type="button" class="btn-action-icon" (click)="openEditAccountModal(acc)" title="Edit account">✏️</button>
+                    <button type="button" class="btn-action-icon btn-del-icon" (click)="deleteLiquidityAccount(acc.id)" title="Delete account">🗑️</button>
+                  </div>
+                </div>
+              }
+            </div>
+          </div>
+        </div>
+      }
+    </section>
+  }
+
+  <!-- TAB 3: SHOPPING & LOCAL KHARCHA (Matches Image 2) -->
+  @if (activeTab() === 'events') {
+    <section class="tab-content">
+      <!-- Event Selector Bar -->
+      <div class="event-selector-bar card">
+        <div class="selector-left">
+          <span class="sel-label">Active Trip / Event:</span>
+          <div class="sel-control-wrapper">
+            <select class="event-dropdown" [ngModel]="selectedEventId()" (ngModelChange)="selectEvent($event)">
+              @for (ev of events(); track ev.id) {
+                <option [value]="ev.id">{{ ev.title }} ({{ ev.date | date:'dd MMM yyyy' }})</option>
+              }
+            </select>
+          </div>
+          @if (currentEvent(); as ev) {
+            <div class="trip-quick-actions">
+              <button type="button" class="btn-trip-action" (click)="openEditEventModal(ev)" title="Edit Trip Details">
+                <span>✏️</span> Edit Trip
+              </button>
+              <button type="button" class="btn-trip-action btn-trip-del" (click)="deleteCurrentEvent()" title="Delete Trip">
+                <span>🗑️</span> Delete Trip
+              </button>
+            </div>
+          }
+        </div>
+        <button type="button" class="btn-primary" (click)="openNewEventModal()">
+          <span class="btn-plus">+</span> Create New Shopping Trip
+        </button>
+      </div>
+
+      @if (currentEvent(); as ev) {
+        <!-- Event Hero Totals matching Image 2 (Responsive Wide-Screen Layout) -->
+        <div class="event-hero-grid">
+          <!-- Card 1: Funds Pooled -->
+          <div class="card stat-card fund-card">
+            <div class="card-icon icon-blue">💰</div>
+            <div class="card-info">
+              <span class="card-label">Funds Pooled (Mila)</span>
+              <span class="card-amount text-primary">{{ ev.totalFunds | inrCurrency }}</span>
+              <span class="card-sub">{{ ev.funds.length }} Contributors (Abba, Aadil)</span>
+            </div>
+          </div>
+
+          <!-- Card 2: Shopping Items -->
+          <div class="card stat-card shopping-card">
+            <div class="card-icon icon-purple">👗</div>
+            <div class="card-info">
+              <span class="card-label">Shopping Items Total</span>
+              <span class="card-amount text-danger">{{ ev.shoppingTotal | inrCurrency }}</span>
+              <span class="card-sub">Dresses, shirts, fabrics</span>
+            </div>
+          </div>
+
+          <!-- Card 3: Local Pocket Kharch -->
+          <div class="card stat-card petty-card">
+            <div class="card-icon icon-orange">🚕</div>
+            <div class="card-info">
+              <span class="card-label">Local Pocket Kharcha</span>
+              <span class="card-amount text-danger">{{ ev.localKharchTotal | inrCurrency }}</span>
+              <span class="card-sub">Train, nasta, hotel, auto</span>
+            </div>
+          </div>
+
+          <!-- Card 4: Cash Given -->
+          <div class="card stat-card cash-card">
+            <div class="card-icon icon-amber">🤝</div>
+            <div class="card-info">
+              <span class="card-label">Cash Given (Handover)</span>
+              <span class="card-amount text-danger">{{ ev.cashHandoverTotal | inrCurrency }}</span>
+              <span class="card-sub">Handed to Bushra / others</span>
+            </div>
+          </div>
+
+          <!-- Card 5: Grand Total Spent -->
+          <div class="card stat-card total-spent-card">
+            <div class="card-icon icon-dark">🧾</div>
+            <div class="card-info">
+              <span class="card-label">Grand Total Spent</span>
+              <span class="card-amount text-warning">{{ ev.totalSpent | inrCurrency }}</span>
+              <span class="card-sub">Shopping + Local + Handover</span>
+            </div>
+          </div>
+
+          <!-- Card 6: Remaining Cash In-Hand -->
+          <div class="card stat-card rem-card">
+            <div class="card-icon icon-emerald">✨</div>
+            <div class="card-info">
+              <span class="card-label">Remaining In-Hand Cash</span>
+              <span class="card-amount" [class.text-success]="ev.remainingBalance >= 0" [class.text-danger]="ev.remainingBalance < 0">
+                {{ ev.remainingBalance | inrCurrency }}
+              </span>
+              <span class="card-sub">{{ ev.remainingBalance >= 0 ? 'Surplus Cash Left' : 'Shortfall / Overspent' }}</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 3 Column Event Breakdown (Full Fluid Width for 25", 32", 55" Screens) -->
+        <div class="event-details-grid">
+          <!-- Column 1: Itemized Shopping List -->
+          <div class="col-card card shopping-column">
+            <div class="col-header">
+              <div class="col-title-group">
+                <div class="col-title-badge icon-purple">🛍️</div>
+                <div>
+                  <h3 class="col-main-title">Itemized Shopping List</h3>
+                  <span class="col-total-chip text-danger">{{ ev.shoppingTotal | inrCurrency }}</span>
+                </div>
+              </div>
+              <button type="button" class="btn-sm-primary" (click)="openAddItemModal('Shopping')">+ Add Item</button>
+            </div>
+
+            <div class="items-table-wrapper">
+              <table class="khata-table">
+                <thead>
+                  <tr>
+                    <th style="width: 45%;">Item Description</th>
+                    <th style="width: 20%;">For</th>
+                    <th style="width: 20%;" class="text-right">Amount</th>
+                    <th style="width: 15%;" class="text-center">Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (item of getItemsByType(ev, 'Shopping'); track item.id) {
+                    <tr class="table-row">
+                      <td class="item-name-cell">
+                        <strong>{{ item.description }}</strong>
+                      </td>
+                      <td>
+                        <span class="tag-beneficiary">{{ item.beneficiary || 'Family' }}</span>
+                      </td>
+                      <td class="text-right font-mono font-bold">{{ item.amount | inrCurrency }}</td>
+                      <td class="text-center actions-cell">
+                        <button type="button" class="btn-table-action" (click)="openEditItemModal(item)" title="Edit Item">✏️</button>
+                        <button type="button" class="btn-table-action btn-del" (click)="deleteEventItem(item.id)" title="Delete Item">🗑️</button>
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Column 2: Local Pocket Kharcha -->
+          <div class="col-card card petty-column">
+            <div class="col-header">
+              <div class="col-title-group">
+                <div class="col-title-badge icon-orange">🚕</div>
+                <div>
+                  <h3 class="col-main-title">Local Kharcha & Daily Pocket</h3>
+                  <span class="col-total-chip text-danger">{{ ev.localKharchTotal | inrCurrency }}</span>
+                </div>
+              </div>
+              <button type="button" class="btn-sm-primary" (click)="openAddItemModal('LocalKharch')">+ Quick Kharch</button>
+            </div>
+
+            <div class="items-table-wrapper">
+              <table class="khata-table">
+                <thead>
+                  <tr>
+                    <th style="width: 60%;">Expense Details</th>
+                    <th style="width: 25%;" class="text-right">Amount</th>
+                    <th style="width: 15%;" class="text-center">Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (item of getItemsByType(ev, 'LocalKharch'); track item.id) {
+                    <tr class="table-row">
+                      <td class="item-name-cell">{{ item.description }}</td>
+                      <td class="text-right font-mono font-bold text-danger">{{ item.amount | inrCurrency }}</td>
+                      <td class="text-center actions-cell">
+                        <button type="button" class="btn-table-action" (click)="openEditItemModal(item)" title="Edit Item">✏️</button>
+                        <button type="button" class="btn-table-action btn-del" (click)="deleteEventItem(item.id)" title="Delete Item">🗑️</button>
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Column 3: Fund Pool & Cash Handover -->
+          <div class="col-card card fund-column">
+            <div class="col-header">
+              <div class="col-title-group">
+                <div class="col-title-badge icon-emerald">💵</div>
+                <div>
+                  <h3 class="col-main-title">Contributors & Handover</h3>
+                  <span class="col-total-chip text-primary">Pool: {{ ev.totalFunds | inrCurrency }}</span>
+                </div>
+              </div>
+              <button type="button" class="btn-sm-primary" (click)="openAddFundModal()">+ Add Contributor</button>
+            </div>
+
+            <!-- Section: Contributors -->
+            <div class="sub-section">
+              <div class="sub-header-row">
+                <h4 class="sub-heading">Fund Contributors (Paisa Kisne Dala)</h4>
+                <span class="sub-badge">{{ ev.funds.length }} People</span>
+              </div>
+              <div class="contributors-list">
+                @for (fund of ev.funds; track fund.id) {
+                  <div class="contributor-item">
+                    <div class="contributor-left">
+                      <span class="c-avatar">👤</span>
+                      <span class="c-name">{{ fund.contributorName }}</span>
+                    </div>
+                    <div class="contributor-right">
+                      <span class="c-amt text-success font-mono font-bold">{{ fund.amount | inrCurrency }}</span>
+                      <button type="button" class="btn-table-action" (click)="openEditFundModal(fund)" title="Edit Contributor">✏️</button>
+                      <button type="button" class="btn-table-action btn-del" (click)="deleteFund(fund.id)" title="Delete Contributor">🗑️</button>
+                    </div>
+                  </div>
+                }
+              </div>
+            </div>
+
+            <!-- Section: Handover -->
+            <div class="sub-section mt-4">
+              <div class="sub-header-row">
+                <h4 class="sub-heading">Direct Handover (Cash Given)</h4>
+                <button type="button" class="btn-xs-link" (click)="openAddItemModal('CashHandover')">+ Add Handover</button>
+              </div>
+              <div class="contributors-list">
+                @for (item of getItemsByType(ev, 'CashHandover'); track item.id) {
+                  <div class="contributor-item handover">
+                    <div class="contributor-left">
+                      <span class="c-avatar handover-avatar">🤝</span>
+                      <div>
+                        <span class="c-name">{{ item.description }}</span>
+                        <span class="c-sub">{{ item.beneficiary || 'Cash Given' }}</span>
+                      </div>
+                    </div>
+                    <div class="contributor-right">
+                      <span class="c-amt text-danger font-mono font-bold">{{ item.amount | inrCurrency }}</span>
+                      <button type="button" class="btn-table-action" (click)="openEditItemModal(item)" title="Edit Handover">✏️</button>
+                      <button type="button" class="btn-table-action btn-del" (click)="deleteEventItem(item.id)" title="Delete Handover">🗑️</button>
+                    </div>
+                  </div>
+                }
+              </div>
+            </div>
+          </div>
+        </div>
+      }
+    </section>
+  }
+
+  <!-- MODAL: PARTY PASSBOOK DRAWER / MODAL -->
+  @if (activePartyDetail(); as p) {
+    <div class="modal-overlay" (click)="closePartyPassbook()">
+      <div class="passbook-drawer" (click)="$event.stopPropagation()">
+        <!-- Drawer Header -->
+        <div class="drawer-header">
+          <div class="party-drawer-title">
+            <div class="party-avatar-lg" [class.payable]="p.type === 'Payable'" [class.receivable]="p.type === 'Receivable'">
+              {{ p.name.substring(0, 2).toUpperCase() }}
+            </div>
+            <div>
+              <div class="flex-center gap-2">
+                <h2 class="drawer-name">{{ p.name }}</h2>
+                @if (p.isSettled) {
+                  <span class="status-pill status-achieved">🏁 Settled</span>
+                } @else {
+                  <span class="status-pill status-progress">🟢 Active</span>
+                }
+                <button type="button" class="btn-action-icon" (click)="openEditPartyModal(p)" title="Edit Person Details">✏️</button>
+                <button type="button" class="btn-action-icon btn-del-icon" (click)="deleteParty(p)" title="Delete Khata">🗑️</button>
+              </div>
+              <span class="drawer-phone">📞 {{ p.phone || 'No phone' }} • {{ p.category || 'Family' }}</span>
+            </div>
+          </div>
+
+          <div class="drawer-right-actions">
+            @if (p.isSettled) {
+              <button type="button" class="btn-drawer-reopen" (click)="toggleSettleParty(p)">
+                <span>🔄</span> Re-open Khata
+              </button>
+            } @else {
+              <button type="button" class="btn-drawer-settle" (click)="toggleSettleParty(p)">
+                <span>✓</span> Settle & Close Khata
+              </button>
+            }
+            <button type="button" class="btn-whatsapp" (click)="shareWhatsApp(p)">
+              <span>💬</span> WhatsApp Statement
+            </button>
+            <button type="button" class="btn-close-drawer" (click)="closePartyPassbook()">✕</button>
+          </div>
+        </div>
+
+        <!-- Running Balance Hero -->
+        <div class="passbook-balance-banner" [class.bg-danger-soft]="p.type === 'Payable'" [class.bg-success-soft]="p.type === 'Receivable'">
+          <div class="banner-stat">
+            <span class="banner-lbl">Total IN (Mila)</span>
+            <span class="banner-amt text-success">{{ p.totalIn | inrCurrency }}</span>
+          </div>
+          <div class="banner-divider">−</div>
+          <div class="banner-stat">
+            <span class="banner-lbl">Total OUT (Diya)</span>
+            <span class="banner-amt text-danger">{{ p.totalOut | inrCurrency }}</span>
+          </div>
+          <div class="banner-divider">=</div>
+          <div class="banner-stat highlight">
+            <span class="banner-lbl">Pending Net {{ p.type === 'Payable' ? 'Dena Hai' : 'Lena Hai' }}</span>
+            <span class="banner-amt" [class.text-danger]="p.type === 'Payable'" [class.text-success]="p.type === 'Receivable'">
+              {{ p.netPending | inrCurrency }}
+            </span>
+          </div>
+        </div>
+
+        <!-- Two Fast Action Buttons: IN (Green) vs OUT (Red) -->
+        <div class="entry-actions-row">
+          <button
+            type="button"
+            class="btn-entry-in"
+            [class.active]="entryFormType() === 'IN' && !editingEntryId()"
+            (click)="toggleEntryForm('IN')">
+            <span class="btn-icon">🟢</span>
+            <span class="btn-text">+ IN (Mila / Usne Diya)</span>
+          </button>
+
+          <button
+            type="button"
+            class="btn-entry-out"
+            [class.active]="entryFormType() === 'OUT' && !editingEntryId()"
+            (click)="toggleEntryForm('OUT')">
+            <span class="btn-icon">🔴</span>
+            <span class="btn-text">− OUT (Diya / Kharch Kiya)</span>
+          </button>
+        </div>
+
+        <!-- Quick Add / Edit Entry Form Inline -->
+        @if (entryFormType()) {
+          <div class="quick-entry-card card" [class.border-success]="entryFormType() === 'IN'" [class.border-danger]="entryFormType() === 'OUT'">
+            <div class="quick-form-title">
+              <span [class.text-success]="entryFormType() === 'IN'" [class.text-danger]="entryFormType() === 'OUT'">
+                {{ editingEntryId() ? '✏️ Edit Transaction Entry' : (entryFormType() === 'IN' ? '🟢 Add IN Entry (Paisa Aaya / Mila)' : '🔴 Add OUT Entry (Paisa Diya / Kharcha Kiya)') }}
+              </span>
+              <button type="button" class="btn-close-sm" (click)="cancelEntryForm()">✕</button>
+            </div>
+
+            <div class="form-grid">
+              <div class="form-group">
+                <label>Amount (₹) *</label>
+                <input
+                  type="number"
+                  class="form-control text-lg font-bold"
+                  placeholder="0.00"
+                  [(ngModel)]="newEntryAmount" />
+                <!-- Quick Amount Chips -->
+                <div class="quick-chips">
+                  <button type="button" (click)="newEntryAmount = 500">+500</button>
+                  <button type="button" (click)="newEntryAmount = 1000">+1k</button>
+                  <button type="button" (click)="newEntryAmount = 5000">+5k</button>
+                  <button type="button" (click)="newEntryAmount = 50000">+50k</button>
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label>Category Tag</label>
+                <select class="form-control" [(ngModel)]="newEntryCategory">
+                  <option value="Medical">Medical (दवाखाना)</option>
+                  <option value="Wedding">Wedding / Shadi</option>
+                  <option value="A/c Transfer">A/c Bank Transfer</option>
+                  <option value="Shopping">Shopping</option>
+                  <option value="Cash">Cash Handover</option>
+                  <option value="Advance">Advance</option>
+                  <option value="Food">Hotel / Food</option>
+                  <option value="Fund Received">Fund Received</option>
+                  <option value="General">General / Other</option>
+                </select>
+              </div>
+
+              <div class="form-group full-width">
+                <label>Remark / Note (e.g. 'medical', 'A/c junaid', 'Shadi muskan')</label>
+                <input
+                  type="text"
+                  class="form-control"
+                  placeholder="Enter description or purpose..."
+                  [(ngModel)]="newEntryRemark" />
+              </div>
+            </div>
+
+            <div class="form-actions">
+              <button type="button" class="btn-secondary" (click)="cancelEntryForm()">Cancel</button>
+              <button type="button" class="btn-primary" (click)="submitEntry(p.id)">
+                {{ editingEntryId() ? 'Update Entry' : ('Save ' + entryFormType() + ' Entry') }}
+              </button>
+            </div>
+          </div>
+        }
+
+        <!-- Passbook Entries Ledger Table -->
+        <div class="passbook-ledger-wrapper">
+          <div class="ledger-header-title">
+            <h3>Transaction Statement (खाता विवरणी)</h3>
+            <span class="ledger-count">{{ p.entries.length }} records</span>
+          </div>
+
+          @if (p.entries.length === 0) {
+            <div class="empty-state">
+              <p>No transactions yet. Click "+ IN" or "− OUT" to add your first transaction.</p>
+            </div>
+          } @else {
+            <table class="ledger-table">
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Type</th>
+                  <th>Category & Remark</th>
+                  <th class="text-right">Amount</th>
+                  <th class="text-right">Running Balance</th>
+                  <th class="text-center">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (e of p.entries; track e.id) {
+                  <tr>
+                    <td class="font-mono text-muted">{{ e.date | date:'dd MMM yyyy' }}</td>
+                    <td>
+                      <span class="badge" [class.badge-success]="e.entryType === 'IN'" [class.badge-danger]="e.entryType === 'OUT'">
+                        {{ e.entryType === 'IN' ? '+ IN' : '− OUT' }}
+                      </span>
+                    </td>
+                    <td>
+                      <div class="entry-desc">
+                        <span class="entry-cat">{{ e.category || 'General' }}</span>
+                        @if (e.remark) {
+                          <span class="entry-rem">{{ e.remark }}</span>
+                        }
+                      </div>
+                    </td>
+                    <td class="text-right font-mono font-bold" [class.text-success]="e.entryType === 'IN'" [class.text-danger]="e.entryType === 'OUT'">
+                      {{ e.entryType === 'IN' ? '+' : '−' }} {{ e.amount | inrCurrency }}
+                    </td>
+                    <td class="text-right font-mono font-bold">
+                      {{ e.runningBalance | inrCurrency }}
+                    </td>
+                    <td class="text-center actions-cell">
+                      <button type="button" class="btn-table-action" (click)="openEditEntry(e)" title="Edit entry">✏️</button>
+                      <button type="button" class="btn-table-action btn-del" (click)="deleteEntry(e.id, p.id)" title="Delete entry">🗑️</button>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          }
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- MODAL: CREATE / EDIT PARTY -->
+  @if (showCreatePartyModal() || editingPartyId()) {
+    <div class="modal-overlay" (click)="closePartyModal()">
+      <div class="modal-card card" (click)="$event.stopPropagation()">
+        <div class="modal-header">
+          <h3>{{ editingPartyId() ? 'Edit Person Khata (खाता बदलें)' : 'Create New Person Khata (नया खाता)' }}</h3>
+          <button type="button" class="btn-close-sm" (click)="closePartyModal()">✕</button>
+        </div>
+
+        <div class="modal-body">
+          <div class="form-group">
+            <label>Person Name *</label>
+            <input type="text" class="form-control" placeholder="e.g. Junaid Bhai, Mosin, Shahid Khan" [(ngModel)]="newPartyName" />
+          </div>
+
+          <div class="form-group">
+            <label>Mobile Number (optional)</label>
+            <input type="tel" class="form-control" placeholder="e.g. 9876543210" [(ngModel)]="newPartyPhone" />
+          </div>
+
+          <div class="form-group">
+            <label>Khata Direction *</label>
+            <div class="direction-select">
+              <label class="radio-label" [class.selected]="newPartyType === 'Payable'">
+                <input type="radio" name="ptype" value="Payable" [(ngModel)]="newPartyType" />
+                <span>🔴 Dena Hai (I borrowed / I have to pay)</span>
+              </label>
+              <label class="radio-label" [class.selected]="newPartyType === 'Receivable'">
+                <input type="radio" name="ptype" value="Receivable" [(ngModel)]="newPartyType" />
+                <span>🟢 Lena Hai (I lent / They have to pay me)</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label>Category</label>
+            <input type="text" class="form-control" placeholder="e.g. Family, Friend, Vendor, Business" [(ngModel)]="newPartyCategory" />
+          </div>
+
+          @if (!editingPartyId()) {
+            <div class="form-group">
+              <label>
+                Starting Amount (optional)
+                <small class="text-muted" style="margin-left: 0.4rem; font-weight: normal;">
+                  {{ newPartyType === 'Payable' ? '(Mila / IN - Udhaar liya)' : '(Diya / OUT - Udhaar diya)' }}
+                </small>
+              </label>
+              <input type="number" class="form-control" placeholder="0.00" [(ngModel)]="newPartyInitialAmount" />
+            </div>
+          }
+
+          <div class="form-group">
+            <label>Notes</label>
+            <textarea class="form-control" rows="2" placeholder="Any reminder or background..." [(ngModel)]="newPartyNotes"></textarea>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn-secondary" (click)="closePartyModal()">Cancel</button>
+          <button type="button" class="btn-primary" (click)="submitPartyForm()">
+            {{ editingPartyId() ? 'Update Khata' : 'Create Khata' }}
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- MODAL: ADD / EDIT LIQUIDITY ACCOUNT -->
+  @if (showAddAccountModal()) {
+    <div class="modal-overlay" (click)="showAddAccountModal.set(false)">
+      <div class="modal-card card" (click)="$event.stopPropagation()">
+        <div class="modal-header">
+          <h3>{{ editingAccountId() ? 'Edit Bank / Share Account' : 'Add Bank / Share Account' }}</h3>
+          <button type="button" class="btn-close-sm" (click)="showAddAccountModal.set(false)">✕</button>
+        </div>
+
+        <div class="modal-body">
+          <div class="form-group">
+            <label>Account Name *</label>
+            <input type="text" class="form-control" placeholder="e.g. Bank A/C 1, Share Trading Smallcap, Cash" [(ngModel)]="newAccountName" />
+          </div>
+
+          <div class="form-group">
+            <label>Account Type</label>
+            <select class="form-control" [(ngModel)]="newAccountType">
+              <option value="Bank">Bank Account</option>
+              <option value="Share">Share Trading / Demat</option>
+              <option value="Cash">Cash in Hand</option>
+              <option value="Other">Other Asset</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label>Current Available Balance (₹) *</label>
+            <input type="number" class="form-control text-lg font-bold" placeholder="0.00" [(ngModel)]="newAccountBalance" />
+          </div>
+
+          <div class="form-group">
+            <label>Notes</label>
+            <input type="text" class="form-control" placeholder="Optional remark..." [(ngModel)]="newAccountNotes" />
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn-secondary" (click)="showAddAccountModal.set(false)">Cancel</button>
+          <button type="button" class="btn-primary" (click)="submitAddAccount()">Save Account</button>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- MODAL: ADD / EDIT EVENT ITEM -->
+  @if (showAddItemModal()) {
+    <div class="modal-overlay" (click)="showAddItemModal.set(false)">
+      <div class="modal-card card" (click)="$event.stopPropagation()">
+        <div class="modal-header">
+          <h3>{{ editingItemId() ? 'Edit Expense Item' : ('Add ' + eventItemType + ' Expense') }}</h3>
+          <button type="button" class="btn-close-sm" (click)="showAddItemModal.set(false)">✕</button>
+        </div>
+
+        <div class="modal-body">
+          <div class="form-group">
+            <label>Item Type</label>
+            <select class="form-control" [(ngModel)]="eventItemType">
+              <option value="Shopping">Shopping Item</option>
+              <option value="LocalKharch">Local Pocket Kharcha (Train/Food)</option>
+              <option value="CashHandover">Cash Handover</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label>Description *</label>
+            <input type="text" class="form-control" placeholder="e.g. Burka, Train ticket, Hotel khana, Bushra ko diya" [(ngModel)]="newItemDesc" />
+          </div>
+
+          <div class="form-group">
+            <label>Amount (₹) *</label>
+            <input type="number" class="form-control text-lg font-bold" placeholder="0.00" [(ngModel)]="newItemAmount" />
+          </div>
+
+          <div class="form-group">
+            <label>Beneficiary / For Whom</label>
+            <input type="text" class="form-control" placeholder="e.g. Aadil, Abba, Bushra, Family" [(ngModel)]="newItemBeneficiary" />
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn-secondary" (click)="showAddItemModal.set(false)">Cancel</button>
+          <button type="button" class="btn-primary" (click)="submitEventItem()">
+            {{ editingItemId() ? 'Update Expense' : 'Save Expense' }}
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- MODAL: ADD / EDIT EVENT FUND -->
+  @if (showAddFundModal()) {
+    <div class="modal-overlay" (click)="showAddFundModal.set(false)">
+      <div class="modal-card card" (click)="$event.stopPropagation()">
+        <div class="modal-header">
+          <h3>{{ editingFundId() ? 'Edit Fund Contributor' : 'Add Fund Contributor' }}</h3>
+          <button type="button" class="btn-close-sm" (click)="showAddFundModal.set(false)">✕</button>
+        </div>
+
+        <div class="modal-body">
+          <div class="form-group">
+            <label>Contributor Name *</label>
+            <input type="text" class="form-control" placeholder="e.g. Abba ne dale, Aadil Khan" [(ngModel)]="newFundContributor" />
+          </div>
+
+          <div class="form-group">
+            <label>Amount (₹) *</label>
+            <input type="number" class="form-control text-lg font-bold" placeholder="0.00" [(ngModel)]="newFundAmount" />
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn-secondary" (click)="showAddFundModal.set(false)">Cancel</button>
+          <button type="button" class="btn-primary" (click)="submitEventFund()">
+            {{ editingFundId() ? 'Update Contributor' : 'Add Contribution' }}
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- MODAL: CREATE / EDIT EVENT -->
+  @if (showCreateEventModal() || editingEventId()) {
+    <div class="modal-overlay" (click)="closeEventModal()">
+      <div class="modal-card card" (click)="$event.stopPropagation()">
+        <div class="modal-header">
+          <h3>{{ editingEventId() ? 'Edit Shopping / Trip Project' : 'Create New Shopping / Trip Project' }}</h3>
+          <button type="button" class="btn-close-sm" (click)="closeEventModal()">✕</button>
+        </div>
+
+        <div class="modal-body">
+          <div class="form-group">
+            <label>Trip / Event Title *</label>
+            <input type="text" class="form-control" placeholder="e.g. Family Wedding & Pune Shopping Trip" [(ngModel)]="newEventTitle" />
+          </div>
+
+          <div class="form-group">
+            <label>Notes / Purpose</label>
+            <textarea class="form-control" rows="2" placeholder="Details about this trip or shopping..." [(ngModel)]="newEventNotes"></textarea>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn-secondary" (click)="closeEventModal()">Cancel</button>
+          <button type="button" class="btn-primary" (click)="submitEventForm()">
+            {{ editingEventId() ? 'Update Project' : 'Create Project' }}
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+</div>

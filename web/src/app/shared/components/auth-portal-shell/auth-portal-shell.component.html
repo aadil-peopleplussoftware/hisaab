@@ -1,0 +1,78 @@
+<div class="portal-viewport">
+  <header class="portal-header">
+    <div class="portal-header-top">
+      <a class="portal-logo" routerLink="/">
+        <div class="logo-icon-wrap" aria-hidden="true">
+          <svg viewBox="0 0 32 32" width="28" height="28" fill="none">
+            <rect x="3" y="3" width="26" height="26" rx="8" fill="#10b981" />
+            <path d="M10 8V24M22 8V24M10 16H22" stroke="#ffffff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </div>
+        <div class="portal-brand-stack">
+          <span class="portal-brand-text">Hisaab</span>
+          <span class="portal-brand-sub">Financial OS</span>
+        </div>
+      </a>
+
+      <div class="portal-header-actions">
+        <button
+          type="button"
+          class="btn-portal-theme"
+          (click)="themeService.toggleTheme()"
+          [title]="themeService.isDarkMode() ? 'Switch to Light Mode' : 'Switch to Dark Mode'"
+          [attr.aria-label]="themeService.isDarkMode() ? 'Switch to Light Mode' : 'Switch to Dark Mode'"
+        >
+          @if (themeService.isDarkMode()) {
+            <span>☀️ Light</span>
+          } @else {
+            <span>🌙 Dark</span>
+          }
+        </button>
+
+        <div class="action-btn-group">
+          <a
+            routerLink="/auth/login"
+            class="btn-portal-nav"
+            [class.active]="activePage() === 'login'"
+          >
+            Login
+          </a>
+          <a
+            routerLink="/auth/register"
+            class="btn-portal-nav"
+            [class.active]="activePage() === 'register'"
+          >
+            Sign Up
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <nav class="portal-subnav" aria-label="Portal Navigation">
+      <a routerLink="/" class="subnav-link">Home</a>
+      <a routerLink="/auth/login" class="subnav-link" [class.active]="activePage() === 'login'">Sign In</a>
+      <a routerLink="/auth/register" class="subnav-link" [class.active]="activePage() === 'register'">Create Account</a>
+    </nav>
+  </header>
+
+  <main class="portal-main">
+    <div class="portal-card">
+      <ng-content />
+    </div>
+  </main>
+
+  <footer class="portal-footer">
+    <div class="portal-footer-inner">
+      <div class="footer-links">
+        <a routerLink="/" class="footer-link">Home</a>
+        <span class="footer-sep">·</span>
+        <a routerLink="/auth/login" class="footer-link">Sign In</a>
+        <span class="footer-sep">·</span>
+        <a routerLink="/auth/register" class="footer-link">Register</a>
+      </div>
+      <div class="footer-copyright">
+        <span>&copy; 2026 Hisaab Financial Platform. All rights reserved.</span>
+      </div>
+    </div>
+  </footer>
+</div>

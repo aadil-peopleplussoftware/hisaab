@@ -1,30 +1,5 @@
-export interface MarketAgentUserSetting {
-  whatsAppPhoneNumber?: string;
-  emailAddress?: string;
-  whatsAppProvider?: string;
-  whatsAppApiKey?: string;
-  whatsAppInstanceId?: string;
-  whatsAppWebhookUrl?: string;
-  enablePreMarketScan: boolean;
-  enableMarketOpenAlerts: boolean;
-  enableMarketCloseAlerts: boolean;
-  enableTargetHitAlerts: boolean;
-  enableStopLossAlerts: boolean;
-  enableEmailDispatch: boolean;
-  enableWhatsAppDispatch: boolean;
-  preMarketScanTime: string;
-  lastPreMarketReportDate?: string;
-  lastMarketOpenReportDate?: string;
-  lastMarketCloseReportDate?: string;
-  enableTelegramDispatch?: boolean;
-  telegramBotToken?: string;
-  telegramChatId?: string;
-  enableDiscordDispatch?: boolean;
-  discordWebhookUrl?: string;
-  enableNtfyDispatch?: boolean;
-  ntfyTopic?: string;
-  ntfyServerUrl?: string;
-}
+import { MarketAgentUserSetting, MarketAgentAlertLog, StockSearchResult } from '../../../shared/models/common.model';
+export type { MarketAgentUserSetting, MarketAgentAlertLog, StockSearchResult };
 
 export interface MyAssistantStockItem {
   id: string;
@@ -53,26 +28,6 @@ export interface MyAssistantStockItem {
   status: 'SAFE' | 'TARGET_HIT' | 'STOP_LOSS_BREACHED' | 'NEAR_TARGET' | 'NEAR_STOP_LOSS' | string;
   notes?: string;
   purchaseDate: string;
-}
-
-export interface MarketAgentAlertLog {
-  id: string;
-  ticker: string;
-  companyName: string;
-  alertType: string;
-  title: string;
-  message: string;
-  triggerPrice: number;
-  targetPrice?: number;
-  profitOrLossAmount?: number;
-  whatsAppStatus: string;
-  emailStatus: string;
-  telegramStatus?: string;
-  discordStatus?: string;
-  ntfyStatus?: string;
-  whatsAppClickUrl?: string;
-  createdAtUtc: string;
-  createdAtIst: string;
 }
 
 export interface MyAssistantOverview {
@@ -111,15 +66,6 @@ export interface UpdateStockPayload {
   targetProfitPerShare?: number;
   stopLossPrice?: number;
   notes?: string;
-}
-
-export interface StockSearchResult {
-  ticker: string;
-  companyName: string;
-  exchange: string;
-  sector?: string;
-  currentPrice: number;
-  dayChangePercent?: number;
 }
 
 export interface MarketOpenDailyReport {

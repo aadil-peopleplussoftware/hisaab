@@ -7,27 +7,37 @@ export type ThemeName =
   | 'emerald-prestige'
   | 'royal-plum-ivory'
   | 'monochrome-studio'
+  | 'freshdesk-coral'
+  | 'vercel-geist-duo'
   // Light Themes (Clean & Precision)
+  | 'ai-crystal-light'
   | 'stripe-pure'
   | 'apple-snow'
   | 'nordic-frost-light'
   | 'parchment-cashmere'
+  | 'apple-aurora-light'
+  | 'sage-botanical'
   // Dark Themes (High-Contrast & OLED)
+  | 'raycast-midnight'
   | 'obsidian-pitch'
   | 'linear-dark'
   | 'midnight-abyss'
   | 'matrix-terminal'
+  | 'midnight-sapphire-ai'
   // Colorful Themes (Vibrant & Neon)
   | 'cyberpunk-neon'
   | 'aurora-borealis'
-  | 'sunset-amber';
-export type IconStyle = 'linear' | 'filled' | 'duotone' | 'monoline';
+  | 'sunset-amber'
+  | 'velvet-crimson-noir';
+export type IconStyle = 'prism' | 'linear' | 'filled' | 'duotone' | 'monoline';
 export type NavigationMode = 'sidebar' | 'menu';
 export type MenuStyle = 'bar' | 'grid-strip';
 export type SidebarPosition = 'left' | 'right' | 'top' | 'collapsed';
+export type ShellChromeStyle = 'freshdesk' | 'floating-dock' | 'mac-capsule' | 'split-island';
+export type TopbarVariant = 'spotlight' | 'zen-minimal' | 'telemetry';
 export type DensityMode = 'comfortable' | 'compact';
 export type DisplayCurrency = 'INR' | 'USD' | 'EUR' | 'GBP' | 'AED';
-export type FontFamily = 'jakarta' | 'inter' | 'system';
+export type FontFamily = 'enterprise' | 'inter' | 'jakarta' | 'system';
 export type RadiusPreset = 'sharp' | 'modern' | 'rounded' | 'pill';
 
 export interface ThemeDefinition {
@@ -47,6 +57,20 @@ export interface IconStyleOption {
 
 export interface SidebarOption {
   id: SidebarPosition;
+  name: string;
+  description: string;
+  badge: string;
+}
+
+export interface ShellChromeOption {
+  id: ShellChromeStyle;
+  name: string;
+  description: string;
+  badge: string;
+}
+
+export interface TopbarVariantOption {
+  id: TopbarVariant;
   name: string;
   description: string;
   badge: string;
@@ -98,25 +122,34 @@ export class ThemeService {
   readonly isDarkMode = computed(() => {
     const t = this.currentTheme();
     return (
+      t === 'raycast-midnight' ||
       t === 'obsidian-pitch' ||
       t === 'linear-dark' ||
       t === 'midnight-abyss' ||
       t === 'matrix-terminal' ||
+      t === 'midnight-sapphire-ai' ||
       t === 'cyberpunk-neon' ||
       t === 'aurora-borealis' ||
-      t === 'sunset-amber'
+      t === 'sunset-amber' ||
+      t === 'velvet-crimson-noir'
     );
   });
 
-  // Professional SVG Icon style state (Linear, Filled, Duotone, Monoline)
-  readonly iconStyle = signal<IconStyle>('linear');
+  readonly activeTheme = computed<ThemeDefinition>(() =>
+    this.availableThemes.find(t => t.id === this.currentTheme()) ?? this.availableThemes[0]
+  );
+
+  // Professional SVG Icon style state (AI Glass Prism, Linear, Filled, Duotone, Monoline)
+  readonly iconStyle = signal<IconStyle>('prism');
 
   // Navigation mode (Sidebar vs Menu) & Menu layout style (Local-only in localStorage)
   readonly navigationMode = signal<NavigationMode>('sidebar');
   readonly menuStyle = signal<MenuStyle>('bar');
 
-  // Sidebar position state
+  // Sidebar position & unique Shell/Topbar frame styles
   readonly sidebarPosition = signal<SidebarPosition>('left');
+  readonly shellStyle = signal<ShellChromeStyle>('freshdesk');
+  readonly topbarStyle = signal<TopbarVariant>('spotlight');
 
   // Data density state (Default: Compact picture-perfect enterprise layout)
   readonly density = signal<DensityMode>('compact');
@@ -134,7 +167,7 @@ export class ThemeService {
   readonly displayCurrency = signal<DisplayCurrency>('INR');
 
   // Typography and Corner Radius Presets
-  readonly fontFamily = signal<FontFamily>('jakarta');
+  readonly fontFamily = signal<FontFamily>('enterprise');
   readonly radiusPreset = signal<RadiusPreset>('modern');
 
   // Modal dialog states
@@ -191,8 +224,29 @@ export class ThemeService {
       description: 'High-fashion editorial dual-tone: stark jet-black sidebar & header with neutral studio paper canvas and carbon accents',
       previewColors: ['#09090b', '#f4f4f5', '#18181b', '#16a34a']
     },
+    {
+      id: 'freshdesk-coral',
+      name: 'Freshdesk Blush & Optic White',
+      category: 'combination',
+      description: 'Signature Freshdesk-inspired warm rose-blush chrome frame cradling an optic white inner workspace with deep burgundy accents',
+      previewColors: ['#f9eef0', '#ffffff', '#9f1239', '#16a34a']
+    },
+    {
+      id: 'vercel-geist-duo',
+      name: 'Vercel Carbon & Alabaster',
+      category: 'combination',
+      description: 'Razor-sharp developer fintech dual-tone: true carbon-ink frame, optic white paper canvas, and electric azure telemetry',
+      previewColors: ['#0a0a0c', '#fafafa', '#0070f3', '#10b981']
+    },
 
     // 2. PRISTINE LIGHT THEMES (World Standard Clean UI)
+    {
+      id: 'ai-crystal-light',
+      name: 'Gemini AI Crystal Light',
+      category: 'light',
+      description: 'Google Gemini & Workspace neural daylight: cool atmospheric ice canvas, luminous pure cards, and cobalt-iris gradients',
+      previewColors: ['#f8fafe', '#ffffff', '#1a73e8', '#7c3aed']
+    },
     {
       id: 'stripe-pure',
       name: 'Stripe Precision Light',
@@ -221,8 +275,29 @@ export class ThemeService {
       description: 'Warm editorial financial parchment: restful warm linen paper, rich espresso typography, and warm amber bronze trim',
       previewColors: ['#fdfbf7', '#f6f1e7', '#b45309', '#15803d']
     },
+    {
+      id: 'apple-aurora-light',
+      name: 'Apple Liquid Aurora Light',
+      category: 'light',
+      description: 'Refined opal daylight chrome: translucent frosted sky slate, optic white cards, radiant iris-indigo and cyan aurora accents',
+      previewColors: ['#eef3fb', '#ffffff', '#4f46e5', '#0ea5e9']
+    },
+    {
+      id: 'sage-botanical',
+      name: 'Fresh Mint & Sage Editorial',
+      category: 'light',
+      description: 'Calm botanical wealth studio: soft sage leaf chrome frame, pure daylight paper cards, and rich jade emerald accents',
+      previewColors: ['#ebf5f0', '#ffffff', '#047857', '#d97706']
+    },
 
     // 3. ELITE DARK THEMES (OLED Pitch, Deep Slate & High-Contrast)
+    {
+      id: 'raycast-midnight',
+      name: 'Raycast AI Obsidian Glass',
+      category: 'dark',
+      description: 'Next-gen AI command dark mode: smoked carbon glass surfaces, hairline prism highlights, and electric cyan-violet signals',
+      previewColors: ['#090a0f', '#121521', '#38bdf8', '#a855f7']
+    },
     {
       id: 'obsidian-pitch',
       name: 'Obsidian True Black (OLED)',
@@ -251,6 +326,13 @@ export class ThemeService {
       description: 'High-velocity financial command terminal: dark graphite backdrop with phosphor emerald accents and crisp telemetry',
       previewColors: ['#0a0f0b', '#111b14', '#00f076', '#00e5ff']
     },
+    {
+      id: 'midnight-sapphire-ai',
+      name: 'Gemini Cobalt Obsidian Dark',
+      category: 'dark',
+      description: 'Executive night intelligence: deep space indigo chrome, frosted navy surfaces, luminous sapphire cyan and neon mint highlights',
+      previewColors: ['#0a0f1f', '#111a2e', '#38bdf8', '#34d399']
+    },
 
     // 4. VIBRANT & COLORFUL THEMES (Aesthetic Gradients & Neon Glow)
     {
@@ -273,10 +355,29 @@ export class ThemeService {
       category: 'colorful',
       description: 'Warm twilight ember: rich deep espresso/terracotta canvas with burning sunset amber and warm golden brass highlights',
       previewColors: ['#19110d', '#231712', '#f97316', '#fbbf24']
+    },
+    {
+      id: 'velvet-crimson-noir',
+      name: 'Luxury Noir & Rose Gold',
+      category: 'colorful',
+      description: 'Private wealth evening atelier: velvety obsidian plum chrome, rich charcoal cards, rose-gold brass and ruby crimson signals',
+      previewColors: ['#120d11', '#1b1319', '#f59e0b', '#f43f5e']
     }
   ];
 
   readonly availableFonts: FontOption[] = [
+    {
+      id: 'enterprise',
+      name: 'Enterprise Hybrid (Google + Microsoft)',
+      description: 'Inter + Roboto / Segoe UI stack modeled on Google Workspace & Microsoft 365',
+      sample: '₹1,45,280.00 — Hisaab Financial'
+    },
+    {
+      id: 'inter',
+      name: 'Inter Display (Google / Fintech)',
+      description: 'World standard computer font designed specifically for high-clarity user interfaces',
+      sample: '₹1,45,280.00 — Hisaab Financial'
+    },
     {
       id: 'jakarta',
       name: 'Plus Jakarta Sans',
@@ -284,15 +385,9 @@ export class ThemeService {
       sample: '₹1,45,280.00 — Hisaab Financial'
     },
     {
-      id: 'inter',
-      name: 'Inter Display',
-      description: 'World standard computer font designed specifically for user interfaces',
-      sample: '₹1,45,280.00 — Hisaab Financial'
-    },
-    {
       id: 'system',
-      name: 'Native System UI',
-      description: 'Zero-latency system font stack (San Francisco on macOS, Segoe UI on Windows)',
+      name: 'Microsoft Fluent / Native System UI',
+      description: 'Zero-latency native OS stack (Segoe UI Variable on Windows, San Francisco on macOS)',
       sample: '₹1,45,280.00 — Hisaab Financial'
     }
   ];
@@ -325,6 +420,12 @@ export class ThemeService {
   ];
 
   readonly availableIconStyles: IconStyleOption[] = [
+    {
+      id: 'prism',
+      name: 'AI Glass Prism',
+      description: 'Luminance squircle tiles with semantic category tinting & neural depth',
+      badge: 'AI PRISM'
+    },
     {
       id: 'linear',
       name: 'Linear Precision Stroke',
@@ -408,6 +509,54 @@ export class ThemeService {
     }
   ];
 
+  readonly availableShellStyles: ShellChromeOption[] = [
+    {
+      id: 'freshdesk',
+      name: 'Freshdesk Seamless L-Frame',
+      description: 'Unified borderless outer chrome with a crisp 18px curved inner workspace sheet',
+      badge: 'SEAMLESS'
+    },
+    {
+      id: 'floating-dock',
+      name: 'Spatial Floating Dock',
+      description: 'Arc & macOS-inspired floating glass sidebar island and detached pill topbar',
+      badge: 'FLOATING'
+    },
+    {
+      id: 'mac-capsule',
+      name: 'Apple Capsule Rail',
+      description: 'Elevated glowing pill capsules for active modules with compact 52px frosted topbar',
+      badge: 'CAPSULE'
+    },
+    {
+      id: 'split-island',
+      name: 'Linear Command Island',
+      description: 'Recessed matte rail with luminous accent border rings and high-contrast sheet',
+      badge: 'COMMAND'
+    }
+  ];
+
+  readonly availableTopbarStyles: TopbarVariantOption[] = [
+    {
+      id: 'spotlight',
+      name: 'AI Spotlight Bar',
+      description: 'Centered ⌘K AI search capsule, + New Entry CTA, and frosted utility dock',
+      badge: 'DEFAULT'
+    },
+    {
+      id: 'zen-minimal',
+      name: 'Zen Minimal Header',
+      description: 'Distraction-free clean bar with compact ⌘K button and extra chart vertical space',
+      badge: 'ZEN'
+    },
+    {
+      id: 'telemetry',
+      name: 'Executive Telemetry Bar',
+      description: 'Live quick-jump module pills (Dashboard, Txns, KPI Studio) right in the topbar',
+      badge: 'PRO DOCK'
+    }
+  ];
+
   constructor() {
     this.initFromStorage();
 
@@ -440,6 +589,18 @@ export class ThemeService {
       const style = this.menuStyle();
       document.documentElement.setAttribute('data-menu-style', style);
       localStorage.setItem('hisaab_menu_style', style);
+    });
+
+    effect(() => {
+      const shell = this.shellStyle();
+      document.documentElement.setAttribute('data-shell-style', shell);
+      localStorage.setItem('hisaab_shell_style', shell);
+    });
+
+    effect(() => {
+      const topbar = this.topbarStyle();
+      document.documentElement.setAttribute('data-topbar-style', topbar);
+      localStorage.setItem('hisaab_topbar_style', topbar);
     });
 
     effect(() => {
@@ -550,6 +711,20 @@ export class ThemeService {
       this.menuStyle.set('bar');
     }
 
+    const savedShellStyle = localStorage.getItem('hisaab_shell_style') as ShellChromeStyle | null;
+    if (savedShellStyle && ['freshdesk', 'floating-dock', 'mac-capsule', 'split-island'].includes(savedShellStyle)) {
+      this.shellStyle.set(savedShellStyle);
+    } else {
+      this.shellStyle.set('freshdesk');
+    }
+
+    const savedTopbarStyle = localStorage.getItem('hisaab_topbar_style') as TopbarVariant | null;
+    if (savedTopbarStyle && ['spotlight', 'zen-minimal', 'telemetry'].includes(savedTopbarStyle)) {
+      this.topbarStyle.set(savedTopbarStyle);
+    } else {
+      this.topbarStyle.set('spotlight');
+    }
+
     const savedDensity = localStorage.getItem('hisaab_density') as DensityMode | null;
     if (savedDensity) this.density.set(savedDensity);
 
@@ -566,7 +741,11 @@ export class ThemeService {
     if (savedSfx === 'true') this.soundEffects.set(true);
 
     const savedFont = localStorage.getItem('hisaab_font') as FontFamily | null;
-    if (savedFont) this.fontFamily.set(savedFont);
+    if (savedFont && ['enterprise', 'inter', 'jakarta', 'system'].includes(savedFont)) {
+      this.fontFamily.set(savedFont);
+    } else {
+      this.fontFamily.set('enterprise');
+    }
 
     const savedRadius = localStorage.getItem('hisaab_radius') as RadiusPreset | null;
     if (savedRadius) this.radiusPreset.set(savedRadius);
@@ -609,6 +788,16 @@ export class ThemeService {
     this.playClickSound();
   }
 
+  setShellStyle(style: ShellChromeStyle): void {
+    this.shellStyle.set(style);
+    this.playClickSound();
+  }
+
+  setTopbarStyle(style: TopbarVariant): void {
+    this.topbarStyle.set(style);
+    this.playClickSound();
+  }
+
   toggleSidebarCollapse(): void {
     const next: SidebarPosition = this.sidebarPosition() === 'collapsed' ? 'left' : 'collapsed';
     this.setSidebarPosition(next);
@@ -648,11 +837,70 @@ export class ThemeService {
     this.playClickSound();
   }
 
+  resetStudioDefaults(): void {
+    this.currentTheme.set('linear-contrast');
+    this.iconStyle.set('prism');
+    this.fontFamily.set('enterprise');
+    this.radiusPreset.set('modern');
+    this.navigationMode.set('sidebar');
+    this.sidebarPosition.set('left');
+    this.menuStyle.set('bar');
+    this.shellStyle.set('freshdesk');
+    this.topbarStyle.set('spotlight');
+    this.density.set('compact');
+    this.playSuccessSound();
+  }
+
   convertInr(amountInr: number): { value: number; symbol: string; code: DisplayCurrency } {
     const code = this.displayCurrency();
     const curr = this.availableCurrencies.find(c => c.code === code) || this.availableCurrencies[0];
     const converted = amountInr * curr.rateToInr;
     return { value: converted, symbol: curr.symbol, code };
+  }
+
+  /**
+   * Formats an INR-denominated amount into the active display currency with
+   * Indian (lakh/crore) or international grouping, shared by pipes and TS chart helpers.
+   */
+  formatCurrency(value: number | string | null | undefined, showSymbol: boolean = true): string {
+    const code = this.displayCurrency();
+    const curr = this.availableCurrencies.find(c => c.code === code) || this.availableCurrencies[0];
+    const sym = curr.symbol;
+
+    if (value === null || value === undefined || value === '') {
+      return showSymbol ? `${sym}0.00` : '0.00';
+    }
+
+    const num = typeof value === 'number' ? value : parseFloat(value);
+    if (isNaN(num)) {
+      return showSymbol ? `${sym}0.00` : '0.00';
+    }
+
+    if (code !== 'INR') {
+      const converted = num * curr.rateToInr;
+      const isNegative = converted < 0;
+      const absVal = Math.abs(converted);
+      const formatted = absVal.toLocaleString('en-US', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+      });
+      return `${isNegative ? '-' : ''}${showSymbol ? sym : ''}${formatted}`;
+    }
+
+    const isNegative = num < 0;
+    const absolute = Math.abs(num);
+    const [integerPart, decimalPartRaw] = absolute.toFixed(2).split('.');
+    const decimalPart = decimalPartRaw || '00';
+
+    let formattedInteger = integerPart;
+    if (integerPart.length > 3) {
+      const lastThree = integerPart.substring(integerPart.length - 3);
+      const remaining = integerPart.substring(0, integerPart.length - 3);
+      const groupedRemaining = remaining.replace(/\B(?=(\d{2})+(?!\d))/g, ',');
+      formattedInteger = `${groupedRemaining},${lastThree}`;
+    }
+
+    return `${isNegative ? '-' : ''}${showSymbol ? '₹' : ''}${formattedInteger}.${decimalPart}`;
   }
 
   toggleSoundEffects(): void {

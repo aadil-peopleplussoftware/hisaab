@@ -1,0 +1,665 @@
+<div class="goals-page">
+  <!-- Header & Top Actions -->
+  <div class="page-header no-print">
+    <div class="header-titles">
+      <div class="title-with-badge">
+        <h1 class="page-title">Dreams & Financial Goals</h1>
+        <span class="header-badge">Sapne & Lakshya</span>
+      </div>
+      <p class="subtitle">Set targets, track progress milestones, and turn your financial dreams into reality</p>
+    </div>
+
+    <div class="header-actions">
+      <button type="button" class="btn-primary" (click)="openCreateModal()">
+        <span class="btn-icon">＋</span> New Goal / Dream
+      </button>
+    </div>
+  </div>
+
+  <!-- KPI Summary Stat Cards -->
+  <div class="summary-grid">
+    <app-stat-card
+      title="Total Target Capital"
+      [amount]="summary()?.totalTargetAmount || 0"
+      subtitle="Required across all goals"
+      variant="neutral"
+    />
+    <app-stat-card
+      title="Total Saved So Far"
+      [amount]="summary()?.totalSavedAmount || 0"
+      subtitle="Accumulated deposits"
+      variant="income"
+    />
+    <app-stat-card
+      title="Remaining to Save"
+      [amount]="summary()?.totalRemainingAmount || 0"
+      subtitle="Pending balance needed"
+      variant="expense"
+    />
+    <div class="stat-card completion-card">
+      <div class="completion-top">
+        <span class="completion-title">Overall Progress</span>
+        <span class="completion-percent">{{ summary()?.overallPercentageAchieved || 0 }}%</span>
+      </div>
+      <div class="completion-bar-bg">
+        <div
+          class="completion-bar-fill"
+          [style.width.%]="summary()?.overallPercentageAchieved || 0"
+        ></div>
+      </div>
+      <div class="completion-meta">
+        <span>{{ summary()?.achievedGoalsCount || 0 }} achieved</span>
+        <span>{{ summary()?.activeGoalsCount || 0 }} in progress</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Smart Motivational Dream Advisor Banner -->
+  @if (!loading() && topAdvisorGoal(); as topGoal) {
+    <div class="advisor-banner card no-print">
+      <div class="advisor-icon-wrap" [style.background-color]="(topGoal.color || '#0b57d0') + '22'">
+        <span class="advisor-emoji">{{ topGoal.icon || '🎯' }}</span>
+      </div>
+      <div class="advisor-body">
+        <div class="advisor-header">
+          <span class="advisor-tag">⚡ Next Goal Milestone Focus</span>
+          @if (topGoal.priority === 4) {
+            <span class="priority-pill priority-urgent">URGENT</span>
+          } @else if (topGoal.priority === 3) {
+            <span class="priority-pill priority-high">HIGH PRIORITY</span>
+          }
+        </div>
+        <h3 class="advisor-title">
+          {{ topGoal.title }} &bull; Target: {{ topGoal.targetAmount | inrCurrency }}
+          <span class="advisor-achieved">({{ topGoal.percentageAchieved }}% completed)</span>
+        </h3>
+        <p class="advisor-text">
+          @if (topGoal.suggestedMonthlySavings && topGoal.suggestedMonthlySavings > 0) {
+            <span>
+              Save <strong>{{ topGoal.suggestedMonthlySavings | inrCurrency }}/month</strong> to achieve this dream by
+              <strong>{{ topGoal.formattedTargetDate }}</strong> ({{ topGoal.monthsRemaining }} months left).
+            </span>
+          } @else if (topGoal.daysRemaining && topGoal.daysRemaining > 0) {
+            <span>
+              Target date is in <strong>{{ topGoal.daysRemaining }} days</strong> ({{ topGoal.formattedTargetDate }}).
+              Remaining: <strong>{{ topGoal.remainingAmount | inrCurrency }}</strong>.
+            </span>
+          } @else {
+            <span>
+              Remaining balance to save is <strong>{{ topGoal.remainingAmount | inrCurrency }}</strong>.
+              Keep funding your dream regularly!
+            </span>
+          }
+        </p>
+      </div>
+      <div class="advisor-action">
+        <button type="button" class="btn-sm btn-primary" (click)="openDepositModal(topGoal)">
+          + Quick Deposit
+        </button>
+        <button type="button" class="btn-sm btn-secondary" (click)="viewGoalDetail(topGoal.id)">
+          Milestones &rarr;
+        </button>
+      </div>
+    </div>
+  }
+
+  <!-- Filters & Toolbar -->
+  <div class="toolbar card no-print">
+    <!-- Status Tabs -->
+    <div class="status-tabs">
+      <button
+        type="button"
+        class="tab-btn"
+        [class.active]="selectedStatus() === null"
+        (click)="setStatusFilter(null)">
+        All ({{ summary()?.totalGoalsCount || 0 }})
+      </button>
+      <button
+        type="button"
+        class="tab-btn"
+        [class.active]="selectedStatus() === 1"
+        (click)="setStatusFilter(1)">
+        In Progress ({{ summary()?.activeGoalsCount || 0 }})
+      </button>
+      <button
+        type="button"
+        class="tab-btn"
+        [class.active]="selectedStatus() === 2"
+        (click)="setStatusFilter(2)">
+        Achieved 🎉 ({{ summary()?.achievedGoalsCount || 0 }})
+      </button>
+      <button
+        type="button"
+        class="tab-btn"
+        [class.active]="selectedStatus() === 3"
+        (click)="setStatusFilter(3)">
+        Paused ({{ summary()?.pausedGoalsCount || 0 }})
+      </button>
+    </div>
+
+    <!-- Filter Controls -->
+    <div class="filter-controls">
+      <div class="search-wrap">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="11" cy="11" r="8"></circle>
+          <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+        </svg>
+        <input
+          type="text"
+          placeholder="Search goals..."
+          [(ngModel)]="searchQuery"
+          (ngModelChange)="onSearchChange()"
+          class="search-input"
+        />
+        @if (searchQuery) {
+          <button type="button" class="clear-search" (click)="searchQuery = ''; onSearchChange()">✕</button>
+        }
+      </div>
+
+      <select class="select-control" [(ngModel)]="selectedCategory" (ngModelChange)="loadGoals()">
+        <option [ngValue]="null">All Categories</option>
+        @for (cat of categoryOptions; track cat.value) {
+          <option [ngValue]="cat.value">{{ cat.icon }} {{ cat.label }}</option>
+        }
+      </select>
+
+      <select class="select-control" [(ngModel)]="selectedPriority" (ngModelChange)="loadGoals()">
+        <option [ngValue]="null">All Priorities</option>
+        <option [ngValue]="4">Urgent Priority</option>
+        <option [ngValue]="3">High Priority</option>
+        <option [ngValue]="2">Medium Priority</option>
+        <option [ngValue]="1">Low Priority</option>
+      </select>
+
+      <select class="select-control" [(ngModel)]="sortBy" (ngModelChange)="sortGoals()">
+        <option value="deadline">Sort: Deadline Soonest</option>
+        <option value="progress">Sort: Progress % (High to Low)</option>
+        <option value="amount">Sort: Target Amount (High to Low)</option>
+        <option value="priority">Sort: Priority (Urgent First)</option>
+      </select>
+    </div>
+  </div>
+
+  <!-- Loading State -->
+  @if (loading()) {
+    <div class="loading-grid">
+      @for (i of [1, 2, 3, 4, 5, 6]; track i) {
+        <div class="card skeleton-card">
+          <div class="skeleton-header"></div>
+          <div class="skeleton-bar"></div>
+          <div class="skeleton-meta"></div>
+        </div>
+      }
+    </div>
+  }
+
+  <!-- Empty State -->
+  @if (!loading() && filteredGoals().length === 0) {
+    <div class="empty-state card">
+      <div class="empty-icon">🎯</div>
+      <h3>No Financial Goals Found</h3>
+      <p>
+        @if (searchQuery || selectedStatus() !== null || selectedCategory !== null || selectedPriority !== null) {
+          No dreams or goals match your active filters. Try clearing some filters.
+        } @else {
+          Start creating your dreams! Track a dream car, vacation, home, emergency fund, or gadget milestone.
+        }
+      </p>
+      <div class="empty-actions">
+        @if (searchQuery || selectedStatus() !== null || selectedCategory !== null || selectedPriority !== null) {
+          <button type="button" class="btn-outline" (click)="resetFilters()">Reset Filters</button>
+        }
+        <button type="button" class="btn-primary" (click)="openCreateModal()">
+          + Create Your First Goal
+        </button>
+      </div>
+    </div>
+  }
+
+  <!-- Goals Grid -->
+  @if (!loading() && filteredGoals().length > 0) {
+    <div class="goals-grid">
+      @for (goal of filteredGoals(); track goal.id) {
+        <div class="goal-card card" [style.border-top-color]="goal.color || '#0b57d0'">
+          <!-- Card Top -->
+          <div class="card-header">
+            <div class="header-left">
+              <div
+                class="goal-icon-badge"
+                [style.background-color]="(goal.color || '#0b57d0') + '1a'"
+                [style.color]="goal.color || '#0b57d0'"
+              >
+                <span>{{ goal.icon || '🎯' }}</span>
+              </div>
+              <div class="goal-titles">
+                <h3 class="goal-title" [title]="goal.title" (click)="viewGoalDetail(goal.id)">
+                  {{ goal.title }}
+                </h3>
+                <div class="badges-row">
+                  <span class="category-pill">{{ goal.categoryName }}</span>
+                  <span
+                    class="priority-pill"
+                    [class.priority-urgent]="goal.priority === 4"
+                    [class.priority-high]="goal.priority === 3"
+                    [class.priority-medium]="goal.priority === 2"
+                    [class.priority-low]="goal.priority === 1"
+                  >
+                    {{ goal.priorityName }}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <div class="header-right">
+              <span
+                class="status-pill"
+                [class.status-achieved]="goal.status === 2"
+                [class.status-paused]="goal.status === 3"
+                [class.status-progress]="goal.status === 1"
+              >
+                @if (goal.status === 2) {
+                  🎉 Achieved
+                } @else if (goal.status === 3) {
+                  ⏸ Paused
+                } @else {
+                  ⏳ In Progress
+                }
+              </span>
+            </div>
+          </div>
+
+          @if (goal.description) {
+            <p class="goal-desc">{{ goal.description }}</p>
+          }
+
+          <!-- Progress Bar & Milestones -->
+          <div class="progress-section">
+            <div class="progress-labels">
+              <span class="progress-text">Progress</span>
+              <span class="progress-value" [style.color]="goal.color || '#0b57d0'">
+                {{ goal.percentageAchieved }}%
+              </span>
+            </div>
+            <div class="progress-bar-wrap">
+              <div
+                class="progress-bar-fill"
+                [style.width.%]="goal.percentageAchieved > 100 ? 100 : goal.percentageAchieved"
+                [style.background]="getGradient(goal.color || '#0b57d0')"
+              ></div>
+              <!-- Milestone Dots -->
+              <div class="milestone-marker" style="left: 25%" title="25% Milestone"></div>
+              <div class="milestone-marker" style="left: 50%" title="Halfway 50%"></div>
+              <div class="milestone-marker" style="left: 75%" title="75% Milestone"></div>
+            </div>
+          </div>
+
+          <!-- Financial Amounts Row -->
+          <div class="amounts-grid">
+            <div class="amount-box">
+              <span class="amount-lbl">Saved</span>
+              <span class="amount-val text-green">{{ goal.currentAmount | inrCurrency }}</span>
+            </div>
+            <div class="amount-box">
+              <span class="amount-lbl">Target</span>
+              <span class="amount-val">{{ goal.targetAmount | inrCurrency }}</span>
+            </div>
+            <div class="amount-box">
+              <span class="amount-lbl">Remaining</span>
+              <span class="amount-val" [class.text-amber]="goal.remainingAmount > 0">
+                {{ goal.remainingAmount | inrCurrency }}
+              </span>
+            </div>
+          </div>
+
+          <!-- Timeline & Monthly Pace Indicator -->
+          <div class="timeline-box">
+            @if (goal.formattedTargetDate) {
+              <div class="timeline-row">
+                <span class="time-lbl">
+                  <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="12" r="10"></circle>
+                    <polyline points="12 6 12 12 16 14"></polyline>
+                  </svg>
+                  Deadline: <strong>{{ goal.formattedTargetDate }}</strong>
+                </span>
+                <span class="time-badge" [class.badge-warning]="(goal.daysRemaining || 0) < 30 && goal.remainingAmount > 0">
+                  @if (goal.status === 2) {
+                    Target Reached!
+                  } @else if ((goal.daysRemaining || 0) < 0) {
+                    Past deadline
+                  } @else if (goal.monthsRemaining && goal.monthsRemaining > 0) {
+                    {{ goal.monthsRemaining }} mo left
+                  } @else {
+                    {{ goal.daysRemaining }} days left
+                  }
+                </span>
+              </div>
+            }
+
+            @if (goal.status === 1 && goal.remainingAmount > 0 && goal.suggestedMonthlySavings) {
+              <div class="monthly-pace-tip">
+                <span>💡 Recommended:</span>
+                <strong>{{ goal.suggestedMonthlySavings | inrCurrency }}/month</strong> to meet target
+              </div>
+            }
+          </div>
+
+          <!-- Card Action Buttons -->
+          <div class="card-footer">
+            <div class="footer-left">
+              @if (goal.status !== 2) {
+                <button type="button" class="btn-deposit" (click)="openDepositModal(goal)">
+                  ＋ Add Savings
+                </button>
+              }
+              <button type="button" class="btn-detail" (click)="viewGoalDetail(goal.id)">
+                Details &rarr;
+              </button>
+            </div>
+
+            <div class="footer-right">
+              <!-- Quick Status Toggle -->
+              @if (goal.status === 1) {
+                <button
+                  type="button"
+                  class="icon-action-btn"
+                  title="Pause Goal"
+                  (click)="toggleGoalStatus(goal, 3)">
+                  ⏸
+                </button>
+              } @else if (goal.status === 3) {
+                <button
+                  type="button"
+                  class="icon-action-btn"
+                  title="Resume Goal"
+                  (click)="toggleGoalStatus(goal, 1)">
+                  ▶
+                </button>
+              }
+
+              <!-- Edit -->
+              <button
+                type="button"
+                class="icon-action-btn"
+                title="Edit Goal"
+                (click)="openEditModal(goal)">
+                ✏️
+              </button>
+
+              <!-- Delete -->
+              <button
+                type="button"
+                class="icon-action-btn btn-del"
+                title="Delete Goal"
+                (click)="confirmDeleteGoal(goal)">
+                🗑️
+              </button>
+            </div>
+          </div>
+        </div>
+      }
+    </div>
+  }
+
+  <!-- MODAL: CREATE / EDIT GOAL -->
+  @if (showGoalModal()) {
+    <div class="modal-backdrop" (click)="closeGoalModal()">
+      <div class="modal-dialog card" (click)="$event.stopPropagation()">
+        <div class="modal-header">
+          <div class="modal-title-wrap">
+            <span class="modal-emoji">{{ isEditing() ? editGoalForm.value.icon || '🎯' : newGoalForm.value.icon || '🎯' }}</span>
+            <div>
+              <h3 class="modal-title">{{ isEditing() ? 'Edit Financial Goal' : 'Create New Financial Goal' }}</h3>
+              <p class="modal-subtitle">Define target amount, category, deadline and milestones</p>
+            </div>
+          </div>
+          <button type="button" class="modal-close" (click)="closeGoalModal()">✕</button>
+        </div>
+
+        <form [formGroup]="isEditing() ? editGoalForm : newGoalForm" (ngSubmit)="saveGoal()" class="modal-form">
+          <!-- Title -->
+          <div class="form-group">
+            <label class="form-label">Goal Title <span class="req">*</span></label>
+            <input
+              type="text"
+              formControlName="title"
+              placeholder="e.g. Dream Car, Europe Vacation, Emergency Fund, Home Downpayment"
+              class="form-control"
+            />
+          </div>
+
+          <!-- Category & Priority Row -->
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Category <span class="req">*</span></label>
+              <select
+                formControlName="category"
+                class="form-control"
+                (ngModelChange)="onCategorySelected($event)"
+              >
+                @for (cat of categoryOptions; track cat.value) {
+                  <option [value]="cat.value">{{ cat.icon }} {{ cat.label }}</option>
+                }
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">Priority <span class="req">*</span></label>
+              <select formControlName="priority" class="form-control">
+                <option [value]="4">Urgent (Highest)</option>
+                <option [value]="3">High</option>
+                <option [value]="2">Medium</option>
+                <option [value]="1">Low</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Target Amount & Initial Amount -->
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Target Amount (₹) <span class="req">*</span></label>
+              <input
+                type="number"
+                formControlName="targetAmount"
+                placeholder="e.g. 1500000"
+                min="1"
+                class="form-control"
+              />
+            </div>
+
+            @if (!isEditing()) {
+              <div class="form-group">
+                <label class="form-label">Initial Saved Amount (₹)</label>
+                <input
+                  type="number"
+                  formControlName="initialAmount"
+                  placeholder="e.g. 50000"
+                  min="0"
+                  class="form-control"
+                />
+              </div>
+            } @else {
+              <div class="form-group">
+                <label class="form-label">Status <span class="req">*</span></label>
+                <select formControlName="status" class="form-control">
+                  <option [value]="1">⏳ In Progress</option>
+                  <option [value]="2">🎉 Achieved</option>
+                  <option [value]="3">⏸ Paused</option>
+                  <option [value]="4">🚫 Abandoned</option>
+                </select>
+              </div>
+            }
+          </div>
+
+          <!-- Target Date (Deadline) -->
+          <div class="form-group">
+            <label class="form-label">Target Completion Date (Optional)</label>
+            <input
+              type="date"
+              formControlName="targetDate"
+              class="form-control"
+            />
+            <span class="field-hint">Used to calculate suggested monthly savings pace</span>
+          </div>
+
+          <!-- Emoji & Accent Color -->
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Goal Emoji Icon</label>
+              <div class="emoji-picker-row">
+                @for (emo of emojiPresets; track emo) {
+                  <button
+                    type="button"
+                    class="emoji-chip"
+                    [class.selected]="(isEditing() ? editGoalForm.value.icon : newGoalForm.value.icon) === emo"
+                    (click)="setEmoji(emo)">
+                    {{ emo }}
+                  </button>
+                }
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">Color Theme</label>
+              <div class="color-picker-row">
+                @for (c of colorPresets; track c) {
+                  <button
+                    type="button"
+                    class="color-chip"
+                    [style.background-color]="c"
+                    [class.selected]="(isEditing() ? editGoalForm.value.color : newGoalForm.value.color) === c"
+                    (click)="setColor(c)">
+                  </button>
+                }
+              </div>
+            </div>
+          </div>
+
+          <!-- Description / Notes -->
+          <div class="form-group">
+            <label class="form-label">Description / Motivation</label>
+            <textarea
+              formControlName="description"
+              rows="2"
+              placeholder="Why is this dream important to you? What is your strategy?"
+              class="form-control"
+            ></textarea>
+          </div>
+
+          <!-- Modal Actions -->
+          <div class="modal-footer">
+            <button type="button" class="btn-outline" (click)="closeGoalModal()">Cancel</button>
+            <button
+              type="submit"
+              class="btn-primary"
+              [disabled]="isSaving() || (isEditing() ? editGoalForm.invalid : newGoalForm.invalid)"
+            >
+              {{ isSaving() ? 'Saving...' : (isEditing() ? 'Update Goal' : 'Create Goal') }}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  }
+
+  <!-- MODAL: QUICK DEPOSIT / CONTRIBUTE -->
+  @if (depositTargetGoal(); as targetGoal) {
+    <div class="modal-backdrop" (click)="closeDepositModal()">
+      <div class="modal-dialog modal-sm card" (click)="$event.stopPropagation()">
+        <div class="modal-header">
+          <div class="modal-title-wrap">
+            <span class="modal-emoji">{{ targetGoal.icon || '💰' }}</span>
+            <div>
+              <h3 class="modal-title">Deposit to {{ targetGoal.title }}</h3>
+              <p class="modal-subtitle">Add savings towards this dream milestone</p>
+            </div>
+          </div>
+          <button type="button" class="modal-close" (click)="closeDepositModal()">✕</button>
+        </div>
+
+        <!-- Mini Goal Progress Summary -->
+        <div class="deposit-meta-box">
+          <div class="meta-row">
+            <span>Current Saved:</span>
+            <strong>{{ targetGoal.currentAmount | inrCurrency }}</strong>
+          </div>
+          <div class="meta-row">
+            <span>Remaining Gap:</span>
+            <strong class="text-amber">{{ targetGoal.remainingAmount | inrCurrency }}</strong>
+          </div>
+          <div class="meta-progress-bar">
+            <div
+              class="meta-progress-fill"
+              [style.width.%]="targetGoal.percentageAchieved > 100 ? 100 : targetGoal.percentageAchieved"
+              [style.background]="getGradient(targetGoal.color || '#0b57d0')"
+            ></div>
+          </div>
+        </div>
+
+        <form [formGroup]="depositForm" (ngSubmit)="submitDeposit()" class="modal-form">
+          <!-- Deposit Amount -->
+          <div class="form-group">
+            <label class="form-label">Deposit Amount (₹) <span class="req">*</span></label>
+            <input
+              type="number"
+              formControlName="amount"
+              placeholder="e.g. 10000"
+              min="1"
+              class="form-control text-lg"
+              autofocus
+            />
+          </div>
+
+          <!-- Quick Presets -->
+          <div class="deposit-presets">
+            <button type="button" class="preset-btn" (click)="addPresetDeposit(5000)">+ ₹5,000</button>
+            <button type="button" class="preset-btn" (click)="addPresetDeposit(10000)">+ ₹10,000</button>
+            <button type="button" class="preset-btn" (click)="addPresetDeposit(25000)">+ ₹25,000</button>
+            <button type="button" class="preset-btn" (click)="addPresetDeposit(targetGoal.remainingAmount)">Fill Gap</button>
+          </div>
+
+          <!-- Date & Source -->
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Date</label>
+              <input type="date" formControlName="contributionDate" class="form-control" />
+            </div>
+            <div class="form-group">
+              <label class="form-label">Source / Fund</label>
+              <select formControlName="source" class="form-control">
+                <option value="Monthly Savings">Monthly Savings</option>
+                <option value="Salary Bonus">Salary Bonus</option>
+                <option value="Side Hustle / Freelance">Side Hustle / Freelance</option>
+                <option value="Gift / Reward">Gift / Reward</option>
+                <option value="Bank Interest / Dividends">Bank Interest / Dividends</option>
+                <option value="Other">Other Account</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Notes -->
+          <div class="form-group">
+            <label class="form-label">Notes (Optional)</label>
+            <input
+              type="text"
+              formControlName="notes"
+              placeholder="e.g. Diwali bonus contribution"
+              class="form-control"
+            />
+          </div>
+
+          <div class="modal-footer">
+            <button type="button" class="btn-outline" (click)="closeDepositModal()">Cancel</button>
+            <button
+              type="submit"
+              class="btn-primary"
+              [disabled]="isDepositing() || depositForm.invalid"
+            >
+              {{ isDepositing() ? 'Depositing...' : 'Confirm Deposit' }}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  }
+</div>

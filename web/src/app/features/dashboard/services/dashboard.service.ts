@@ -2,18 +2,9 @@ import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { DashboardResponse } from '../models/dashboard.model';
+import { PeriodFilterParams, PeriodType } from '../../../shared/models/common.model';
 
-export type PeriodType = 'all' | 'year' | 'month' | 'day' | 'custom';
-
-export interface PeriodFilterParams {
-  periodType?: PeriodType;
-  month?: string;
-  year?: number;
-  date?: string;
-  startDate?: string;
-  endDate?: string;
-  trendMonths?: number;
-}
+export type { PeriodType, PeriodFilterParams };
 
 @Injectable({
   providedIn: 'root'

@@ -1,0 +1,1085 @@
+<div class="dashboard-page">
+  <!-- Executive Top Command Toolbar -->
+  <header class="console-header no-print">
+    <div class="console-header-left">
+      <div class="header-eyebrow-row">
+        <span class="live-status-pill">
+          <span class="live-pulse-dot"></span>
+          <span>Live Balance Sheet</span>
+        </span>
+        @if (dashboardData(); as d) {
+          <span class="period-badge-pill">{{ d.selectedMonth }}</span>
+        }
+      </div>
+      <h1 class="console-title">Financial Dashboard</h1>
+      <p class="console-subtitle">
+        Real-time net worth telemetry, cashflow velocity, asset allocation, and solvency analytics.
+      </p>
+    </div>
+
+    <div class="header-picker-wrap">
+      <app-period-filter [initialFilter]="periodFilter()" (filterChange)="onPeriodFilterChange($event)" />
+
+      <button
+        type="button"
+        class="btn-refresh-icon"
+        (click)="loadDashboard()"
+        [disabled]="loading()"
+        title="Refresh financial metrics"
+        aria-label="Refresh dashboard"
+      >
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" [class.spinning]="loading()">
+          <polyline points="23 4 23 10 17 10"></polyline>
+          <polyline points="1 20 1 14 7 14"></polyline>
+          <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
+        </svg>
+      </button>
+
+      @if (roleRightsService.canView('Reports')) {
+        <a routerLink="/analytics" class="btn-analytics-shortcut" title="Open 360° Module KPI Analytics Studio">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M3 3v18h18" />
+            <path d="m19 9-5 5-4-4-3 3" />
+          </svg>
+          <span>KPI Studio →</span>
+        </a>
+      }
+    </div>
+  </header>
+
+  <!-- Shimmer Skeleton Loader -->
+  @if (loading()) {
+    <div class="skeleton-bento" aria-busy="true" aria-label="Loading Financial Dashboard">
+      <div class="skel-hero-row">
+        <div class="skel-card skel-hero-main"></div>
+        <div class="skel-card skel-hero-side"></div>
+      </div>
+      <div class="skel-kpi-row">
+        <div class="skel-card skel-kpi"></div>
+        <div class="skel-card skel-kpi"></div>
+        <div class="skel-card skel-kpi"></div>
+        <div class="skel-card skel-kpi"></div>
+      </div>
+      <div class="skel-chart-row">
+        <div class="skel-card skel-chart-main"></div>
+        <div class="skel-card skel-chart-side"></div>
+      </div>
+    </div>
+  }
+
+  <!-- Error Alert -->
+  @if (error()) {
+    <div class="alert-error" role="alert">
+      <div class="alert-error-copy">
+        <strong>Unable to sync dashboard:</strong>
+        <span>{{ error() }}</span>
+      </div>
+      <button type="button" class="btn-retry" (click)="loadDashboard()">Retry Sync</button>
+    </div>
+  }
+
+  @if (!loading() && dashboardData(); as d) {
+    <!-- =================================================================== -->
+    <!-- ROW 1: EXECUTIVE NET WORTH SHEET (8-COL) + HEALTH GAUGE (4-COL)     -->
+    <!-- =================================================================== -->
+    <section class="hero-bento-grid">
+      <!-- Net Worth Command Banner -->
+      <div class="net-worth-hero-card">
+        <div class="hero-ambient-glow" aria-hidden="true"></div>
+
+        <div class="hero-top-row">
+          <div class="hero-figure-col">
+            <div class="hero-eyebrow-wrap">
+              <span class="hero-badge">NET WORTH POSITION</span>
+              <span class="solvency-pill" [class.warn]="debtToAssetRatio() > 40">
+                Leverage {{ debtToAssetRatio() }}%
+              </span>
+            </div>
+            <div class="net-worth-amount amount" role="text">
+              {{ d.netWorth.totalNetWorth | inrCurrency }}
+            </div>
+            <p class="hero-subtext">
+              Gross Assets ({{ d.netWorth.totalAssets | inrCurrency }}) minus Outstanding Liabilities ({{ d.netWorth.totalLiabilities | inrCurrency }})
+            </p>
+          </div>
+
+          <div class="assets-liabilities-badges">
+            <div class="badge-item asset">
+              <span class="label">Gross Assets</span>
+              <span class="value amount">{{ d.netWorth.totalAssets | inrCurrency }}</span>
+            </div>
+            <div class="badge-item liability">
+              <span class="label">Total Liabilities</span>
+              <span class="value amount">{{ d.netWorth.totalLiabilities | inrCurrency }}</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Stacked Interactive Asset Mix Bar -->
+        @if (assetSlices().length > 0) {
+          <div class="asset-mix-wrap">
+            <div class="asset-mix-label-row">
+              <span>Asset Composition Mix</span>
+              <span>
+                @if (hoveredAssetSlice(); as hs) {
+                  <strong>{{ hs.label }}</strong> · {{ hs.percentage }}% ({{ hs.amount | inrCurrency }})
+                } @else {
+                  Hover a tile to inspect allocation share
+                }
+              </span>
+            </div>
+            <div class="asset-stacked-bar">
+              @for (slice of assetSlices(); track slice.key) {
+                @if (slice.percentage > 0) {
+                  <div
+                    class="stacked-seg"
+                    [style.width.%]="slice.percentage"
+                    [style.background]="slice.color"
+                    [class.active]="hoveredAssetKey() === slice.key"
+                    (mouseenter)="hoveredAssetKey.set(slice.key)"
+                    (mouseleave)="hoveredAssetKey.set(null)"
+                    [title]="slice.label + ': ' + slice.percentage + '%'"
+                  ></div>
+                }
+              }
+            </div>
+          </div>
+        }
+
+        <!-- Asset Ledger Pills -->
+        <div class="balance-pills-grid">
+          @if (roleRightsService.canView('Transactions')) {
+            <a
+              routerLink="/transactions"
+              class="balance-pill"
+              [class.highlighted]="hoveredAssetKey() === 'cash'"
+              (mouseenter)="hoveredAssetKey.set('cash')"
+              (mouseleave)="hoveredAssetKey.set(null)"
+            >
+              <div class="pill-head">
+                <span class="pill-dot" style="background: var(--color-income)"></span>
+                <span class="pill-title">Liquid Cash</span>
+              </div>
+              <span class="pill-amount amount" [class.negative]="d.netWorth.liquidCash < 0">
+                {{ d.netWorth.liquidCash | inrCurrency }}
+              </span>
+            </a>
+          }
+          @if (roleRightsService.canView('Investments')) {
+            <a
+              routerLink="/investments"
+              class="balance-pill"
+              [class.highlighted]="hoveredAssetKey() === 'investments'"
+              (mouseenter)="hoveredAssetKey.set('investments')"
+              (mouseleave)="hoveredAssetKey.set(null)"
+            >
+              <div class="pill-head">
+                <span class="pill-dot" style="background: var(--color-investment)"></span>
+                <span class="pill-title">Investments</span>
+              </div>
+              <span class="pill-amount amount">{{ d.netWorth.investmentsValue | inrCurrency }}</span>
+            </a>
+          }
+          @if (roleRightsService.canView('Epfo')) {
+            <a
+              routerLink="/epfo"
+              class="balance-pill"
+              [class.highlighted]="hoveredAssetKey() === 'epf'"
+              (mouseenter)="hoveredAssetKey.set('epf')"
+              (mouseleave)="hoveredAssetKey.set(null)"
+            >
+              <div class="pill-head">
+                <span class="pill-dot" style="background: var(--color-epf)"></span>
+                <span class="pill-title">EPF Balance</span>
+              </div>
+              <span class="pill-amount amount">{{ d.netWorth.epfBalance | inrCurrency }}</span>
+            </a>
+          }
+          @if (roleRightsService.canView('Loans')) {
+            <a
+              routerLink="/loans"
+              class="balance-pill"
+              [class.highlighted]="hoveredAssetKey() === 'receivable'"
+              (mouseenter)="hoveredAssetKey.set('receivable')"
+              (mouseleave)="hoveredAssetKey.set(null)"
+            >
+              <div class="pill-head">
+                <span class="pill-dot" style="background: var(--color-loan)"></span>
+                <span class="pill-title">Receivable</span>
+              </div>
+              <span class="pill-amount amount text-success">{{ d.netWorth.loansReceivable | inrCurrency }}</span>
+            </a>
+            <a routerLink="/loans" class="balance-pill">
+              <div class="pill-head">
+                <span class="pill-dot" style="background: var(--color-expense)"></span>
+                <span class="pill-title">Payable</span>
+              </div>
+              <span class="pill-amount amount text-danger">{{ d.netWorth.loansPayable | inrCurrency }}</span>
+            </a>
+          }
+        </div>
+      </div>
+
+      <!-- Radial Wealth Health Gauge & Milestone Card -->
+      <div class="health-cockpit-card">
+        <div class="cockpit-head">
+          <div>
+            <h3>Wealth Health</h3>
+            <span class="cockpit-sub">Solvency & Runway Score</span>
+          </div>
+          <span class="health-score-badge" [class]="healthScore().colorClass">
+            {{ healthScore().label }}
+          </span>
+        </div>
+
+        <div class="gauge-row">
+          <div class="gauge-svg-wrap">
+            <svg viewBox="0 0 112 94" class="health-gauge-svg" role="img" aria-label="Wealth Health Score Gauge">
+              <circle
+                cx="56"
+                cy="56"
+                r="44"
+                fill="none"
+                stroke-width="9"
+                stroke-linecap="round"
+                class="gauge-track"
+                [attr.stroke-dasharray]="healthScore().strokeDashArray"
+                transform="rotate(140 56 56)"
+              />
+              <circle
+                cx="56"
+                cy="56"
+                r="44"
+                fill="none"
+                stroke-width="9"
+                stroke-linecap="round"
+                class="gauge-fill"
+                [class]="healthScore().colorClass"
+                [attr.stroke-dasharray]="healthScore().fillDashArray"
+                transform="rotate(140 56 56)"
+              />
+              <text x="56" y="54" text-anchor="middle" class="gauge-score-text">{{ healthScore().score }}</text>
+              <text x="56" y="68" text-anchor="middle" class="gauge-sub-text">OUT OF 100</text>
+            </svg>
+          </div>
+
+          <div class="gauge-stats-col">
+            <div class="mini-stat-line">
+              <span class="ms-lbl">Emergency Runway</span>
+              <div class="ms-val-wrap">
+                <strong class="ms-val">{{ emergencyRunway() }} mo</strong>
+                <span
+                  class="status-chip"
+                  [class.chip-safe]="emergencyRunway() >= 6"
+                  [class.chip-mid]="emergencyRunway() >= 3 && emergencyRunway() < 6"
+                  [class.chip-low]="emergencyRunway() < 3"
+                >
+                  {{ emergencyRunway() >= 6 ? 'SAFE' : (emergencyRunway() >= 3 ? 'OK' : 'LOW') }}
+                </span>
+              </div>
+            </div>
+
+            <div class="mini-stat-line">
+              <span class="ms-lbl">Debt Leverage</span>
+              <div class="ms-val-wrap">
+                <strong class="ms-val">{{ debtToAssetRatio() }}%</strong>
+                <span
+                  class="status-chip"
+                  [class.chip-safe]="debtToAssetRatio() < 20"
+                  [class.chip-mid]="debtToAssetRatio() >= 20 && debtToAssetRatio() <= 40"
+                  [class.chip-low]="debtToAssetRatio() > 40"
+                >
+                  {{ debtToAssetRatio() < 20 ? 'LOW' : (debtToAssetRatio() <= 40 ? 'MID' : 'HIGH') }}
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="milestone-panel">
+          <div class="milestone-top">
+            <span class="milestone-lbl">Next Milestone: <strong>{{ milestoneData().label }}</strong></span>
+            <span class="milestone-pct">{{ milestoneData().progress }}%</span>
+          </div>
+          <div class="milestone-track">
+            <div class="milestone-fill" [style.width.%]="milestoneData().progress"></div>
+          </div>
+          <div class="milestone-footer">
+            <span>Remaining to target</span>
+            <strong class="amount">{{ milestoneData().remaining | inrCurrency }}</strong>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- ROW 2: EXECUTIVE KPI STRIP WITH INLINE SVG SPARKLINES               -->
+    <!-- =================================================================== -->
+    <section class="kpi-bento-grid">
+      <!-- KPI 1: Total Income -->
+      <div class="kpi-card kpi-income">
+        <div class="kpi-card-top">
+          <div class="kpi-title-group">
+            <span class="kpi-indicator-dot income"></span>
+            <span class="kpi-lbl">Period Income</span>
+          </div>
+          <span
+            class="delta-pill"
+            [class.positive]="incomeDelta().direction === 'up'"
+            [class.negative]="incomeDelta().direction === 'down'"
+            [class.neutral]="incomeDelta().direction === 'flat'"
+          >
+            {{ incomeDelta().direction === 'up' ? '▲' : (incomeDelta().direction === 'down' ? '▼' : '•') }}
+            {{ incomeDelta().label }}
+          </span>
+        </div>
+
+        <div class="kpi-body-row">
+          <div>
+            <div class="kpi-value amount income-sensitive">{{ d.monthlyOverview.totalIncome | inrCurrency }}</div>
+            <div class="kpi-sub">In {{ d.selectedMonth }}</div>
+          </div>
+          <svg viewBox="0 0 96 32" class="sparkline-svg" aria-hidden="true">
+            <defs>
+              <linearGradient id="sparkIncomeGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="var(--color-income)" stop-opacity="0.28" />
+                <stop offset="100%" stop-color="var(--color-income)" stop-opacity="0" />
+              </linearGradient>
+            </defs>
+            @if (incomeSparkline().areaPath) {
+              <path [attr.d]="incomeSparkline().areaPath" fill="url(#sparkIncomeGrad)" />
+            }
+            <path [attr.d]="incomeSparkline().linePath" fill="none" stroke="var(--color-income)" stroke-width="2" stroke-linecap="round" />
+            <circle [attr.cx]="incomeSparkline().lastX" [attr.cy]="incomeSparkline().lastY" r="2.5" fill="var(--color-income)" />
+          </svg>
+        </div>
+      </div>
+
+      <!-- KPI 2: Total Expenses -->
+      <div class="kpi-card kpi-expense">
+        <div class="kpi-card-top">
+          <div class="kpi-title-group">
+            <span class="kpi-indicator-dot expense"></span>
+            <span class="kpi-lbl">Period Expenses</span>
+          </div>
+          <span
+            class="delta-pill"
+            [class.positive]="expenseDelta().direction === 'down'"
+            [class.negative]="expenseDelta().direction === 'up'"
+            [class.neutral]="expenseDelta().direction === 'flat'"
+          >
+            {{ expenseDelta().direction === 'up' ? '▲' : (expenseDelta().direction === 'down' ? '▼' : '•') }}
+            {{ expenseDelta().label }}
+          </span>
+        </div>
+
+        <div class="kpi-body-row">
+          <div>
+            <div class="kpi-value amount">{{ d.monthlyOverview.totalExpense | inrCurrency }}</div>
+            <div class="kpi-sub">
+              Burn ~{{ dailyBurnRate() | inrCurrency }}/day · {{ d.monthlyOverview.transactionCount }} txns
+            </div>
+          </div>
+          <svg viewBox="0 0 96 32" class="sparkline-svg" aria-hidden="true">
+            <defs>
+              <linearGradient id="sparkExpenseGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="var(--color-expense)" stop-opacity="0.26" />
+                <stop offset="100%" stop-color="var(--color-expense)" stop-opacity="0" />
+              </linearGradient>
+            </defs>
+            @if (expenseSparkline().areaPath) {
+              <path [attr.d]="expenseSparkline().areaPath" fill="url(#sparkExpenseGrad)" />
+            }
+            <path [attr.d]="expenseSparkline().linePath" fill="none" stroke="var(--color-expense)" stroke-width="2" stroke-linecap="round" />
+            <circle [attr.cx]="expenseSparkline().lastX" [attr.cy]="expenseSparkline().lastY" r="2.5" fill="var(--color-expense)" />
+          </svg>
+        </div>
+      </div>
+
+      <!-- KPI 3: Net Cashflow & Savings Velocity -->
+      <div class="kpi-card" [class.kpi-income]="d.monthlyOverview.netSavings >= 0" [class.kpi-expense]="d.monthlyOverview.netSavings < 0">
+        <div class="kpi-card-top">
+          <div class="kpi-title-group">
+            <span class="kpi-indicator-dot primary"></span>
+            <span class="kpi-lbl">Net Cashflow</span>
+          </div>
+          <span
+            class="delta-pill"
+            [class.positive]="d.monthlyOverview.savingsRatePercentage >= 20"
+            [class.negative]="d.monthlyOverview.netSavings < 0"
+            [class.neutral]="d.monthlyOverview.netSavings >= 0 && d.monthlyOverview.savingsRatePercentage < 20"
+          >
+            {{ d.monthlyOverview.savingsRatePercentage }}% saved
+          </span>
+        </div>
+
+        <div class="kpi-body-row">
+          <div>
+            <div class="kpi-value amount" [class.text-income]="d.monthlyOverview.netSavings >= 0" [class.text-expense]="d.monthlyOverview.netSavings < 0">
+              {{ d.monthlyOverview.netSavings | inrCurrency }}
+            </div>
+            <div class="kpi-sub">
+              In/Out Ratio: <strong>{{ incomeExpenseRatio() >= 99 ? '∞' : incomeExpenseRatio() + 'x' }}</strong>
+            </div>
+          </div>
+          <svg viewBox="0 0 96 32" class="sparkline-svg" aria-hidden="true">
+            <defs>
+              <linearGradient id="sparkNetGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="var(--color-primary)" stop-opacity="0.28" />
+                <stop offset="100%" stop-color="var(--color-primary)" stop-opacity="0" />
+              </linearGradient>
+            </defs>
+            @if (netSparkline().areaPath) {
+              <path [attr.d]="netSparkline().areaPath" fill="url(#sparkNetGrad)" />
+            }
+            <path [attr.d]="netSparkline().linePath" fill="none" stroke="var(--color-primary)" stroke-width="2" stroke-linecap="round" />
+            <circle [attr.cx]="netSparkline().lastX" [attr.cy]="netSparkline().lastY" r="2.5" fill="var(--color-primary)" />
+          </svg>
+        </div>
+      </div>
+
+      <!-- KPI 4: Quick Command Dock -->
+      <div class="quick-links-card">
+        <div class="quick-links-header">
+          <span class="kpi-lbl">Quick Create</span>
+          @if (roleRightsService.canView('Transactions')) {
+            <a routerLink="/transactions/kpi" class="mini-link-pill">
+              Txns KPI ↗
+            </a>
+          }
+        </div>
+        <div class="action-buttons-group">
+          @if (roleRightsService.canCreate('Transactions')) {
+            <a routerLink="/transactions" class="btn-action">+ Transaction</a>
+          }
+          @if (roleRightsService.canCreate('Loans')) {
+            <a routerLink="/loans" class="btn-action">+ Loan</a>
+          }
+          @if (roleRightsService.canCreate('Investments')) {
+            <a routerLink="/investments" class="btn-action">+ Investment</a>
+          }
+          @if (roleRightsService.canCreate('Epfo')) {
+            <a routerLink="/epfo" class="btn-action">+ EPFO</a>
+          }
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- ROW 3: INTERACTIVE SVG CASHFLOW CHART (8-COL) + ASSET DONUT (4-COL) -->
+    <!-- =================================================================== -->
+    <section class="analytics-bento-grid">
+      <!-- Interactive Multi-Month SVG Cashflow & Surplus Chart -->
+      <div class="chart-section-card">
+        <div class="chart-header">
+          <div>
+            <h3>{{ trendMonths() }}-Month Cashflow & Net Surplus</h3>
+            <p class="chart-subtitle">Interactive monthly comparison of Income, Spending & Savings trajectory</p>
+          </div>
+
+          <div class="chart-toolbar">
+            <!-- Chart Style Toggle -->
+            <div class="segmented-pill-group" role="group" aria-label="Chart visualization mode">
+              <button
+                type="button"
+                class="seg-pill-btn"
+                [class.active]="cashflowChartMode() === 'combo'"
+                (click)="setCashflowChartMode('combo')"
+              >
+                Bars + Curve
+              </button>
+              <button
+                type="button"
+                class="seg-pill-btn"
+                [class.active]="cashflowChartMode() === 'area'"
+                (click)="setCashflowChartMode('area')"
+              >
+                Area Trend
+              </button>
+            </div>
+
+            <!-- Lookback Switcher -->
+            <div class="segmented-pill-group" role="group" aria-label="Trend lookback months">
+              <button
+                type="button"
+                class="seg-pill-btn"
+                [class.active]="trendMonths() === 6"
+                (click)="setTrendMonths(6)"
+              >
+                6M
+              </button>
+              <button
+                type="button"
+                class="seg-pill-btn"
+                [class.active]="trendMonths() === 12"
+                (click)="setTrendMonths(12)"
+              >
+                12M
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Live Hover Tooltip / Legend Bar -->
+        <div class="chart-readout-bar">
+          @if (hoveredTrendSlot(); as hs) {
+            <div class="hover-tooltip-strip">
+              <span class="ht-month">{{ hs.point.monthLabel }}</span>
+              <span class="ht-item income">
+                Income:
+                <strong class="income-sensitive">
+                  {{ themeService.incomeBlurMode() ? '••••••' : (hs.point.income | inrCurrency) }}
+                </strong>
+              </span>
+              <span class="ht-item expense">
+                Expense: <strong>{{ hs.point.expense | inrCurrency }}</strong>
+              </span>
+              <span class="ht-item net" [class.negative]="hs.point.netSavings < 0">
+                Net: <strong>{{ hs.point.netSavings >= 0 ? '+' : '' }}{{ hs.point.netSavings | inrCurrency }}</strong>
+              </span>
+              <span class="ht-rate">{{ hs.savingsRate }}% saved</span>
+            </div>
+          } @else {
+            <div class="chart-legend">
+              <span class="legend-item"><span class="legend-dot income"></span> Income</span>
+              <span class="legend-item"><span class="legend-dot expense"></span> Expense</span>
+              <span class="legend-item"><span class="legend-line"></span> Net Surplus Trend</span>
+            </div>
+          }
+        </div>
+
+        @if (cashflowChart().slots.length === 0) {
+          <div class="empty-mini">
+            <p>No monthly cashflow trend points available yet.</p>
+          </div>
+        } @else {
+          <div class="svg-chart-wrap">
+            <svg
+              [attr.viewBox]="'0 0 ' + cashChartWidth + ' ' + cashChartHeight"
+              class="cashflow-svg"
+              role="img"
+              aria-label="Interactive Monthly Cashflow and Net Savings Chart"
+            >
+              <defs>
+                <linearGradient id="cashIncGrad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="var(--color-income)" stop-opacity="0.95" />
+                  <stop offset="100%" stop-color="var(--color-income)" stop-opacity="0.55" />
+                </linearGradient>
+                <linearGradient id="cashExpGrad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="var(--color-expense)" stop-opacity="0.95" />
+                  <stop offset="100%" stop-color="var(--color-expense)" stop-opacity="0.55" />
+                </linearGradient>
+                <linearGradient id="netAreaGrad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="var(--color-primary)" stop-opacity="0.24" />
+                  <stop offset="100%" stop-color="var(--color-primary)" stop-opacity="0.02" />
+                </linearGradient>
+                <linearGradient id="expAreaGrad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="var(--color-expense)" stop-opacity="0.16" />
+                  <stop offset="100%" stop-color="var(--color-expense)" stop-opacity="0.01" />
+                </linearGradient>
+              </defs>
+
+              <!-- Gridlines & Compact Y-Axis -->
+              @for (g of cashflowChart().gridLines; track g.y) {
+                <line
+                  [attr.x1]="cashPlotLeft"
+                  [attr.y1]="g.y"
+                  [attr.x2]="cashPlotRight"
+                  [attr.y2]="g.y"
+                  [class.zero-line]="g.isZero"
+                  class="svg-grid-line"
+                />
+                <text
+                  [attr.x]="cashPlotLeft - 8"
+                  [attr.y]="g.y + 4"
+                  class="svg-axis-label y-axis"
+                  [class.income-sensitive]="themeService.incomeBlurMode()"
+                >
+                  {{ themeService.incomeBlurMode() ? '•••' : formatCompactCurrency(g.value) }}
+                </text>
+              }
+
+              <!-- Area Mode Smooth Series -->
+              @if (cashflowChartMode() === 'area') {
+                @if (cashflowChart().incomeAreaPath) {
+                  <path [attr.d]="cashflowChart().incomeAreaPath" fill="url(#netAreaGrad)" />
+                }
+                @if (cashflowChart().expenseAreaPath) {
+                  <path [attr.d]="cashflowChart().expenseAreaPath" fill="url(#expAreaGrad)" />
+                }
+                <path [attr.d]="cashflowChart().incomeCurvePath" fill="none" class="area-line-income" />
+                <path [attr.d]="cashflowChart().expenseCurvePath" fill="none" class="area-line-expense" />
+              }
+
+              <!-- Column Hover Guide + Bars -->
+              @for (slot of cashflowChart().slots; track slot.point.month) {
+                <g
+                  class="chart-slot"
+                  [class.is-hovered]="hoveredTrendIndex() === slot.index"
+                  (mouseenter)="hoveredTrendIndex.set(slot.index)"
+                  (mouseleave)="hoveredTrendIndex.set(null)"
+                >
+                  @if (hoveredTrendIndex() === slot.index) {
+                    <rect
+                      [attr.x]="slot.hitX + 2"
+                      [attr.y]="cashPlotTop"
+                      [attr.width]="Math.max(4, slot.hitWidth - 4)"
+                      [attr.height]="cashPlotBottom - cashPlotTop"
+                      rx="6"
+                      class="hover-band"
+                    />
+                    <line
+                      [attr.x1]="slot.xCenter"
+                      [attr.y1]="cashPlotTop"
+                      [attr.x2]="slot.xCenter"
+                      [attr.y2]="cashPlotBottom"
+                      class="hover-guide-line"
+                    />
+                  }
+
+                  @if (cashflowChartMode() === 'combo') {
+                    @if (slot.incomeH > 0) {
+                      <rect
+                        [attr.x]="slot.incomeX"
+                        [attr.y]="slot.incomeY"
+                        [attr.width]="slot.barWidth"
+                        [attr.height]="slot.incomeH"
+                        rx="4"
+                        fill="url(#cashIncGrad)"
+                        class="svg-bar"
+                      />
+                    }
+                    @if (slot.expenseH > 0) {
+                      <rect
+                        [attr.x]="slot.expenseX"
+                        [attr.y]="slot.expenseY"
+                        [attr.width]="slot.barWidth"
+                        [attr.height]="slot.expenseH"
+                        rx="4"
+                        fill="url(#cashExpGrad)"
+                        class="svg-bar"
+                      />
+                    }
+                  } @else {
+                    <circle [attr.cx]="slot.xCenter" [attr.cy]="slot.incomeY" [attr.r]="hoveredTrendIndex() === slot.index ? 5 : 3.2" fill="var(--color-income)" />
+                    <circle [attr.cx]="slot.xCenter" [attr.cy]="slot.expenseY" [attr.r]="hoveredTrendIndex() === slot.index ? 5 : 3.2" fill="var(--color-expense)" />
+                  }
+
+                  <!-- X-Axis Month Label -->
+                  <text [attr.x]="slot.xCenter" [attr.y]="cashPlotBottom + 18" class="svg-axis-label x-axis">
+                    {{ slot.shortLabel }}
+                  </text>
+
+                  <!-- Net Delta Micro Value -->
+                  <text
+                    [attr.x]="slot.xCenter"
+                    [attr.y]="cashPlotBottom + 33"
+                    class="svg-axis-net"
+                    [class.negative]="slot.point.netSavings < 0"
+                  >
+                    {{ slot.point.netSavings >= 0 ? '+' : '' }}{{ formatCompactCurrency(slot.point.netSavings) }}
+                  </text>
+
+                  <!-- Invisible Full Hit Area -->
+                  <rect
+                    [attr.x]="slot.hitX"
+                    [attr.y]="cashPlotTop"
+                    [attr.width]="slot.hitWidth"
+                    [attr.height]="cashChartHeight - cashPlotTop"
+                    fill="transparent"
+                  />
+                </g>
+              }
+
+              <!-- Overlaid Net Surplus Smooth Curve -->
+              @if (cashflowChart().netCurvePath) {
+                <path [attr.d]="cashflowChart().netCurvePath" fill="none" class="net-trend-curve" />
+                @for (slot of cashflowChart().slots; track slot.point.month) {
+                  <circle
+                    [attr.cx]="slot.xCenter"
+                    [attr.cy]="slot.netY"
+                    [attr.r]="hoveredTrendIndex() === slot.index ? 5.5 : 3.5"
+                    class="net-trend-node"
+                  />
+                }
+              }
+            </svg>
+          </div>
+
+          <!-- Chart Analytical Insights Footer -->
+          <div class="chart-insights-footer">
+            @if (cashflowChart().bestMonth; as bm) {
+              <div class="insight-pill">
+                <span class="ins-lbl">Best Surplus Month</span>
+                <strong class="ins-val">{{ bm.monthLabel }} ({{ bm.netSavings >= 0 ? '+' : '' }}{{ formatCompactCurrency(bm.netSavings) }})</strong>
+              </div>
+            }
+            <div class="insight-pill">
+              <span class="ins-lbl">Avg Monthly Net</span>
+              <strong class="ins-val" [class.text-income]="cashflowChart().avgMonthlySavings >= 0" [class.text-expense]="cashflowChart().avgMonthlySavings < 0">
+                {{ cashflowChart().avgMonthlySavings | inrCurrency }}
+              </strong>
+            </div>
+            <div class="insight-pill">
+              <span class="ins-lbl">{{ trendMonths() }}M Cumulative Net</span>
+              <strong class="ins-val amount">{{ cashflowChart().totalPeriodNet | inrCurrency }}</strong>
+            </div>
+          </div>
+        }
+      </div>
+
+      <!-- Asset Allocation Donut Chart -->
+      <div class="donut-section-card">
+        <div class="card-header">
+          <div>
+            <h3>Asset Allocation</h3>
+            <p class="card-sub">Gross asset distribution</p>
+          </div>
+          <span class="badge">Portfolio</span>
+        </div>
+
+        <div class="asset-donut-wrap">
+          <svg viewBox="0 0 164 164" class="asset-donut-svg" role="img" aria-label="Asset Allocation Donut Chart">
+            <circle cx="82" cy="82" r="64" fill="none" stroke="var(--color-border-subtle)" stroke-width="16" />
+            @for (slice of assetSlices(); track slice.key) {
+              @if (slice.amount > 0) {
+                <circle
+                  cx="82"
+                  cy="82"
+                  r="64"
+                  fill="none"
+                  [attr.stroke]="slice.color"
+                  [attr.stroke-width]="hoveredAssetKey() === slice.key ? 20 : 16"
+                  [attr.stroke-dasharray]="slice.dashArray"
+                  [attr.stroke-dashoffset]="slice.dashOffset"
+                  stroke-linecap="round"
+                  transform="rotate(-90 82 82)"
+                  class="donut-arc"
+                  (mouseenter)="hoveredAssetKey.set(slice.key)"
+                  (mouseleave)="hoveredAssetKey.set(null)"
+                />
+              }
+            }
+          </svg>
+
+          <div class="donut-center-copy">
+            @if (hoveredAssetSlice(); as hs) {
+              <span class="dc-lbl">{{ hs.label }}</span>
+              <strong class="dc-val amount">{{ formatCompactCurrency(hs.amount) }}</strong>
+              <span class="dc-pct">{{ hs.percentage }}% share</span>
+            } @else {
+              <span class="dc-lbl">Gross Assets</span>
+              <strong class="dc-val amount">{{ formatCompactCurrency(d.netWorth.totalAssets) }}</strong>
+              <span class="dc-pct">100% allocated</span>
+            }
+          </div>
+        </div>
+
+        <div class="donut-legend-list">
+          @for (slice of assetSlices(); track slice.key) {
+            <a
+              [routerLink]="slice.route"
+              class="donut-legend-row"
+              [class.hovered]="hoveredAssetKey() === slice.key"
+              (mouseenter)="hoveredAssetKey.set(slice.key)"
+              (mouseleave)="hoveredAssetKey.set(null)"
+            >
+              <div class="dl-left">
+                <span class="dl-dot" [style.background]="slice.color"></span>
+                <span class="dl-name">{{ slice.label }}</span>
+              </div>
+              <div class="dl-right">
+                <span class="dl-amt amount">{{ slice.amount | inrCurrency }}</span>
+                <span class="dl-pct">{{ slice.percentage }}%</span>
+              </div>
+            </a>
+          }
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- ROW 4: EXPENSE DONUT & LIST (6-COL) + TOP INCOME SOURCES (6-COL)    -->
+    <!-- =================================================================== -->
+    <section class="dashboard-split-grid">
+      <!-- Top Expense Categories with Synchronized Mini Donut -->
+      <div class="category-card">
+        <div class="card-header">
+          <div>
+            <h3>Spending by Category</h3>
+            <p class="card-sub">Top expense outflows in {{ d.selectedMonth }}</p>
+          </div>
+          <span class="badge">{{ d.topExpenseCategories.length }} Categories</span>
+        </div>
+
+        @if (d.topExpenseCategories.length === 0) {
+          <div class="empty-mini">
+            <p>No expense transactions recorded for {{ d.selectedMonth }}.</p>
+            @if (roleRightsService.canCreate('Transactions')) {
+              <a routerLink="/transactions" class="link-btn">+ Record Expense</a>
+            }
+          </div>
+        } @else {
+          <div class="expense-analytics-body">
+            <!-- Mini Interactive Donut -->
+            <div class="exp-donut-wrap">
+              <svg viewBox="0 0 132 132" class="exp-donut-svg" role="img" aria-label="Expense Categories Breakdown Ring">
+                <circle cx="66" cy="66" r="52" fill="none" stroke="var(--color-border-subtle)" stroke-width="13" />
+                @for (item of expenseDonutSlices(); track item.category.categoryId) {
+                  <circle
+                    cx="66"
+                    cy="66"
+                    r="52"
+                    fill="none"
+                    [attr.stroke]="item.category.categoryColor"
+                    [attr.stroke-width]="hoveredExpenseCatId() === item.category.categoryId ? 17 : 13"
+                    [attr.stroke-dasharray]="item.dashArray"
+                    [attr.stroke-dashoffset]="item.dashOffset"
+                    stroke-linecap="round"
+                    transform="rotate(-90 66 66)"
+                    class="donut-arc"
+                    (mouseenter)="hoveredExpenseCatId.set(item.category.categoryId)"
+                    (mouseleave)="hoveredExpenseCatId.set(null)"
+                  />
+                }
+              </svg>
+              <div class="exp-donut-center">
+                @if (hoveredExpenseCategory(); as hc) {
+                  <span class="edc-name">{{ hc.categoryName }}</span>
+                  <strong class="edc-val">{{ hc.percentage }}%</strong>
+                } @else {
+                  <span class="edc-name">Spent</span>
+                  <strong class="edc-val">{{ formatCompactCurrency(d.monthlyOverview.totalExpense) }}</strong>
+                }
+              </div>
+            </div>
+
+            <!-- Ranked Progress Rows -->
+            <div class="categories-list">
+              @for (c of d.topExpenseCategories; track c.categoryId) {
+                <div
+                  class="cat-item"
+                  [class.hovered]="hoveredExpenseCatId() === c.categoryId"
+                  (mouseenter)="hoveredExpenseCatId.set(c.categoryId)"
+                  (mouseleave)="hoveredExpenseCatId.set(null)"
+                >
+                  <div class="cat-info">
+                    <span class="cat-dot" [style.background-color]="c.categoryColor"></span>
+                    <span class="cat-name">{{ c.categoryName }}</span>
+                    <span class="cat-pct">{{ c.percentage }}%</span>
+                    <span class="cat-amount amount">{{ c.amount | inrCurrency }}</span>
+                  </div>
+                  <div class="cat-bar-bg">
+                    <div
+                      class="cat-bar-fill"
+                      [style.width.%]="c.percentage"
+                      [style.background-color]="c.categoryColor"
+                    ></div>
+                  </div>
+                </div>
+              }
+            </div>
+          </div>
+        }
+      </div>
+
+      <!-- Top Income Sources Card (Uses Backend topIncomeCategories) -->
+      <div class="category-card">
+        <div class="card-header">
+          <div>
+            <h3>Income Streams & Sources</h3>
+            <p class="card-sub">Revenue diversity in {{ d.selectedMonth }}</p>
+          </div>
+          <span class="badge">{{ d.topIncomeCategories.length }} Sources</span>
+        </div>
+
+        @if (d.topIncomeCategories.length === 0) {
+          <div class="empty-mini">
+            <p>No income transactions recorded for {{ d.selectedMonth }}.</p>
+            @if (roleRightsService.canCreate('Transactions')) {
+              <a routerLink="/transactions" class="link-btn">+ Record Income</a>
+            }
+          </div>
+        } @else {
+          <div class="categories-list income-sources-list">
+            @for (inc of d.topIncomeCategories; track inc.categoryId) {
+              <div class="cat-item">
+                <div class="cat-info">
+                  <span class="cat-dot" [style.background-color]="inc.categoryColor"></span>
+                  <span class="cat-name">{{ inc.categoryName }}</span>
+                  <span class="cat-pct">{{ inc.percentage }}%</span>
+                  <span class="cat-amount amount income-sensitive">{{ inc.amount | inrCurrency }}</span>
+                </div>
+                <div class="cat-bar-bg">
+                  <div
+                    class="cat-bar-fill"
+                    [style.width.%]="inc.percentage"
+                    [style.background-color]="inc.categoryColor"
+                  ></div>
+                </div>
+              </div>
+            }
+          </div>
+
+          <div class="income-mix-footer">
+            <span>Primary Source Share</span>
+            <strong>{{ d.topIncomeCategories[0].categoryName }} ({{ d.topIncomeCategories[0].percentage }}%)</strong>
+          </div>
+        }
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- ROW 5: ACTIVE FINANCIAL GOALS RIBBON (IF ACCESSIBLE & PRESENT)      -->
+    <!-- =================================================================== -->
+    @if (roleRightsService.canView('Goals') && activeGoals().length > 0) {
+      <section class="goals-ribbon-card">
+        <div class="card-header">
+          <div>
+            <h3>Active Dreams & Goals Progress</h3>
+            <p class="card-sub">Live milestone pacing across priority wealth targets</p>
+          </div>
+          <a routerLink="/goals" class="link-view-all">All Goals →</a>
+        </div>
+
+        <div class="goals-mini-grid">
+          @for (g of activeGoals(); track g.id) {
+            <a [routerLink]="['/goals', g.id]" class="goal-mini-tile">
+              <div class="gmt-top">
+                <span class="gmt-title">{{ g.title }}</span>
+                <span class="gmt-pct">{{ g.percentageAchieved }}%</span>
+              </div>
+              <div class="gmt-track">
+                <div class="gmt-fill" [style.width.%]="Math.min(100, g.percentageAchieved)"></div>
+              </div>
+              <div class="gmt-foot">
+                <span class="amount">{{ g.currentAmount | inrCurrency }}</span>
+                <span>of {{ g.targetAmount | inrCurrency }}</span>
+              </div>
+            </a>
+          }
+        </div>
+      </section>
+    }
+
+    <!-- =================================================================== -->
+    <!-- ROW 6: LOAN DUES WATCHLIST + RECENT TRANSACTIONS LEDGER             -->
+    <!-- =================================================================== -->
+    <section class="dashboard-split-grid bottom-ops-grid">
+      <!-- Upcoming Loan Dues -->
+      @if (roleRightsService.canView('Loans')) {
+        <div class="dues-card">
+          <div class="card-header">
+            <div>
+              <h3>Active Loans & Upcoming Dues</h3>
+              <p class="card-sub">Credit obligations and receivable schedule</p>
+            </div>
+            <a routerLink="/loans" class="link-view-all">View All →</a>
+          </div>
+
+          @if (d.upcomingLoanDues.length === 0) {
+            <div class="empty-mini">
+              <p>No active loan dues or outstanding balances.</p>
+              @if (roleRightsService.canCreate('Loans')) {
+                <a routerLink="/loans" class="link-btn">+ Create Loan Account</a>
+              }
+            </div>
+          } @else {
+            <div class="dues-list">
+              @for (loan of d.upcomingLoanDues; track loan.id) {
+                <div class="due-item">
+                  <div class="due-main">
+                    <div class="due-title-row">
+                      <span class="due-name">{{ loan.name }}</span>
+                      <span
+                        class="due-dir-badge"
+                        [class.given]="loan.direction === 1"
+                        [class.taken]="loan.direction === 2"
+                      >
+                        {{ loan.direction === 1 ? 'Receivable' : 'Payable' }}
+                      </span>
+                    </div>
+                    <div class="due-sub">
+                      <span>Party: <strong>{{ loan.counterparty }}</strong></span>
+                      @if (loan.dueDate) {
+                        <span class="due-date-text">
+                          Due {{ loan.dueDate | date:'mediumDate' }}
+                          @if (loan.isOverdue) {
+                            <span class="badge-overdue">OVERDUE</span>
+                          } @else if (loan.daysUntilDue !== null && loan.daysUntilDue <= 7) {
+                            <span class="badge-due-soon">{{ loan.daysUntilDue }}d left</span>
+                          }
+                        </span>
+                      }
+                    </div>
+                  </div>
+                  <div class="due-amount-box">
+                    <span class="due-amount amount">{{ loan.outstandingBalance | inrCurrency }}</span>
+                    <a [routerLink]="['/loans', loan.id]" class="btn-due-view">Ledger →</a>
+                  </div>
+                </div>
+              }
+            </div>
+          }
+        </div>
+      }
+
+      <!-- Recent Transactions -->
+      @if (roleRightsService.canView('Transactions')) {
+        <div class="recent-card">
+          <div class="card-header">
+            <div>
+              <h3>Recent Ledger Activity</h3>
+              <p class="card-sub">Latest recorded inflows and outflows</p>
+            </div>
+            <a routerLink="/transactions" class="link-view-all">All Transactions →</a>
+          </div>
+
+          @if (d.recentTransactions.length === 0) {
+            <div class="empty-mini">
+              <p>No transactions found. Start recording income and expenses to track your financial health.</p>
+              @if (roleRightsService.canCreate('Transactions')) {
+                <a routerLink="/transactions" class="link-btn">+ Add Transaction</a>
+              }
+            </div>
+          } @else {
+            <div class="recent-table-wrapper">
+              <table class="recent-table">
+                <thead>
+                  <tr>
+                    <th>Category & Note</th>
+                    <th>Date</th>
+                    <th class="text-right">Amount</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (tx of d.recentTransactions; track tx.id) {
+                    <tr>
+                      <td>
+                        <div class="tx-cat-cell">
+                          <span class="tx-cat-avatar" [style.background-color]="tx.categoryColor"></span>
+                          <div class="tx-meta">
+                            <span class="tx-cat-name">{{ tx.categoryName }}</span>
+                            @if (tx.note) {
+                              <span class="tx-note">{{ tx.note }}</span>
+                            }
+                          </div>
+                        </div>
+                      </td>
+                      <td class="date-cell">{{ tx.transactionDate | date:'dd MMM' }}</td>
+                      <td class="text-right amount-cell amount" [class.income]="tx.type === 1" [class.expense]="tx.type === 2">
+                        <span [class.income-sensitive]="tx.type === 1">
+                          {{ tx.type === 1 ? '+' : '-' }}{{ tx.amount | inrCurrency }}
+                        </span>
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+        </div>
+      }
+    </section>
+  }
+</div>

@@ -1,6 +1,5 @@
 import { Component, OnInit, inject, signal, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { FormsModule } from '@angular/forms';
 import { RouterLink, Router } from '@angular/router';
 import { forkJoin, of } from 'rxjs';
 import { catchError } from 'rxjs/operators';
@@ -32,7 +31,7 @@ export interface ModuleTab {
 @Component({
   selector: 'app-kpi-dashboard',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, InrCurrencyPipe, PeriodFilterComponent],
+  imports: [CommonModule, RouterLink, InrCurrencyPipe, PeriodFilterComponent],
   templateUrl: './kpi-dashboard.component.html',
   styleUrls: ['./kpi-dashboard.component.scss']
 })
@@ -132,13 +131,13 @@ export class KpiDashboardComponent implements OnInit {
       return {
         label: 'Credit Surplus',
         type: 'success',
-        message: `Receivables exceed payables by ₹${Math.abs(net).toLocaleString('en-IN')}. Healthy liquidity.`
+        message: `Receivables exceed payables by ${this.themeService.formatCurrency(Math.abs(net))}. Healthy liquidity.`
       };
     } else {
       return {
         label: 'Net Borrowing',
         type: 'warning',
-        message: `Outstanding payables of ₹${Math.abs(net).toLocaleString('en-IN')}. Maintain scheduled repayments.`
+        message: `Outstanding payables of ${this.themeService.formatCurrency(Math.abs(net))}. Maintain scheduled repayments.`
       };
     }
   });
@@ -154,26 +153,26 @@ export class KpiDashboardComponent implements OnInit {
       return {
         label: 'Overdue Invoices Alert',
         type: 'warning',
-        message: `${s.overdueInvoicesCount} overdue invoice(s) pending collection. Receivables: ₹${s.accountsReceivable.toLocaleString('en-IN')}.`
+        message: `${s.overdueInvoicesCount} overdue invoice(s) pending collection. Receivables: ${this.themeService.formatCurrency(s.accountsReceivable)}.`
       };
     }
     if (s.netProfit > 0 && s.profitMarginPercent >= 20) {
       return {
         label: 'High Margin Profitable',
         type: 'success',
-        message: `Operating at strong ${s.profitMarginPercent.toFixed(1)}% profit margin. ₹${s.netProfit.toLocaleString('en-IN')} net earnings.`
+        message: `Operating at strong ${s.profitMarginPercent.toFixed(1)}% profit margin. ${this.themeService.formatCurrency(s.netProfit)} net earnings.`
       };
     } else if (s.netProfit >= 0) {
       return {
         label: 'Stable Operations',
         type: 'info',
-        message: `Positive net profit of ₹${s.netProfit.toLocaleString('en-IN')}. Margins within normal range.`
+        message: `Positive net profit of ${this.themeService.formatCurrency(s.netProfit)}. Margins within normal range.`
       };
     } else {
       return {
         label: 'Operating Loss',
         type: 'danger',
-        message: `Expenses exceed revenues by ₹${Math.abs(s.netProfit).toLocaleString('en-IN')}. Review cost centers.`
+        message: `Expenses exceed revenues by ${this.themeService.formatCurrency(Math.abs(s.netProfit))}. Review cost centers.`
       };
     }
   });
@@ -189,7 +188,7 @@ export class KpiDashboardComponent implements OnInit {
       return {
         label: 'High Capital Growth',
         type: 'success',
-        message: `Portfolio up +${gainPct.toFixed(2)}% (+₹${inv.summary.totalGainLoss.toLocaleString('en-IN')}). Outperforming inflation benchmark.`
+        message: `Portfolio up +${gainPct.toFixed(2)}% (+${this.themeService.formatCurrency(inv.summary.totalGainLoss)}). Outperforming inflation benchmark.`
       };
     } else if (gainPct >= 0) {
       return {
@@ -215,7 +214,7 @@ export class KpiDashboardComponent implements OnInit {
       return {
         label: 'Elite Accumulator',
         type: 'success',
-        message: `Saving ${sr.toFixed(1)}% of total income. Surplus of ₹${dash.monthlyOverview.netSavings.toLocaleString('en-IN')} this month.`
+        message: `Saving ${sr.toFixed(1)}% of total income. Surplus of ${this.themeService.formatCurrency(dash.monthlyOverview.netSavings)} this month.`
       };
     } else if (sr >= 15) {
       return {
@@ -233,7 +232,7 @@ export class KpiDashboardComponent implements OnInit {
       return {
         label: 'Cashflow Deficit',
         type: 'danger',
-        message: `Outflows exceed inflows by ₹${Math.abs(dash.monthlyOverview.netSavings).toLocaleString('en-IN')}. Immediate budget review recommended.`
+        message: `Outflows exceed inflows by ${this.themeService.formatCurrency(Math.abs(dash.monthlyOverview.netSavings))}. Immediate budget review recommended.`
       };
     }
   });
@@ -247,7 +246,7 @@ export class KpiDashboardComponent implements OnInit {
     return {
       label: 'Compounding at 8.25%',
       type: 'success',
-      message: `Statutory retirement corpus stands at ₹${epf.allTimeEpfBalance.toLocaleString('en-IN')} with active employee/employer match.`
+      message: `Statutory retirement corpus stands at ${this.themeService.formatCurrency(epf.allTimeEpfBalance)} with active employee/employer match.`
     };
   });
 

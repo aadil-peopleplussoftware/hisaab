@@ -9,6 +9,19 @@ export enum InvestmentType {
   Other = 8
 }
 
+export function getInvestmentTypeColor(type: InvestmentType): string {
+  switch (type) {
+    case InvestmentType.MutualFund: return '#4f46e5';
+    case InvestmentType.Stock: return '#0284c7';
+    case InvestmentType.Gold: return '#eab308';
+    case InvestmentType.FixedDeposit: return '#059669';
+    case InvestmentType.RecurringDeposit: return '#10b981';
+    case InvestmentType.PPF: return '#0d9488';
+    case InvestmentType.NPS: return '#8b5cf6';
+    default: return '#64748b';
+  }
+}
+
 export enum InvestmentTransactionKind {
   Buy = 1,
   Sell = 2,

@@ -1,0 +1,83 @@
+<div class="profile-page">
+  <div class="profile-header">
+    <h2>Account & Profile</h2>
+    <p>Manage your personal profile and security credentials</p>
+  </div>
+
+  @if (successMessage()) {
+    <div class="alert alert-success">{{ successMessage() }}</div>
+  }
+  @if (errorMessage()) {
+    <div class="alert alert-danger">{{ errorMessage() }}</div>
+  }
+
+  <div class="profile-grid">
+    <!-- Profile Info Card -->
+    <div class="card">
+      <h3>Personal Details</h3>
+      <form [formGroup]="profileForm" (ngSubmit)="onUpdateProfile()">
+        <div class="form-group">
+          <label for="fullName">Full Name</label>
+          <input id="fullName" type="text" formControlName="fullName" />
+        </div>
+
+        <div class="form-group">
+          <label for="email">Email Address</label>
+          <input id="email" type="email" [value]="authService.currentUser()?.email" disabled class="disabled-input" />
+        </div>
+
+        <div class="form-group">
+          <label for="timezone">Timezone</label>
+          <select id="timezone" formControlName="timezone">
+            <option value="Asia/Kolkata">Asia/Kolkata (IST +5:30)</option>
+            <option value="UTC">UTC (+0:00)</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="locale">Locale</label>
+          <select id="locale" formControlName="locale">
+            <option value="en-IN">en-IN (Indian English - ₹)</option>
+            <option value="en-US">en-US (US English)</option>
+          </select>
+        </div>
+
+        <button type="submit" class="btn btn-primary" [disabled]="profileForm.invalid || isSavingProfile()">
+          {{ isSavingProfile() ? 'Saving...' : 'Save Changes' }}
+        </button>
+      </form>
+    </div>
+
+    <!-- Security / Password Card -->
+    <div class="card">
+      <h3>Security & Password</h3>
+      <form [formGroup]="passwordForm" (ngSubmit)="onChangePassword()">
+        <div class="form-group">
+          <label for="currentPassword">Current Password</label>
+          <input id="currentPassword" type="password" formControlName="currentPassword" />
+        </div>
+
+        <div class="form-group">
+          <label for="newPassword">New Password</label>
+          <input id="newPassword" type="password" formControlName="newPassword" placeholder="Min. 8 characters" />
+        </div>
+
+        <button type="submit" class="btn btn-secondary" [disabled]="passwordForm.invalid || isChangingPassword()">
+          {{ isChangingPassword() ? 'Updating...' : 'Update Password' }}
+        </button>
+      </form>
+
+      <hr class="divider" />
+
+      <div class="danger-zone">
+        <h4>Session Management</h4>
+        <p>Sign out of your account on this device or all active sessions.</p>
+        <div class="action-buttons">
+          <button type="button" class="btn btn-outline" (click)="onLogout()">
+            Log Out
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

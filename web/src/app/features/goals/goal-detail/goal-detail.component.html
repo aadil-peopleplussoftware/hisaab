@@ -1,0 +1,464 @@
+<div class="goal-detail-page">
+  <!-- Top Action Navigation -->
+  <div class="page-nav no-print">
+    <button type="button" class="btn-back" (click)="goBack()">
+      &larr; Back to Goals
+    </button>
+
+    @if (!loading() && detail(); as d) {
+      <div class="nav-actions">
+        @if (d.goal.status !== 2) {
+          <button type="button" class="btn-primary" (click)="openDepositModal()">
+            ＋ Record Deposit
+          </button>
+        }
+        <button type="button" class="btn-outline" (click)="openEditModal()">
+          ✏️ Edit Goal
+        </button>
+        @if (d.goal.status === 1) {
+          <button type="button" class="btn-outline" (click)="changeStatus(3)">
+            ⏸ Pause
+          </button>
+        } @else if (d.goal.status === 3) {
+          <button type="button" class="btn-outline" (click)="changeStatus(1)">
+            ▶ Resume
+          </button>
+        }
+        <button
+          type="button"
+          class="btn-danger-outline"
+          [disabled]="!deletionPermissionsService.canDelete('goals')"
+          (click)="confirmDeleteGoal()"
+        >
+          🗑️ Delete
+        </button>
+      </div>
+    }
+  </div>
+
+  <!-- Loading State -->
+  @if (loading()) {
+    <div class="loading-state card">
+      <div class="skeleton-header"></div>
+      <div class="skeleton-grid"></div>
+    </div>
+  }
+
+  <!-- Main Detail Content -->
+  @if (!loading() && detail(); as d) {
+    <!-- Goal Banner / Header Card -->
+    <div class="goal-hero-card card" [style.border-top-color]="d.goal.color || '#0b57d0'">
+      <div class="hero-main">
+        <div
+          class="hero-icon-badge"
+          [style.background-color]="(d.goal.color || '#0b57d0') + '1a'"
+          [style.color]="d.goal.color || '#0b57d0'"
+        >
+          <span>{{ d.goal.icon || '🎯' }}</span>
+        </div>
+
+        <div class="hero-info">
+          <div class="hero-badges">
+            <span class="category-pill">{{ d.goal.categoryName }}</span>
+            <span
+              class="priority-pill"
+              [class.priority-urgent]="d.goal.priority === 4"
+              [class.priority-high]="d.goal.priority === 3"
+              [class.priority-medium]="d.goal.priority === 2"
+              [class.priority-low]="d.goal.priority === 1"
+            >
+              {{ d.goal.priorityName }}
+            </span>
+            <span
+              class="status-pill"
+              [class.status-achieved]="d.goal.status === 2"
+              [class.status-paused]="d.goal.status === 3"
+              [class.status-progress]="d.goal.status === 1"
+            >
+              @if (d.goal.status === 2) {
+                🎉 Achieved
+              } @else if (d.goal.status === 3) {
+                ⏸ Paused
+              } @else {
+                ⏳ In Progress
+              }
+            </span>
+          </div>
+
+          <h1 class="hero-title">{{ d.goal.title }}</h1>
+          @if (d.goal.description) {
+            <p class="hero-desc">{{ d.goal.description }}</p>
+          }
+        </div>
+      </div>
+
+      <!-- Hero Progress Meter -->
+      <div class="hero-meter-wrap">
+        <div class="meter-labels">
+          <div>
+            <span class="meter-title">Achievement Progress</span>
+            <span class="meter-ratio">{{ d.goal.currentAmount | inrCurrency }} of {{ d.goal.targetAmount | inrCurrency }}</span>
+          </div>
+          <span class="meter-percent" [style.color]="d.goal.color || '#0b57d0'">
+            {{ d.goal.percentageAchieved }}%
+          </span>
+        </div>
+
+        <div class="meter-bar-bg">
+          <div
+            class="meter-bar-fill"
+            [style.width.%]="d.goal.percentageAchieved > 100 ? 100 : d.goal.percentageAchieved"
+            [style.background]="getGradient(d.goal.color || '#0b57d0')"
+          ></div>
+        </div>
+
+        <!-- 4 Milestone Markers -->
+        <div class="milestones-steps">
+          <div class="milestone-step" [class.achieved]="d.goal.percentageAchieved >= 25">
+            <div class="step-dot">✓</div>
+            <span class="step-label">25% Started</span>
+          </div>
+          <div class="milestone-step" [class.achieved]="d.goal.percentageAchieved >= 50">
+            <div class="step-dot">✓</div>
+            <span class="step-label">50% Halfway</span>
+          </div>
+          <div class="milestone-step" [class.achieved]="d.goal.percentageAchieved >= 75">
+            <div class="step-dot">✓</div>
+            <span class="step-label">75% Close</span>
+          </div>
+          <div class="milestone-step" [class.achieved]="d.goal.percentageAchieved >= 100">
+            <div class="step-dot">🎉</div>
+            <span class="step-label">100% Goal Reached</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Celebration Alert if Achieved -->
+    @if (d.goal.status === 2 || d.goal.percentageAchieved >= 100) {
+      <div class="celebration-banner card">
+        <div class="celebration-icon">🏆</div>
+        <div class="celebration-body">
+          <h3>Dream Milestone Conquered!</h3>
+          <p>Congratulations! You have successfully reached your <strong>{{ d.goal.targetAmount | inrCurrency }}</strong> target for <strong>{{ d.goal.title }}</strong>.</p>
+        </div>
+      </div>
+    }
+
+    <!-- Financial KPI Metric Cards -->
+    <div class="kpi-grid">
+      <app-stat-card
+        title="Total Target Amount"
+        [amount]="d.goal.targetAmount"
+        subtitle="Target goal milestone"
+        variant="neutral"
+      />
+      <app-stat-card
+        title="Accumulated Savings"
+        [amount]="d.goal.currentAmount"
+        subtitle="{{ d.contributions.length }} deposits recorded"
+        variant="income"
+      />
+      <app-stat-card
+        title="Remaining Amount Gap"
+        [amount]="d.goal.remainingAmount"
+        subtitle="{{ d.goal.remainingAmount <= 0 ? 'Fully funded' : 'Pending balance needed' }}"
+        variant="expense"
+      />
+      <div class="stat-card pacing-stat-card">
+        <span class="pacing-title">Savings Pace Advisor</span>
+        @if (d.goal.suggestedMonthlySavings && d.goal.suggestedMonthlySavings > 0) {
+          <div class="pacing-amount text-accent">
+            {{ d.goal.suggestedMonthlySavings | inrCurrency }} / mo
+          </div>
+          <span class="pacing-sub">
+            Target date: <strong>{{ d.goal.formattedTargetDate }}</strong> ({{ d.goal.monthsRemaining }} months left)
+          </span>
+        } @else if (d.goal.targetDate) {
+          <div class="pacing-amount text-amber">
+            {{ d.goal.daysRemaining }} Days Left
+          </div>
+          <span class="pacing-sub">Target deadline: {{ d.goal.formattedTargetDate }}</span>
+        } @else {
+          <div class="pacing-amount text-muted">
+            No Deadline Set
+          </div>
+          <span class="pacing-sub">Set a target completion date to calculate monthly pacing</span>
+        }
+      </div>
+    </div>
+
+    <!-- Contributions History Section -->
+    <div class="contributions-card card">
+      <div class="contributions-header">
+        <div>
+          <h2 class="section-title">Savings & Contribution History</h2>
+          <p class="section-subtitle">Track every deposit made towards this dream</p>
+        </div>
+        @if (d.goal.status !== 2) {
+          <button type="button" class="btn-sm btn-primary" (click)="openDepositModal()">
+            ＋ Add Deposit
+          </button>
+        }
+      </div>
+
+      @if (d.contributions.length === 0) {
+        <div class="empty-contributions">
+          <span class="empty-emoji">🪙</span>
+          <p>No savings deposits recorded yet for this goal.</p>
+          <button type="button" class="btn-sm btn-outline" (click)="openDepositModal()">
+            Record First Deposit
+          </button>
+        </div>
+      } @else {
+        <div class="table-responsive">
+          <table class="contributions-table">
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Amount</th>
+                <th>Funding Source</th>
+                <th>Notes</th>
+                <th class="th-action">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (c of d.contributions; track c.id) {
+                <tr>
+                  <td class="td-date">
+                    {{ c.contributionDate | date:'mediumDate' }}
+                  </td>
+                  <td class="td-amount">
+                    <span class="amount-badge text-green">+ {{ c.amount | inrCurrency }}</span>
+                  </td>
+                  <td class="td-source">
+                    <span class="source-tag">{{ c.source || 'Direct Savings' }}</span>
+                  </td>
+                  <td class="td-notes">
+                    {{ c.notes || '—' }}
+                  </td>
+                  <td class="td-action">
+                    <button
+                      type="button"
+                      class="btn-delete-row"
+                      title="Delete Contribution"
+                      (click)="confirmDeleteContribution(c.id, c.amount)"
+                    >
+                      ✕
+                    </button>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </div>
+  }
+
+  <!-- MODAL: ADD CONTRIBUTION / DEPOSIT -->
+  @if (showDepositModal()) {
+    <div class="modal-backdrop" (click)="closeDepositModal()">
+      <div class="modal-dialog modal-sm card" (click)="$event.stopPropagation()">
+        <div class="modal-header">
+          <div class="modal-title-wrap">
+            <span class="modal-emoji">💰</span>
+            <div>
+              <h3 class="modal-title">Record Savings Deposit</h3>
+              <p class="modal-subtitle">Fund your milestone toward {{ detail()?.goal?.title }}</p>
+            </div>
+          </div>
+          <button type="button" class="modal-close" (click)="closeDepositModal()">✕</button>
+        </div>
+
+        <form [formGroup]="depositForm" (ngSubmit)="submitDeposit()" class="modal-form">
+          <div class="form-group">
+            <label class="form-label">Deposit Amount (₹) <span class="req">*</span></label>
+            <input
+              type="number"
+              formControlName="amount"
+              placeholder="e.g. 15000"
+              min="1"
+              class="form-control text-lg"
+              autofocus
+            />
+          </div>
+
+          <!-- Quick Presets -->
+          <div class="deposit-presets">
+            <button type="button" class="preset-btn" (click)="addPresetDeposit(5000)">+ ₹5,000</button>
+            <button type="button" class="preset-btn" (click)="addPresetDeposit(10000)">+ ₹10,000</button>
+            <button type="button" class="preset-btn" (click)="addPresetDeposit(25000)">+ ₹25,000</button>
+            @if (detail()?.goal?.remainingAmount; as rem) {
+              @if (rem > 0) {
+                <button type="button" class="preset-btn" (click)="addPresetDeposit(rem)">Fill Gap</button>
+              }
+            }
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Date <span class="req">*</span></label>
+              <input type="date" formControlName="contributionDate" class="form-control" />
+            </div>
+            <div class="form-group">
+              <label class="form-label">Funding Source</label>
+              <select formControlName="source" class="form-control">
+                <option value="Monthly Savings">Monthly Savings</option>
+                <option value="Salary Bonus">Salary Bonus</option>
+                <option value="Side Hustle / Freelance">Side Hustle / Freelance</option>
+                <option value="Gift / Reward">Gift / Reward</option>
+                <option value="Bank Interest / Dividends">Bank Interest / Dividends</option>
+                <option value="Other">Other</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Notes (Optional)</label>
+            <input
+              type="text"
+              formControlName="notes"
+              placeholder="e.g. End of month allocation"
+              class="form-control"
+            />
+          </div>
+
+          <div class="modal-footer">
+            <button type="button" class="btn-outline" (click)="closeDepositModal()">Cancel</button>
+            <button
+              type="submit"
+              class="btn-primary"
+              [disabled]="isDepositing() || depositForm.invalid"
+            >
+              {{ isDepositing() ? 'Depositing...' : 'Confirm Deposit' }}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  }
+
+  <!-- MODAL: EDIT GOAL -->
+  @if (showEditModal()) {
+    <div class="modal-backdrop" (click)="closeEditModal()">
+      <div class="modal-dialog card" (click)="$event.stopPropagation()">
+        <div class="modal-header">
+          <div class="modal-title-wrap">
+            <span class="modal-emoji">{{ editGoalForm.value.icon || '🎯' }}</span>
+            <div>
+              <h3 class="modal-title">Edit Financial Goal</h3>
+              <p class="modal-subtitle">Update targets, status, dates or category</p>
+            </div>
+          </div>
+          <button type="button" class="modal-close" (click)="closeEditModal()">✕</button>
+        </div>
+
+        <form [formGroup]="editGoalForm" (ngSubmit)="submitEditGoal()" class="modal-form">
+          <div class="form-group">
+            <label class="form-label">Goal Title <span class="req">*</span></label>
+            <input type="text" formControlName="title" class="form-control" />
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Category <span class="req">*</span></label>
+              <select formControlName="category" class="form-control">
+                <option [value]="1">🛡️ Emergency Fund</option>
+                <option [value]="2">🏡 Dream Home / Flat</option>
+                <option [value]="3">🚗 Vehicle (Car / Bike)</option>
+                <option [value]="4">✈️ Vacation / Travel</option>
+                <option [value]="5">💻 Tech Gadget / Phone</option>
+                <option [value]="6">💍 Wedding / Event</option>
+                <option [value]="7">🎓 Education / Upskilling</option>
+                <option [value]="8">📈 Retirement Wealth</option>
+                <option [value]="9">🚀 Business Venture</option>
+                <option [value]="10">🎯 Other Goal</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">Priority <span class="req">*</span></label>
+              <select formControlName="priority" class="form-control">
+                <option [value]="4">Urgent (Highest)</option>
+                <option [value]="3">High</option>
+                <option [value]="2">Medium</option>
+                <option [value]="1">Low</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Target Amount (₹) <span class="req">*</span></label>
+              <input type="number" formControlName="targetAmount" min="1" class="form-control" />
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">Status <span class="req">*</span></label>
+              <select formControlName="status" class="form-control">
+                <option [value]="1">⏳ In Progress</option>
+                <option [value]="2">🎉 Achieved</option>
+                <option [value]="3">⏸ Paused</option>
+                <option [value]="4">🚫 Abandoned</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Target Completion Date (Optional)</label>
+            <input type="date" formControlName="targetDate" class="form-control" />
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Goal Emoji Icon</label>
+              <div class="emoji-picker-row">
+                @for (emo of emojiPresets; track emo) {
+                  <button
+                    type="button"
+                    class="emoji-chip"
+                    [class.selected]="editGoalForm.value.icon === emo"
+                    (click)="setEmoji(emo)">
+                    {{ emo }}
+                  </button>
+                }
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">Color Theme</label>
+              <div class="color-picker-row">
+                @for (c of colorPresets; track c) {
+                  <button
+                    type="button"
+                    class="color-chip"
+                    [style.background-color]="c"
+                    [class.selected]="editGoalForm.value.color === c"
+                    (click)="setColor(c)">
+                  </button>
+                }
+              </div>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Description / Motivation</label>
+            <textarea formControlName="description" rows="2" class="form-control"></textarea>
+          </div>
+
+          <div class="modal-footer">
+            <button type="button" class="btn-outline" (click)="closeEditModal()">Cancel</button>
+            <button
+              type="submit"
+              class="btn-primary"
+              [disabled]="isEditingSaving() || editGoalForm.invalid"
+            >
+              {{ isEditingSaving() ? 'Saving...' : 'Update Goal' }}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  }
+</div>

@@ -37,7 +37,7 @@ export type StatVariant = 'income' | 'expense' | 'loan' | 'epf' | 'investment' |
 
       &:hover {
         box-shadow: var(--shadow-md);
-        border-color: var(--color-border-subtle);
+        border-color: var(--color-border-default);
         transform: translateY(-1px);
       }
 
@@ -69,7 +69,7 @@ export type StatVariant = 'income' | 'expense' | 'loan' | 'epf' | 'investment' |
     }
 
     .stat-title {
-      font-size: 0.6875rem;
+      font-size: var(--text-2xs, 0.6875rem);
       font-weight: 700;
       color: var(--color-text-muted);
       text-transform: uppercase;
@@ -81,16 +81,19 @@ export type StatVariant = 'income' | 'expense' | 'loan' | 'epf' | 'investment' |
     }
 
     .stat-amount {
-      font-size: 1.15rem;
+      font-size: var(--text-lg, 1.125rem);
       font-weight: 700;
       line-height: 1.25;
       color: var(--color-text-main);
       letter-spacing: -0.015em;
       white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 100%;
     }
 
     .stat-subtitle {
-      font-size: 0.6875rem;
+      font-size: var(--text-2xs, 0.6875rem);
       color: var(--color-text-muted);
       font-weight: 500;
       white-space: nowrap;
