@@ -179,12 +179,9 @@ public class GetDashboardQueryHandler : IRequestHandler<GetDashboardQuery, Resul
 
         foreach (var loan in loanAccounts)
         {
-            var disburse = loan.Transactions.Where(t => t.Kind == LoanTransactionKind.Disburse).Sum(t => t.Amount);
-            var repayment = loan.Transactions.Where(t => t.Kind == LoanTransactionKind.Repayment).Sum(t => t.Amount);
-            var interest = loan.Transactions.Where(t => t.Kind == LoanTransactionKind.Interest).Sum(t => t.Amount);
-            var penalty = loan.Transactions.Where(t => t.Kind == LoanTransactionKind.Penalty).Sum(t => t.Amount);
-
-            var outstanding = (disburse + interest + penalty) - repayment;
+            var outstanding = Hisaab.Domain.Services.LoanInterestCalculator
+                .CalculateLedgerSummary(loan.Principal, loan.Transactions)
+                .OutstandingBalance;
 
             if (loan.Status == LoanStatus.Active)
             {

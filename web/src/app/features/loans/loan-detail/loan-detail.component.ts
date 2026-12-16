@@ -1,4 +1,4 @@
-import { Component, inject, OnInit, signal } from '@angular/core';
+import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -16,7 +16,6 @@ import {
   UpdateLoanRequest
 } from '../models/loan.model';
 import { InrCurrencyPipe } from '../../../shared/pipes/inr-currency.pipe';
-import { StatCardComponent } from '../../../shared/components/stat-card/stat-card.component';
 import { DeletionPermissionsService } from '../../../core/services/deletion-permissions.service';
 import { ThemeService } from '../../../core/services/theme.service';
 import { ToastService } from '../../../core/services/toast.service';
@@ -25,7 +24,7 @@ import { ConfirmDialogService } from '../../../core/services/confirm-dialog.serv
 @Component({
   selector: 'app-loan-detail',
   standalone: true,
-  imports: [CommonModule, FormsModule, ReactiveFormsModule, InrCurrencyPipe, StatCardComponent],
+  imports: [CommonModule, FormsModule, ReactiveFormsModule, InrCurrencyPipe],
   templateUrl: './loan-detail.component.html',
   styleUrl: './loan-detail.component.scss'
 })
@@ -44,7 +43,86 @@ export class LoanDetailComponent implements OnInit {
   readonly submitting = signal<boolean>(false);
   readonly showAddTxnModal = signal<boolean>(false);
   readonly showEditModal = signal<boolean>(false);
+  readonly ledgerFilter = signal<'all' | LoanTransactionKind>('all');
+  readonly modalKind = signal<LoanTransactionKind>(LoanTransactionKind.Repayment);
+  readonly modalAmount = signal<number>(0);
   readonly today = new Date();
+
+  readonly breakdown = computed(() => {
+    const d = this.detail();
+    if (!d) return null;
+    const acc = d.account;
+    const originalPrincipal = acc.principal || 0;
+    const totalDisbursed = acc.totalDisbursed || 0;
+    const additionalDisbursed = Math.max(0, totalDisbursed - originalPrincipal);
+    const basePrincipal = Math.max(totalDisbursed, originalPrincipal);
+    const interestCharged = acc.totalInterest || 0;
+    const penaltyExtra = acc.totalPenalty || 0;
+    const accruedInterest = acc.accruedInterest || 0;
+    const totalBilled = basePrincipal + interestCharged + penaltyExtra;
+    const totalRepaid = acc.totalRepaid || 0;
+    const repaidPercent = totalBilled > 0 ? Math.min(100, Math.round((totalRepaid / totalBilled) * 1000) / 10) : 0;
+
+    const principalPct = totalBilled > 0 ? Math.round((basePrincipal / totalBilled) * 1000) / 10 : 100;
+    const interestPct = totalBilled > 0 ? Math.round((interestCharged / totalBilled) * 1000) / 10 : 0;
+    const penaltyPct = totalBilled > 0 ? Math.round((penaltyExtra / totalBilled) * 1000) / 10 : 0;
+
+    const hasDisburseRow = (d.transactions || []).some(t => t.kind === LoanTransactionKind.Disburse);
+    const usesOpeningFallback = !hasDisburseRow && originalPrincipal > 0;
+
+    return {
+      originalPrincipal,
+      totalDisbursed,
+      additionalDisbursed,
+      basePrincipal,
+      interestCharged,
+      penaltyExtra,
+      totalCharges: interestCharged + penaltyExtra,
+      accruedInterest,
+      totalBilled,
+      totalRepaid,
+      repaidPercent,
+      principalPct,
+      interestPct,
+      penaltyPct,
+      usesOpeningFallback
+    };
+  });
+
+  readonly ledgerKindStats = computed(() => {
+    const txns = this.detail()?.transactions ?? [];
+    const sumKind = (kind: LoanTransactionKind) =>
+      txns.filter(t => t.kind === kind).reduce((s, t) => s + t.amount, 0);
+    const countKind = (kind: LoanTransactionKind) =>
+      txns.filter(t => t.kind === kind).length;
+
+    return {
+      allCount: txns.length,
+      repayCount: countKind(LoanTransactionKind.Repayment),
+      repayTotal: sumKind(LoanTransactionKind.Repayment),
+      disburseCount: countKind(LoanTransactionKind.Disburse),
+      disburseTotal: sumKind(LoanTransactionKind.Disburse),
+      interestCount: countKind(LoanTransactionKind.Interest),
+      interestTotal: sumKind(LoanTransactionKind.Interest),
+      penaltyCount: countKind(LoanTransactionKind.Penalty),
+      penaltyTotal: sumKind(LoanTransactionKind.Penalty)
+    };
+  });
+
+  readonly filteredTransactions = computed(() => {
+    const txns = this.detail()?.transactions ?? [];
+    const f = this.ledgerFilter();
+    if (f === 'all') return txns;
+    return txns.filter(t => t.kind === f);
+  });
+
+  readonly projectedBalancePreview = computed(() => {
+    const currentBal = this.detail()?.account.outstandingBalance ?? 0;
+    const amt = Number(this.modalAmount()) || 0;
+    const kind = Number(this.modalKind()) as LoanTransactionKind;
+    if (amt <= 0) return currentBal;
+    return kind === LoanTransactionKind.Repayment ? currentBal - amt : currentBal + amt;
+  });
 
   readonly txnForm = this.fb.group({
     kind: [LoanTransactionKind.Repayment, [Validators.required]],
@@ -70,15 +148,19 @@ export class LoanDetailComponent implements OnInit {
       return;
     }
 
-    this.loadDetail(loanId);
+    const shouldOpenAdd = this.route.snapshot.queryParamMap.get('addTxn') === '1';
+    this.loadDetail(loanId, shouldOpenAdd);
   }
 
-  loadDetail(loanId: string): void {
+  loadDetail(loanId: string, openAddAfterLoad = false): void {
     this.loading.set(true);
     this.loansService.getLoanById(loanId).subscribe({
       next: (res) => {
         this.detail.set(res);
         this.loading.set(false);
+        if (openAddAfterLoad && res.account.status === LoanStatus.Active) {
+          this.openAddTxnModal();
+        }
       },
       error: () => {
         this.loading.set(false);
@@ -178,6 +260,8 @@ export class LoanDetailComponent implements OnInit {
   }
 
   openAddTxnModal(): void {
+    this.modalKind.set(LoanTransactionKind.Repayment);
+    this.modalAmount.set(0);
     this.txnForm.reset({
       kind: LoanTransactionKind.Repayment,
       amount: null,
@@ -185,6 +269,30 @@ export class LoanDetailComponent implements OnInit {
       note: ''
     });
     this.showAddTxnModal.set(true);
+  }
+
+  setTxnKind(kind: LoanTransactionKind): void {
+    this.modalKind.set(kind);
+    this.txnForm.patchValue({ kind });
+    this.themeService.playClickSound();
+  }
+
+  onTxnAmountInput(event: Event): void {
+    const val = parseFloat((event.target as HTMLInputElement).value);
+    this.modalAmount.set(isNaN(val) ? 0 : val);
+  }
+
+  applyQuickTxnAmount(amount: number): void {
+    const rounded = Math.max(0, Math.round(amount * 100) / 100);
+    if (rounded <= 0) return;
+    this.modalAmount.set(rounded);
+    this.txnForm.patchValue({ amount: rounded });
+    this.themeService.playClickSound();
+  }
+
+  setLedgerFilter(filter: 'all' | LoanTransactionKind): void {
+    this.ledgerFilter.set(filter);
+    this.themeService.playClickSound();
   }
 
   closeAddTxnModal(): void {

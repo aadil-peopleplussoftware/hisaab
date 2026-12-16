@@ -49,23 +49,8 @@ public class GetLoanAccountsQueryHandler : IRequestHandler<GetLoanAccountsQuery,
 
         foreach (var acc in allAccounts)
         {
-            var disburse = acc.Transactions
-                .Where(t => t.Kind == LoanTransactionKind.Disburse)
-                .Sum(t => t.Amount);
-
-            var repayment = acc.Transactions
-                .Where(t => t.Kind == LoanTransactionKind.Repayment)
-                .Sum(t => t.Amount);
-
-            var interest = acc.Transactions
-                .Where(t => t.Kind == LoanTransactionKind.Interest)
-                .Sum(t => t.Amount);
-
-            var penalty = acc.Transactions
-                .Where(t => t.Kind == LoanTransactionKind.Penalty)
-                .Sum(t => t.Amount);
-
-            var outstanding = (disburse + interest + penalty) - repayment;
+            var ledger = LoanInterestCalculator.CalculateLedgerSummary(acc.Principal, acc.Transactions);
+            var outstanding = ledger.OutstandingBalance;
             var accruedInterest = LoanInterestCalculator.CalculateAccruedInterest(
                 outstanding > 0 ? outstanding : 0,
                 acc.InterestRate,
@@ -92,10 +77,10 @@ public class GetLoanAccountsQueryHandler : IRequestHandler<GetLoanAccountsQuery,
                 acc.Priority,
                 acc.Priority.ToString(),
                 acc.Note,
-                disburse,
-                repayment,
-                interest,
-                penalty,
+                ledger.EffectiveDisbursed,
+                ledger.TotalRepaid,
+                ledger.TotalInterest,
+                ledger.TotalPenalty,
                 outstanding,
                 new Money(outstanding).ToIndianFormat(),
                 accruedInterest,
@@ -126,7 +111,11 @@ public class GetLoanAccountsQueryHandler : IRequestHandler<GetLoanAccountsQuery,
             new Money(netPosition).ToIndianFormat(),
             activeGiven.Count,
             activeTaken.Count,
-            accountDtos.Count(a => a.Status == LoanStatus.Closed)
+            accountDtos.Count(a => a.Status == LoanStatus.Closed),
+            accountDtos.Sum(a => a.TotalRepaid),
+            accountDtos.Sum(a => a.TotalInterest),
+            accountDtos.Sum(a => a.TotalPenalty),
+            accountDtos.Where(a => a.Status == LoanStatus.Active).Sum(a => a.AccruedInterest)
         );
 
         // Apply filters for the returned account list

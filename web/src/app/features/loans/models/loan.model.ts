@@ -94,6 +94,10 @@ export interface LoanSummary {
   activeGivenCount: number;
   activeTakenCount: number;
   closedCount: number;
+  totalRepaidAmount?: number;
+  totalInterestCharged?: number;
+  totalPenaltyCharged?: number;
+  totalAccruedInterest?: number;
 }
 
 export interface LoanListResponse {

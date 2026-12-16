@@ -13,26 +13,55 @@
     </div>
   </div>
 
-  <!-- Financial Summary Cards -->
+  <!-- Executive 4-Card Bento KPI Grid -->
   <div class="summary-grid">
-    <app-stat-card
-      title="Given (Lent)"
-      [amount]="summary()?.totalGivenOutstanding || 0"
-      subtitle="Receivable from others"
-      variant="income"
-    />
-    <app-stat-card
-      title="Taken (Borrowed)"
-      [amount]="summary()?.totalTakenOutstanding || 0"
-      subtitle="Payable to lenders"
-      variant="expense"
-    />
-    <app-stat-card
-      title="Net Loan Position"
-      [amount]="summary()?.netPosition || 0"
-      [subtitle]="(summary()?.netPosition || 0) >= 0 ? 'Net Receivable' : 'Net Debt'"
-      variant="neutral"
-    />
+    <div class="kpi-bento-card kpi-given">
+      <div class="kbc-top">
+        <span class="kbc-title">Given (Lent)</span>
+        <span class="kbc-pill given">{{ summary()?.activeGivenCount || 0 }} active</span>
+      </div>
+      <div class="kbc-val tabular-nums">{{ (summary()?.totalGivenOutstanding || 0) | inrCurrency }}</div>
+      <div class="kbc-foot">
+        Principal: <strong class="tabular-nums">{{ (summary()?.totalGivenPrincipal || 0) | inrCurrency }}</strong> · Receivable
+      </div>
+    </div>
+
+    <div class="kpi-bento-card kpi-taken">
+      <div class="kbc-top">
+        <span class="kbc-title">Taken (Borrowed)</span>
+        <span class="kbc-pill taken">{{ summary()?.activeTakenCount || 0 }} active</span>
+      </div>
+      <div class="kbc-val tabular-nums">{{ (summary()?.totalTakenOutstanding || 0) | inrCurrency }}</div>
+      <div class="kbc-foot">
+        Principal: <strong class="tabular-nums">{{ (summary()?.totalTakenPrincipal || 0) | inrCurrency }}</strong> · Payable
+      </div>
+    </div>
+
+    <div class="kpi-bento-card kpi-neutral">
+      <div class="kbc-top">
+        <span class="kbc-title">Net Loan Position</span>
+        <span class="kbc-pill neutral">{{ summary()?.closedCount || 0 }} closed</span>
+      </div>
+      <div class="kbc-val tabular-nums" [class.text-green]="(summary()?.netPosition || 0) >= 0" [class.text-amber]="(summary()?.netPosition || 0) < 0">
+        {{ (summary()?.netPosition || 0) | inrCurrency }}
+      </div>
+      <div class="kbc-foot">
+        Total Repaid: <strong class="tabular-nums">{{ bookMetrics().totalRepaid | inrCurrency }}</strong>
+      </div>
+    </div>
+
+    <div class="kpi-bento-card kpi-charges">
+      <div class="kbc-top">
+        <span class="kbc-title">Interest &amp; Extra Paid / Charged</span>
+        <span class="kbc-pill charges">Cost Book</span>
+      </div>
+      <div class="kbc-val tabular-nums text-amber">{{ bookMetrics().totalCharges | inrCurrency }}</div>
+      <div class="kbc-charges-split">
+        <span>Interest: <strong>{{ bookMetrics().totalInterest | inrCurrency }}</strong></span>
+        <span>Extra/Fee: <strong>{{ bookMetrics().totalPenalty | inrCurrency }}</strong></span>
+        <span>Accrued: <strong>{{ bookMetrics().totalAccrued | inrCurrency }}</strong></span>
+      </div>
+    </div>
   </div>
 
   <!-- Smart Payoff & Recovery Advice Banner -->
@@ -295,26 +324,52 @@
             <div class="metric-row">
               <span class="metric-label">Outstanding Balance:</span>
               <span
-                class="metric-val"
-                [class.val-given]="acc.direction === 1"
-                [class.val-taken]="acc.direction === 2">
+                class="metric-val tabular-nums"
+                [class.val-given]="acc.direction === 1 && acc.outstandingBalance >= 0"
+                [class.val-taken]="acc.direction === 2 && acc.outstandingBalance > 0">
                 {{ acc.outstandingBalance | inrCurrency }}
               </span>
             </div>
-            <div class="metric-row sub-row">
-              <span class="metric-label">Original Principal:</span>
-              <span class="sub-val">{{ acc.principal | inrCurrency }}</span>
+            <div class="progress-mini-wrap">
+              <div class="progress-mini-track">
+                <div class="progress-mini-fill" [style.width.%]="getRepaymentPercent(acc)"></div>
+              </div>
+              <span class="progress-mini-label">{{ getRepaymentPercent(acc) }}% paid</span>
             </div>
             <div class="metric-row sub-row">
-              <span class="metric-label">Interest:</span>
-              <span class="sub-val">
-                {{ acc.interestRate }}% {{ acc.interestTypeName }}
+              <span class="metric-label">Principal (+ Top-ups):</span>
+              <span class="sub-val tabular-nums">
+                {{ acc.principal | inrCurrency }}
+                @if (getAdditionalDisbursed(acc) > 0) {
+                  <span class="topup-chip">+{{ getAdditionalDisbursed(acc) | inrCurrency }}</span>
+                }
+              </span>
+            </div>
+            <div class="metric-row sub-row">
+              <span class="metric-label">Total Repaid:</span>
+              <span class="sub-val tabular-nums text-green">{{ acc.totalRepaid | inrCurrency }}</span>
+            </div>
+            <div class="metric-row sub-row">
+              <span class="metric-label">Interest / Extra Fees:</span>
+              <span class="sub-val tabular-nums">
+                Int: {{ acc.totalInterest | inrCurrency }} · Extra: {{ acc.totalPenalty | inrCurrency }}
+              </span>
+            </div>
+            <div class="metric-row sub-row">
+              <span class="metric-label">Rate &amp; Accrued:</span>
+              <span class="sub-val tabular-nums">
+                {{ acc.interestRate }}% {{ acc.interestTypeName }} ({{ acc.accruedInterest | inrCurrency }})
               </span>
             </div>
             @if (acc.dueDate) {
               <div class="metric-row sub-row">
                 <span class="metric-label">Due Date:</span>
-                <span class="sub-val">{{ acc.dueDate | date:'mediumDate' }}</span>
+                <span class="sub-val">
+                  {{ acc.dueDate | date:'mediumDate' }}
+                  @if (isLoanOverdue(acc)) {
+                    <span class="due-chip overdue">OVERDUE</span>
+                  }
+                </span>
               </div>
             }
             <!-- Quick Priority Switcher for Mobile -->
@@ -338,8 +393,16 @@
           </div>
 
           <div class="loan-card-footer">
-            <span class="txn-count">{{ acc.transactionCount }} transactions</span>
+            <span class="txn-count">{{ acc.transactionCount }} txns</span>
             <div class="card-footer-actions">
+              @if (acc.status === 1) {
+                <button
+                  type="button"
+                  class="btn-sm btn-primary-soft"
+                  (click)="quickRecordTxn(acc, $event)">
+                  + Pay / Txn
+                </button>
+              }
               <button
                 type="button"
                 class="btn-card-del"
@@ -350,7 +413,7 @@
                   <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
                 </svg>
               </button>
-              <span class="link-arrow">View Ledger &rarr;</span>
+              <span class="link-arrow">Ledger &rarr;</span>
             </div>
           </div>
         </div>
@@ -363,13 +426,12 @@
         <thead>
           <tr>
             <th>Loan / Counterparty</th>
-            <th>Direction</th>
-            <th>Priority</th>
+            <th>Direction &amp; Priority</th>
             <th>Principal</th>
+            <th>Interest &amp; Extra</th>
+            <th>Repaid &amp; Progress</th>
             <th>Outstanding Balance</th>
-            <th>Interest Rate</th>
-            <th>Due Date</th>
-            <th>Status</th>
+            <th>Due Date &amp; Status</th>
             <th class="text-right">Actions</th>
           </tr>
         </thead>
@@ -380,58 +442,114 @@
                 <div class="loan-name-cell">{{ acc.name }}</div>
                 <div class="counterparty-cell">{{ acc.counterparty }}</div>
               </td>
-              <td>
-                <span
-                  class="badge"
-                  [class.badge-given]="acc.direction === 1"
-                  [class.badge-taken]="acc.direction === 2">
-                  {{ acc.direction === 1 ? 'Given' : 'Taken' }}
-                </span>
-              </td>
               <td (click)="$event.stopPropagation()">
-                <select
-                  class="quick-priority-select"
-                  [ngModel]="acc.priority"
-                  (ngModelChange)="changeLoanPriority(acc, $event)"
-                  [class.p-sel-urgent]="acc.priority == 4"
-                  [class.p-sel-high]="acc.priority == 3"
-                  [class.p-sel-medium]="acc.priority == 2"
-                  [class.p-sel-low]="acc.priority == 1"
-                  title="1-Click Priority Changer">
-                  <option [ngValue]="4" [selected]="acc.priority == 4">🔴 Urgent</option>
-                  <option [ngValue]="3" [selected]="acc.priority == 3">🟠 High</option>
-                  <option [ngValue]="2" [selected]="acc.priority == 2">🟡 Medium</option>
-                  <option [ngValue]="1" [selected]="acc.priority == 1">🟢 Low</option>
-                </select>
+                <div class="dir-prio-stack">
+                  <span
+                    class="badge"
+                    [class.badge-given]="acc.direction === 1"
+                    [class.badge-taken]="acc.direction === 2">
+                    {{ acc.direction === 1 ? 'Given' : 'Taken' }}
+                  </span>
+                  <select
+                    class="quick-priority-select"
+                    [ngModel]="acc.priority"
+                    (ngModelChange)="changeLoanPriority(acc, $event)"
+                    [class.p-sel-urgent]="acc.priority == 4"
+                    [class.p-sel-high]="acc.priority == 3"
+                    [class.p-sel-medium]="acc.priority == 2"
+                    [class.p-sel-low]="acc.priority == 1"
+                    title="1-Click Priority Changer">
+                    <option [ngValue]="4" [selected]="acc.priority == 4">🔴 Urgent</option>
+                    <option [ngValue]="3" [selected]="acc.priority == 3">🟠 High</option>
+                    <option [ngValue]="2" [selected]="acc.priority == 2">🟡 Medium</option>
+                    <option [ngValue]="1" [selected]="acc.priority == 1">🟢 Low</option>
+                  </select>
+                </div>
               </td>
-              <td class="tabular-nums font-medium">
-                {{ acc.principal | inrCurrency }}
+              <td class="tabular-nums">
+                <div class="font-semibold">{{ acc.principal | inrCurrency }}</div>
+                @if (getAdditionalDisbursed(acc) > 0) {
+                  <div class="sub-chip-meta">+{{ getAdditionalDisbursed(acc) | inrCurrency }} top-up</div>
+                } @else {
+                  <div class="sub-meta-muted">{{ acc.transactionCount }} txns</div>
+                }
               </td>
-              <td class="tabular-nums font-bold"
-                [class.text-green]="acc.direction === 1"
-                [class.text-amber]="acc.direction === 2">
-                {{ acc.outstandingBalance | inrCurrency }}
+              <td class="tabular-nums">
+                <div class="charges-cell-stack">
+                  <span class="charge-line">
+                    <span class="ch-lbl">Int:</span>
+                    <strong [class.text-amber]="acc.totalInterest > 0">{{ acc.totalInterest | inrCurrency }}</strong>
+                  </span>
+                  <span class="charge-line">
+                    <span class="ch-lbl">Extra:</span>
+                    <strong [class.text-danger]="acc.totalPenalty > 0">{{ acc.totalPenalty | inrCurrency }}</strong>
+                  </span>
+                  <span class="sub-meta-muted">
+                    {{ acc.interestRate }}% {{ acc.interestTypeName }}
+                    @if (acc.accruedInterest > 0) {
+                      · Est: {{ acc.accruedInterest | inrCurrency }}
+                    }
+                  </span>
+                </div>
+              </td>
+              <td class="tabular-nums">
+                <div class="repaid-cell-stack">
+                  <div class="repaid-top-line">
+                    <strong class="text-green">{{ acc.totalRepaid | inrCurrency }}</strong>
+                    <span class="repaid-pct">{{ getRepaymentPercent(acc) }}%</span>
+                  </div>
+                  <div class="progress-mini-track">
+                    <div class="progress-mini-fill" [style.width.%]="getRepaymentPercent(acc)"></div>
+                  </div>
+                </div>
+              </td>
+              <td class="tabular-nums">
+                <div
+                  class="font-bold outstanding-val"
+                  [class.text-green]="acc.direction === 1 && acc.outstandingBalance >= 0"
+                  [class.text-amber]="acc.direction === 2 && acc.outstandingBalance > 0"
+                  [class.text-muted]="acc.outstandingBalance === 0">
+                  {{ acc.outstandingBalance | inrCurrency }}
+                </div>
+                @if (acc.outstandingBalance < 0) {
+                  <span class="settled-chip overpaid">Extra Paid {{ (-acc.outstandingBalance) | inrCurrency }}</span>
+                } @else if (acc.outstandingBalance === 0) {
+                  <span class="settled-chip cleared">Settled</span>
+                }
               </td>
               <td>
-                {{ acc.interestRate }}% <span class="text-muted text-xs">({{ acc.interestTypeName }})</span>
-              </td>
-              <td>
-                {{ acc.dueDate ? (acc.dueDate | date:'mediumDate') : '—' }}
-              </td>
-              <td>
-                <span
-                  class="status-indicator"
-                  [class.status-active]="acc.status === 1"
-                  [class.status-closed]="acc.status === 2">
-                  {{ acc.status === 1 ? 'Active' : 'Closed' }}
-                </span>
+                <div class="due-status-stack">
+                  <span
+                    class="status-indicator"
+                    [class.status-active]="acc.status === 1"
+                    [class.status-closed]="acc.status === 2">
+                    {{ acc.status === 1 ? 'Active' : 'Closed' }}
+                  </span>
+                  <span class="sub-meta-muted">
+                    {{ acc.dueDate ? (acc.dueDate | date:'mediumDate') : 'No due date' }}
+                  </span>
+                  @if (isLoanOverdue(acc)) {
+                    <span class="due-chip overdue">OVERDUE</span>
+                  } @else if (getDaysUntilDue(acc) !== null && getDaysUntilDue(acc)! >= 0 && getDaysUntilDue(acc)! <= 7 && acc.status === 1) {
+                    <span class="due-chip soon">{{ getDaysUntilDue(acc) }}d left</span>
+                  }
+                </div>
               </td>
               <td class="text-right actions-cell" (click)="$event.stopPropagation()">
+                @if (acc.status === 1) {
+                  <button
+                    type="button"
+                    class="btn-sm btn-primary-soft"
+                    title="Record Repayment, Interest or Extra Fee"
+                    (click)="quickRecordTxn(acc, $event)">
+                    + Pay
+                  </button>
+                }
                 <button
                   type="button"
                   class="btn-sm btn-outline"
                   (click)="viewLoan(acc.id)">
-                  View Ledger
+                  Ledger
                 </button>
                 <button
                   type="button"

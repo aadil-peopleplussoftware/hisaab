@@ -6,7 +6,7 @@
 
 .btn-primary {
   background: var(--color-primary, #0b57d0);
-  color: #ffffff;
+  color: var(--color-primary-contrast, #ffffff);
   border: 1px solid var(--color-primary, #0b57d0);
   border-radius: 8px;
   padding: 0.35rem 0.85rem;
@@ -91,12 +91,104 @@
 .summary-grid {
   display: grid;
   grid-template-columns: 1fr;
-  gap: 1rem;
+  gap: 0.9rem;
 }
 
 @media (min-width: 640px) {
   .summary-grid {
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (min-width: 1100px) {
+  .summary-grid {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+
+.kpi-bento-card {
+  background: var(--color-bg-card);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg, 10px);
+  padding: 0.95rem 1.1rem;
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  position: relative;
+  overflow: hidden;
+
+  &::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 3px;
+  }
+
+  &.kpi-given::before { background: var(--color-income); }
+  &.kpi-taken::before { background: var(--color-expense); }
+  &.kpi-neutral::before { background: var(--color-primary); }
+  &.kpi-charges::before { background: var(--color-loan); }
+}
+
+.kbc-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.kbc-title {
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--color-text-muted);
+}
+
+.kbc-pill {
+  font-size: 0.68rem;
+  font-weight: 700;
+  padding: 0.14rem 0.5rem;
+  border-radius: 9999px;
+
+  &.given { background: var(--color-income-bg); color: var(--color-income); }
+  &.taken { background: var(--color-expense-bg); color: var(--color-expense); }
+  &.neutral { background: var(--color-bg-subtle); color: var(--color-text-muted); }
+  &.charges { background: var(--color-loan-bg); color: var(--color-loan); }
+}
+
+.kbc-val {
+  font-size: 1.35rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--color-text-main);
+  font-variant-numeric: tabular-nums;
+}
+
+.kpi-given .kbc-val { color: var(--color-income); }
+.kpi-taken .kbc-val { color: var(--color-expense); }
+
+.kbc-foot {
+  font-size: 0.75rem;
+  color: var(--color-text-muted);
+
+  strong {
+    color: var(--color-text-main);
+  }
+}
+
+.kbc-charges-split {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem 0.75rem;
+  font-size: 0.72rem;
+  color: var(--color-text-muted);
+
+  strong {
+    color: var(--color-text-main);
   }
 }
 
@@ -1038,13 +1130,13 @@
 }
 
 .form-control {
-  padding: 0.625rem 0.875rem;
+  padding: 0.55rem 0.8rem;
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
+  border-radius: min(var(--radius-md, 8px), 10px);
   background: var(--color-bg-card);
   color: var(--color-text-main);
   font-size: 0.875rem;
-  min-height: 44px;
+  min-height: 40px;
 }
 
 .form-error {
@@ -1113,4 +1205,163 @@
 @keyframes pulse {
   0%, 100% { opacity: 0.6; }
   50% { opacity: 0.3; }
+}
+
+/* Breakdown Columns, Progress Bars & Action Pills */
+.dir-prio-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.38rem;
+}
+
+.charges-cell-stack,
+.due-status-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 0.16rem;
+}
+
+.charge-line {
+  display: flex;
+  align-items: center;
+  gap: 0.32rem;
+  font-size: 0.78rem;
+
+  .ch-lbl {
+    color: var(--color-text-muted);
+    font-size: 0.72rem;
+  }
+}
+
+.sub-meta-muted {
+  font-size: 0.72rem;
+  color: var(--color-text-muted);
+}
+
+.sub-chip-meta,
+.topup-chip {
+  display: inline-block;
+  margin-top: 0.15rem;
+  font-size: 0.68rem;
+  font-weight: 700;
+  padding: 0.1rem 0.4rem;
+  border-radius: 4px;
+  background: var(--color-accent-subtle);
+  color: var(--color-accent-fg);
+}
+
+.repaid-cell-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  min-width: 118px;
+}
+
+.repaid-top-line {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.45rem;
+  font-size: 0.82rem;
+}
+
+.repaid-pct {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--color-text-muted);
+  font-family: var(--font-family-mono);
+}
+
+.progress-mini-wrap {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0.15rem 0 0.25rem;
+}
+
+.progress-mini-track {
+  flex: 1;
+  height: 5px;
+  border-radius: 9999px;
+  background: var(--color-bg-subtle);
+  overflow: hidden;
+}
+
+.progress-mini-fill {
+  height: 100%;
+  border-radius: 9999px;
+  background: linear-gradient(90deg, var(--color-primary), var(--color-income));
+  transition: width 0.3s ease;
+}
+
+.progress-mini-label {
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: var(--color-text-muted);
+}
+
+.outstanding-val {
+  font-size: 0.92rem;
+}
+
+.settled-chip {
+  display: inline-block;
+  margin-top: 0.18rem;
+  font-size: 0.68rem;
+  font-weight: 700;
+  padding: 0.1rem 0.42rem;
+  border-radius: 9999px;
+
+  &.cleared {
+    background: var(--color-income-bg);
+    color: var(--color-income);
+  }
+  &.overpaid {
+    background: var(--color-badge-info-bg);
+    color: var(--color-badge-info-fg);
+  }
+}
+
+.due-chip {
+  display: inline-block;
+  width: fit-content;
+  font-size: 0.65rem;
+  font-weight: 800;
+  padding: 0.08rem 0.38rem;
+  border-radius: 4px;
+
+  &.overdue {
+    background: var(--color-expense);
+    color: #ffffff;
+  }
+  &.soon {
+    background: var(--color-loan-bg);
+    color: var(--color-loan);
+  }
+}
+
+.btn-primary-soft {
+  background: var(--color-accent-subtle);
+  color: var(--color-accent-fg);
+  border: 1px solid color-mix(in srgb, var(--color-primary) 30%, transparent);
+  font-weight: 700;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--color-primary);
+    color: var(--color-primary-contrast, #ffffff);
+  }
+}
+
+.text-danger {
+  color: var(--color-expense);
+}
+
+.font-semibold {
+  font-weight: 600;
+}
+
+.font-bold {
+  font-weight: 700;
 }

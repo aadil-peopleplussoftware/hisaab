@@ -134,39 +134,148 @@
       </div>
     </div>
 
-    <!-- Financial KPI Cards -->
-    <div class="summary-grid">
-      <app-stat-card
-        title="Original Principal"
-        [amount]="d.account.principal"
-        subtitle="Initial Disbursed Amount"
-        variant="neutral"
-      />
-      <app-stat-card
-        title="Total Repaid"
-        [amount]="d.account.totalRepaid"
-        subtitle="Paid Back So Far"
-        variant="income"
-      />
-      <app-stat-card
-        title="Outstanding Balance"
-        [amount]="d.account.outstandingBalance"
-        [subtitle]="d.account.direction === 1 ? 'Current Receivable' : 'Current Payable'"
-        [variant]="d.account.direction === 1 ? 'income' : 'expense'"
-      />
-      <app-stat-card
-        title="Accrued Interest"
-        [amount]="d.account.accruedInterest"
-        subtitle="Estimated to Date"
-        variant="neutral"
-      />
-      <app-stat-card
-        title="Projected Payoff"
-        [amount]="d.projectedPayoffAmount"
-        subtitle="Outstanding + Accrued Interest"
-        variant="neutral"
-      />
-    </div>
+    <!-- Complete Financial Breakdown (8-Card Bento Cockpit) -->
+    @if (breakdown(); as b) {
+      <div class="summary-grid">
+        <div class="detail-kpi-card variant-neutral">
+          <div class="dk-top">
+            <span class="dk-title">Original Principal</span>
+            <span class="dk-badge">Base</span>
+          </div>
+          <div class="dk-amount tabular-nums">{{ b.originalPrincipal | inrCurrency }}</div>
+          <div class="dk-sub">Initial loan amount</div>
+        </div>
+
+        <div class="detail-kpi-card variant-accent">
+          <div class="dk-top">
+            <span class="dk-title">Additional Top-ups</span>
+            <span class="dk-badge">Disbursed</span>
+          </div>
+          <div class="dk-amount tabular-nums">+{{ b.additionalDisbursed | inrCurrency }}</div>
+          <div class="dk-sub">Total Disbursed: <strong>{{ b.totalDisbursed | inrCurrency }}</strong></div>
+        </div>
+
+        <div class="detail-kpi-card variant-income">
+          <div class="dk-top">
+            <span class="dk-title">Total Repaid</span>
+            <span class="dk-badge green">{{ b.repaidPercent }}%</span>
+          </div>
+          <div class="dk-amount tabular-nums text-income">{{ b.totalRepaid | inrCurrency }}</div>
+          <div class="dk-sub">Paid back so far</div>
+        </div>
+
+        <div class="detail-kpi-card variant-interest">
+          <div class="dk-top">
+            <span class="dk-title">Interest Paid / Charged</span>
+            <span class="dk-badge amber">Ledger</span>
+          </div>
+          <div class="dk-amount tabular-nums text-amber">{{ b.interestCharged | inrCurrency }}</div>
+          <div class="dk-sub">Accrued est: <strong>{{ b.accruedInterest | inrCurrency }}</strong></div>
+        </div>
+
+        <div class="detail-kpi-card variant-penalty">
+          <div class="dk-top">
+            <span class="dk-title">Extra / Late Fees</span>
+            <span class="dk-badge red">Extra</span>
+          </div>
+          <div class="dk-amount tabular-nums text-danger">{{ b.penaltyExtra | inrCurrency }}</div>
+          <div class="dk-sub">Penalties &amp; extra charges</div>
+        </div>
+
+        <div class="detail-kpi-card" [class.variant-income]="d.account.direction === 1" [class.variant-penalty]="d.account.direction === 2">
+          <div class="dk-top">
+            <span class="dk-title">Outstanding Balance</span>
+            <span class="dk-badge" [class.green]="d.account.outstandingBalance <= 0" [class.amber]="d.account.direction === 2 && d.account.outstandingBalance > 0">
+              {{ d.account.outstandingBalance < 0 ? 'Overpaid' : (d.account.outstandingBalance === 0 ? 'Settled' : (d.account.direction === 1 ? 'Receivable' : 'Payable')) }}
+            </span>
+          </div>
+          <div class="dk-amount tabular-nums" [class.text-income]="d.account.direction === 1 && d.account.outstandingBalance >= 0" [class.text-danger]="d.account.direction === 2 && d.account.outstandingBalance > 0">
+            {{ d.account.outstandingBalance | inrCurrency }}
+          </div>
+          <div class="dk-sub">
+            @if (d.account.outstandingBalance < 0) {
+              Extra paid beyond due: <strong>{{ (-d.account.outstandingBalance) | inrCurrency }}</strong>
+            } @else {
+              {{ d.account.direction === 1 ? 'Pending to collect' : 'Pending to pay' }}
+            }
+          </div>
+        </div>
+
+        <div class="detail-kpi-card variant-neutral">
+          <div class="dk-top">
+            <span class="dk-title">Accrued Interest (Est.)</span>
+            <span class="dk-badge">{{ d.account.interestRate }}%</span>
+          </div>
+          <div class="dk-amount tabular-nums">{{ b.accruedInterest | inrCurrency }}</div>
+          <div class="dk-sub">Daily: <strong>{{ d.dailyInterest | inrCurrency }}/day</strong></div>
+        </div>
+
+        <div class="detail-kpi-card variant-accent">
+          <div class="dk-top">
+            <span class="dk-title">Projected Full Payoff</span>
+            <span class="dk-badge">Payoff</span>
+          </div>
+          <div class="dk-amount tabular-nums">{{ d.projectedPayoffAmount | inrCurrency }}</div>
+          <div class="dk-sub">Outstanding + Est. Accrued</div>
+        </div>
+      </div>
+
+      <!-- Total Obligation & Repayment Cost Breakdown Bar -->
+      <div class="cost-breakdown-card card no-print">
+        <div class="cbc-head">
+          <div>
+            <h3>Loan Cost &amp; Settlement Breakdown</h3>
+            <p class="subtitle">
+              Total Billed = Principal ({{ b.basePrincipal | inrCurrency }}) + Interest ({{ b.interestCharged | inrCurrency }}) + Extra/Penalty ({{ b.penaltyExtra | inrCurrency }}) =
+              <strong>{{ b.totalBilled | inrCurrency }}</strong>
+            </p>
+          </div>
+          <div class="cbc-progress-chip">
+            <span>Settled:</span>
+            <strong>{{ b.repaidPercent }}%</strong>
+          </div>
+        </div>
+
+        <div class="cbc-bars-grid">
+          <div class="cbc-bar-block">
+            <div class="cbc-bar-label-row">
+              <span>Cost Split (Principal vs Interest vs Extra)</span>
+              <span class="tabular-nums">{{ b.totalBilled | inrCurrency }}</span>
+            </div>
+            <div class="cbc-stacked-track">
+              @if (b.principalPct > 0) {
+                <div class="seg-principal" [style.width.%]="b.principalPct" [title]="'Principal: ' + b.principalPct + '%'"></div>
+              }
+              @if (b.interestPct > 0) {
+                <div class="seg-interest" [style.width.%]="b.interestPct" [title]="'Interest: ' + b.interestPct + '%'"></div>
+              }
+              @if (b.penaltyPct > 0) {
+                <div class="seg-penalty" [style.width.%]="b.penaltyPct" [title]="'Extra / Penalty: ' + b.penaltyPct + '%'"></div>
+              }
+            </div>
+            <div class="cbc-legend">
+              <span><i class="dot-principal"></i> Principal ({{ b.principalPct }}%)</span>
+              <span><i class="dot-interest"></i> Interest ({{ b.interestPct }}%)</span>
+              <span><i class="dot-penalty"></i> Extra/Penalty ({{ b.penaltyPct }}%)</span>
+            </div>
+          </div>
+
+          <div class="cbc-bar-block">
+            <div class="cbc-bar-label-row">
+              <span>Repayment Progress</span>
+              <span class="tabular-nums text-income">{{ b.totalRepaid | inrCurrency }} / {{ b.totalBilled | inrCurrency }}</span>
+            </div>
+            <div class="cbc-stacked-track">
+              <div class="seg-repaid" [style.width.%]="b.repaidPercent"></div>
+            </div>
+            <div class="cbc-legend">
+              <span><i class="dot-repaid"></i> Repaid ({{ b.repaidPercent }}%)</span>
+              <span>Remaining: <strong>{{ (d.account.outstandingBalance > 0 ? d.account.outstandingBalance : 0) | inrCurrency }}</strong></span>
+            </div>
+          </div>
+        </div>
+      </div>
+    }
 
     <!-- Printable Header (Visible only when printing) -->
     <div class="print-statement-header print-only">
@@ -209,15 +318,42 @@
         </div>
       </div>
 
+      <!-- Kind Filter Tabs with Live Subtotals -->
+      @if (d.transactions.length > 0) {
+        <div class="ledger-filter-strip no-print">
+          <button type="button" class="lf-pill" [class.active]="ledgerFilter() === 'all'" (click)="setLedgerFilter('all')">
+            All ({{ ledgerKindStats().allCount }})
+          </button>
+          <button type="button" class="lf-pill" [class.active]="ledgerFilter() === 2" (click)="setLedgerFilter(2)">
+            Repayments ({{ ledgerKindStats().repayCount }}) · {{ ledgerKindStats().repayTotal | inrCurrency }}
+          </button>
+          <button type="button" class="lf-pill" [class.active]="ledgerFilter() === 1" (click)="setLedgerFilter(1)">
+            Disburse ({{ ledgerKindStats().disburseCount }}) · {{ ledgerKindStats().disburseTotal | inrCurrency }}
+          </button>
+          <button type="button" class="lf-pill" [class.active]="ledgerFilter() === 3" (click)="setLedgerFilter(3)">
+            Interest ({{ ledgerKindStats().interestCount }}) · {{ ledgerKindStats().interestTotal | inrCurrency }}
+          </button>
+          <button type="button" class="lf-pill" [class.active]="ledgerFilter() === 4" (click)="setLedgerFilter(4)">
+            Extra / Penalty ({{ ledgerKindStats().penaltyCount }}) · {{ ledgerKindStats().penaltyTotal | inrCurrency }}
+          </button>
+        </div>
+      }
+
+      @if (breakdown()?.usesOpeningFallback) {
+        <div class="opening-principal-banner">
+          <span>Opening Balance Baseline: <strong>{{ d.account.principal | inrCurrency }}</strong> (Declared Loan Principal — running balances count from this opening balance)</span>
+        </div>
+      }
+
       <!-- Empty Transactions -->
-      @if (d.transactions.length === 0) {
+      @if (filteredTransactions().length === 0) {
         <div class="empty-ledger">
-          <p>No transactions recorded yet.</p>
+          <p>{{ d.transactions.length === 0 ? 'No transactions recorded yet.' : 'No transactions match this category filter.' }}</p>
         </div>
       } @else {
         <!-- Mobile Transaction List (< 768px) -->
         <div class="mobile-txn-list">
-          @for (txn of d.transactions; track txn.id) {
+          @for (txn of filteredTransactions(); track txn.id) {
             <div class="txn-card">
               <div class="txn-row-top">
                 <span
@@ -271,7 +407,7 @@
               </tr>
             </thead>
             <tbody>
-              @for (txn of d.transactions; track txn.id) {
+              @for (txn of filteredTransactions(); track txn.id) {
                 <tr>
                   <td class="text-muted">{{ txn.transactionDate | date:'mediumDate' }}</td>
                   <td>
@@ -317,16 +453,57 @@
           <div class="modal-body">
             <div class="form-group">
               <label class="form-label">Transaction Kind *</label>
-              <select class="form-control" formControlName="kind">
-                <option [value]="2">Repayment (Reduces Balance)</option>
-                <option [value]="1">Additional Disburse (Increases Balance)</option>
-                <option [value]="3">Interest Charge (Adds to Balance)</option>
-                <option [value]="4">Late Fee / Penalty (Adds to Balance)</option>
-              </select>
+              <div class="txn-kind-grid">
+                <button
+                  type="button"
+                  class="kind-choice-card kind-repay"
+                  [class.selected]="modalKind() === 2"
+                  (click)="setTxnKind(2)">
+                  <span class="kcc-title">Repayment</span>
+                  <span class="kcc-sub">Reduces balance</span>
+                </button>
+                <button
+                  type="button"
+                  class="kind-choice-card kind-disburse"
+                  [class.selected]="modalKind() === 1"
+                  (click)="setTxnKind(1)">
+                  <span class="kcc-title">Additional Disburse</span>
+                  <span class="kcc-sub">Adds to principal</span>
+                </button>
+                <button
+                  type="button"
+                  class="kind-choice-card kind-interest"
+                  [class.selected]="modalKind() === 3"
+                  (click)="setTxnKind(3)">
+                  <span class="kcc-title">Interest Charge</span>
+                  <span class="kcc-sub">Interest billed / paid</span>
+                </button>
+                <button
+                  type="button"
+                  class="kind-choice-card kind-penalty"
+                  [class.selected]="modalKind() === 4"
+                  (click)="setTxnKind(4)">
+                  <span class="kcc-title">Late Fee / Extra</span>
+                  <span class="kcc-sub">Penalty / extra fee</span>
+                </button>
+              </div>
             </div>
 
             <div class="form-group">
-              <label class="form-label" for="txnAmount">Amount (₹) *</label>
+              <div class="label-with-presets">
+                <label class="form-label" for="txnAmount">Amount (₹) *</label>
+                @if (detail(); as dd) {
+                  <div class="quick-amt-chips">
+                    @if (dd.account.outstandingBalance > 0) {
+                      <button type="button" class="qa-chip" (click)="applyQuickTxnAmount(dd.account.outstandingBalance)">
+                        Full {{ dd.account.outstandingBalance | inrCurrency }}
+                      </button>
+                    }
+                    <button type="button" class="qa-chip" (click)="applyQuickTxnAmount(5000)">₹5,000</button>
+                    <button type="button" class="qa-chip" (click)="applyQuickTxnAmount(10000)">₹10,000</button>
+                  </div>
+                }
+              </div>
               <input
                 id="txnAmount"
                 type="number"
@@ -334,11 +511,29 @@
                 class="form-control"
                 placeholder="e.g. 10000"
                 formControlName="amount"
+                (input)="onTxnAmountInput($event)"
               />
               @if (txnForm.get('amount')?.invalid && txnForm.get('amount')?.touched) {
                 <span class="form-error">Amount must be greater than zero.</span>
               }
             </div>
+
+            <!-- Live Balance Impact Preview -->
+            @if (detail(); as dd) {
+              <div class="modal-balance-preview">
+                <div>
+                  <span class="mbp-lbl">Current Balance</span>
+                  <strong class="tabular-nums">{{ dd.account.outstandingBalance | inrCurrency }}</strong>
+                </div>
+                <span class="mbp-arrow">&rarr;</span>
+                <div>
+                  <span class="mbp-lbl">After This Entry</span>
+                  <strong class="tabular-nums" [class.text-income]="modalKind() === 2" [class.text-danger]="modalKind() !== 2">
+                    {{ projectedBalancePreview() | inrCurrency }}
+                  </strong>
+                </div>
+              </div>
+            }
 
             <div class="form-group">
               <label class="form-label" for="txnDate">Date *</label>

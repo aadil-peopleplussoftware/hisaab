@@ -1,6 +1,16 @@
+using Hisaab.Domain.Entities;
 using Hisaab.Domain.Enums;
 
 namespace Hisaab.Domain.Services;
+
+public record LoanLedgerSummary(
+    decimal EffectiveDisbursed,
+    decimal TotalRepaid,
+    decimal TotalInterest,
+    decimal TotalPenalty,
+    decimal OutstandingBalance,
+    bool UsesOpeningPrincipalFallback
+);
 
 public static class LoanInterestCalculator
 {
@@ -67,6 +77,36 @@ public static class LoanInterestCalculator
 
         var dailyRate = (principal * annualRatePercent) / (365m * 100m);
         return Math.Round(dailyRate, 2, MidpointRounding.AwayFromZero);
+    }
+
+    /// <summary>
+    /// Aggregates loan ledger amounts while falling back to the account's declared
+    /// principal if no explicit Disburse transaction exists (e.g. imported/cleared ledgers).
+    /// </summary>
+    public static LoanLedgerSummary CalculateLedgerSummary(
+        decimal accountPrincipal,
+        IEnumerable<LoanTransaction> transactions)
+    {
+        var txnList = transactions as ICollection<LoanTransaction> ?? transactions.ToList();
+        var hasDisburse = txnList.Any(t => t.Kind == LoanTransactionKind.Disburse);
+
+        var disburse = txnList.Where(t => t.Kind == LoanTransactionKind.Disburse).Sum(t => t.Amount);
+        var repayment = txnList.Where(t => t.Kind == LoanTransactionKind.Repayment).Sum(t => t.Amount);
+        var interest = txnList.Where(t => t.Kind == LoanTransactionKind.Interest).Sum(t => t.Amount);
+        var penalty = txnList.Where(t => t.Kind == LoanTransactionKind.Penalty).Sum(t => t.Amount);
+
+        var fallback = !hasDisburse && accountPrincipal > 0m;
+        var effectiveDisbursed = fallback ? accountPrincipal : disburse;
+        var outstanding = (effectiveDisbursed + interest + penalty) - repayment;
+
+        return new LoanLedgerSummary(
+            effectiveDisbursed,
+            repayment,
+            interest,
+            penalty,
+            outstanding,
+            fallback
+        );
     }
 }
 

@@ -48,7 +48,8 @@ public class GetLoanAccountByIdQueryHandler : IRequestHandler<GetLoanAccountById
             .ThenBy(t => t.CreatedAtUtc)
             .ToList();
 
-        decimal runningBalance = 0m;
+        var ledgerSummary = LoanInterestCalculator.CalculateLedgerSummary(account.Principal, sortedTxns);
+        decimal runningBalance = ledgerSummary.UsesOpeningPrincipalFallback ? account.Principal : 0m;
         var txnDtos = new List<LoanTransactionDto>();
 
         foreach (var txn in sortedTxns)
@@ -80,11 +81,11 @@ public class GetLoanAccountByIdQueryHandler : IRequestHandler<GetLoanAccountById
             ));
         }
 
-        var totalDisbursed = sortedTxns.Where(t => t.Kind == LoanTransactionKind.Disburse).Sum(t => t.Amount);
-        var totalRepaid = sortedTxns.Where(t => t.Kind == LoanTransactionKind.Repayment).Sum(t => t.Amount);
-        var totalInterest = sortedTxns.Where(t => t.Kind == LoanTransactionKind.Interest).Sum(t => t.Amount);
-        var totalPenalty = sortedTxns.Where(t => t.Kind == LoanTransactionKind.Penalty).Sum(t => t.Amount);
-        var outstandingBalance = (totalDisbursed + totalInterest + totalPenalty) - totalRepaid;
+        var totalDisbursed = ledgerSummary.EffectiveDisbursed;
+        var totalRepaid = ledgerSummary.TotalRepaid;
+        var totalInterest = ledgerSummary.TotalInterest;
+        var totalPenalty = ledgerSummary.TotalPenalty;
+        var outstandingBalance = ledgerSummary.OutstandingBalance;
 
         var accruedInterest = LoanInterestCalculator.CalculateAccruedInterest(
             outstandingBalance > 0 ? outstandingBalance : 0,

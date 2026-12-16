@@ -305,11 +305,9 @@ public class ReportExportService : IReportExportService
                 {
                     foreach (var loan in loans)
                     {
-                        var disburse = loan.Transactions.Where(t => t.Kind == LoanTransactionKind.Disburse).Sum(t => t.Amount);
-                        var repayment = loan.Transactions.Where(t => t.Kind == LoanTransactionKind.Repayment).Sum(t => t.Amount);
-                        var interest = loan.Transactions.Where(t => t.Kind == LoanTransactionKind.Interest).Sum(t => t.Amount);
-                        var penalty = loan.Transactions.Where(t => t.Kind == LoanTransactionKind.Penalty).Sum(t => t.Amount);
-                        var outstanding = (disburse + interest + penalty) - repayment;
+                        var outstanding = Hisaab.Domain.Services.LoanInterestCalculator
+                            .CalculateLedgerSummary(loan.Principal, loan.Transactions)
+                            .OutstandingBalance;
 
                         col.Item().Border(1).BorderColor(Colors.Grey.Lighten2).Background(Colors.Grey.Lighten4).Padding(10).Column(loanBox =>
                         {
@@ -405,11 +403,9 @@ public class ReportExportService : IReportExportService
         row++;
         foreach (var l in loans)
         {
-            var disburse = l.Transactions.Where(t => t.Kind == LoanTransactionKind.Disburse).Sum(t => t.Amount);
-            var repayment = l.Transactions.Where(t => t.Kind == LoanTransactionKind.Repayment).Sum(t => t.Amount);
-            var interest = l.Transactions.Where(t => t.Kind == LoanTransactionKind.Interest).Sum(t => t.Amount);
-            var penalty = l.Transactions.Where(t => t.Kind == LoanTransactionKind.Penalty).Sum(t => t.Amount);
-            var outstanding = (disburse + interest + penalty) - repayment;
+            var outstanding = Hisaab.Domain.Services.LoanInterestCalculator
+                .CalculateLedgerSummary(l.Principal, l.Transactions)
+                .OutstandingBalance;
 
             ws.Cell(row, 1).Value = l.Name;
             ws.Cell(row, 2).Value = l.Counterparty;
@@ -832,11 +828,9 @@ public class ReportExportService : IReportExportService
         decimal payable = 0m;
         foreach (var l in loans)
         {
-            var disburse = l.Transactions.Where(t => t.Kind == LoanTransactionKind.Disburse).Sum(t => t.Amount);
-            var repayment = l.Transactions.Where(t => t.Kind == LoanTransactionKind.Repayment).Sum(t => t.Amount);
-            var interest = l.Transactions.Where(t => t.Kind == LoanTransactionKind.Interest).Sum(t => t.Amount);
-            var penalty = l.Transactions.Where(t => t.Kind == LoanTransactionKind.Penalty).Sum(t => t.Amount);
-            var outstanding = (disburse + interest + penalty) - repayment;
+            var outstanding = Hisaab.Domain.Services.LoanInterestCalculator
+                .CalculateLedgerSummary(l.Principal, l.Transactions)
+                .OutstandingBalance;
 
             if (l.Direction == LoanDirection.Given) receivable += outstanding;
             else payable += outstanding;

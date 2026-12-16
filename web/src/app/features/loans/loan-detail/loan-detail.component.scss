@@ -33,7 +33,7 @@
 
 .btn-primary {
   background: var(--color-primary, #0b57d0) !important;
-  color: #ffffff !important;
+  color: var(--color-primary-contrast, #ffffff) !important;
   border: 1px solid var(--color-primary, #0b57d0) !important;
   border-radius: 8px;
   padding: 0.35rem 0.85rem;
@@ -316,7 +316,7 @@
 .summary-grid {
   display: grid;
   grid-template-columns: 1fr;
-  gap: 1rem;
+  gap: 0.85rem;
 }
 
 @media (min-width: 640px) {
@@ -325,10 +325,249 @@
   }
 }
 
-@media (min-width: 1024px) {
+@media (min-width: 1120px) {
   .summary-grid {
-    grid-template-columns: repeat(5, 1fr);
+    grid-template-columns: repeat(4, 1fr);
   }
+}
+
+.detail-kpi-card {
+  background: var(--color-bg-card);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md, 8px);
+  padding: 0.85rem 1rem;
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  position: relative;
+  overflow: hidden;
+
+  &::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 3px;
+    background: var(--color-border);
+  }
+
+  &.variant-neutral::before { background: var(--color-text-muted); }
+  &.variant-accent::before { background: var(--color-primary); }
+  &.variant-income::before { background: var(--color-income); }
+  &.variant-interest::before { background: var(--color-loan); }
+  &.variant-penalty::before { background: var(--color-expense); }
+}
+
+.dk-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.45rem;
+}
+
+.dk-title {
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--color-text-muted);
+}
+
+.dk-badge {
+  font-size: 0.65rem;
+  font-weight: 700;
+  padding: 0.1rem 0.42rem;
+  border-radius: 9999px;
+  background: var(--color-bg-subtle);
+  color: var(--color-text-muted);
+
+  &.green { background: var(--color-income-bg); color: var(--color-income); }
+  &.amber { background: var(--color-loan-bg); color: var(--color-loan); }
+  &.red { background: var(--color-expense-bg); color: var(--color-expense); }
+}
+
+.dk-amount {
+  font-size: 1.2rem;
+  font-weight: 800;
+  letter-spacing: -0.015em;
+  color: var(--color-text-main);
+}
+
+.dk-sub {
+  font-size: 0.73rem;
+  color: var(--color-text-muted);
+
+  strong {
+    color: var(--color-text-main);
+  }
+}
+
+/* Cost Composition & Settlement Card */
+.cost-breakdown-card {
+  padding: 1rem 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+
+.cbc-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+
+  h3 {
+    margin: 0;
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: var(--color-text-main);
+  }
+
+  .subtitle {
+    margin: 0.2rem 0 0;
+    font-size: 0.78rem;
+    color: var(--color-text-muted);
+
+    strong {
+      color: var(--color-text-main);
+    }
+  }
+}
+
+.cbc-progress-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.25rem 0.65rem;
+  border-radius: 9999px;
+  background: var(--color-income-bg);
+  color: var(--color-income);
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.cbc-bars-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1rem;
+
+  @media (min-width: 768px) {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.cbc-bar-block {
+  display: flex;
+  flex-direction: column;
+  gap: 0.42rem;
+  padding: 0.75rem 0.9rem;
+  border-radius: var(--radius-md);
+  background: var(--color-bg-subtle);
+  border: 1px solid var(--color-border-subtle);
+}
+
+.cbc-bar-label-row {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--color-text-main);
+}
+
+.cbc-stacked-track {
+  height: 9px;
+  border-radius: 9999px;
+  background: var(--color-border);
+  overflow: hidden;
+  display: flex;
+  gap: 2px;
+}
+
+.seg-principal { background: var(--color-primary); height: 100%; }
+.seg-interest { background: var(--color-loan); height: 100%; }
+.seg-penalty { background: var(--color-expense); height: 100%; }
+.seg-repaid {
+  background: linear-gradient(90deg, var(--color-primary), var(--color-income));
+  height: 100%;
+  border-radius: 9999px;
+}
+
+.cbc-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 0.9rem;
+  font-size: 0.72rem;
+  color: var(--color-text-muted);
+
+  span {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+  }
+
+  i {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    display: inline-block;
+  }
+
+  .dot-principal { background: var(--color-primary); }
+  .dot-interest { background: var(--color-loan); }
+  .dot-penalty { background: var(--color-expense); }
+  .dot-repaid { background: var(--color-income); }
+
+  strong {
+    color: var(--color-text-main);
+  }
+}
+
+/* Ledger Filter Strip & Opening Fallback Banner */
+.ledger-filter-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-bottom: 0.9rem;
+}
+
+.lf-pill {
+  border: 1px solid var(--color-border);
+  background: var(--color-bg-subtle);
+  color: var(--color-text-muted);
+  border-radius: 9999px;
+  padding: 0.28rem 0.7rem;
+  font-size: 0.74rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.14s ease;
+
+  &:hover {
+    border-color: var(--color-primary);
+    color: var(--color-text-main);
+  }
+
+  &.active {
+    background: var(--color-primary);
+    border-color: var(--color-primary);
+    color: var(--color-primary-contrast, #ffffff);
+  }
+}
+
+.opening-principal-banner {
+  margin-bottom: 0.85rem;
+  padding: 0.55rem 0.85rem;
+  border-radius: var(--radius-md);
+  background: var(--color-accent-subtle);
+  border: 1px solid color-mix(in srgb, var(--color-primary) 28%, transparent);
+  color: var(--color-text-main);
+  font-size: 0.78rem;
+}
+
+.text-amber {
+  color: var(--color-loan);
 }
 
 /* Ledger Section */
@@ -569,13 +808,137 @@
 .col-half { flex: 1; }
 .form-label { font-size: 0.8125rem; font-weight: 500; color: var(--color-text-muted); }
 .form-control {
-  padding: 0.625rem 0.875rem;
+  padding: 0.55rem 0.8rem;
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
+  border-radius: min(var(--radius-md, 8px), 10px);
   background: var(--color-bg-card);
   color: var(--color-text-main);
   font-size: 0.875rem;
-  min-height: 44px;
+  min-height: 40px;
+}
+
+.txn-kind-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.55rem;
+}
+
+.kind-choice-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.15rem;
+  padding: 0.6rem 0.75rem;
+  border-radius: 10px;
+  border: 1px solid var(--color-border);
+  background: var(--color-bg-subtle);
+  color: var(--color-text-main);
+  cursor: pointer;
+  text-align: left;
+  transition: all 0.14s ease;
+
+  .kcc-title {
+    font-size: 0.8125rem;
+    font-weight: 700;
+  }
+
+  .kcc-sub {
+    font-size: 0.7rem;
+    color: var(--color-text-muted);
+  }
+
+  &:hover {
+    border-color: var(--color-primary);
+  }
+
+  &.selected {
+    box-shadow: 0 0 0 2px var(--color-primary);
+    background: var(--color-bg-card);
+  }
+
+  &.kind-repay.selected {
+    border-color: var(--color-income);
+    box-shadow: 0 0 0 2px var(--color-income);
+    background: var(--color-income-bg);
+  }
+
+  &.kind-disburse.selected {
+    border-color: var(--color-primary);
+    background: var(--color-accent-subtle);
+  }
+
+  &.kind-interest.selected {
+    border-color: var(--color-loan);
+    box-shadow: 0 0 0 2px var(--color-loan);
+    background: var(--color-loan-bg);
+  }
+
+  &.kind-penalty.selected {
+    border-color: var(--color-expense);
+    box-shadow: 0 0 0 2px var(--color-expense);
+    background: var(--color-expense-bg);
+  }
+}
+
+.label-with-presets {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.quick-amt-chips {
+  display: flex;
+  gap: 0.35rem;
+  flex-wrap: wrap;
+}
+
+.qa-chip {
+  border: 1px solid var(--color-border);
+  background: var(--color-bg-subtle);
+  color: var(--color-text-main);
+  border-radius: 9999px;
+  padding: 0.15rem 0.5rem;
+  font-size: 0.68rem;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:hover {
+    border-color: var(--color-primary);
+    color: var(--color-primary);
+  }
+}
+
+.modal-balance-preview {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.65rem 0.9rem;
+  border-radius: 10px;
+  background: var(--color-bg-subtle);
+  border: 1px solid var(--color-border);
+  font-size: 0.82rem;
+
+  > div {
+    display: flex;
+    flex-direction: column;
+    gap: 0.1rem;
+  }
+
+  .mbp-lbl {
+    font-size: 0.68rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--color-text-muted);
+    font-weight: 600;
+  }
+
+  .mbp-arrow {
+    font-weight: 700;
+    color: var(--color-text-muted);
+  }
 }
 .form-error { font-size: 0.75rem; color: #ef4444; }
 

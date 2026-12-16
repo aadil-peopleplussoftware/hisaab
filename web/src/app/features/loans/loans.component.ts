@@ -13,7 +13,6 @@ import {
   LoanSummary
 } from './models/loan.model';
 import { InrCurrencyPipe } from '../../shared/pipes/inr-currency.pipe';
-import { StatCardComponent } from '../../shared/components/stat-card/stat-card.component';
 import { ThemeService } from '../../core/services/theme.service';
 import { DeletionPermissionsService } from '../../core/services/deletion-permissions.service';
 import { ToastService } from '../../core/services/toast.service';
@@ -22,7 +21,7 @@ import { ConfirmDialogService } from '../../core/services/confirm-dialog.service
 @Component({
   selector: 'app-loans',
   standalone: true,
-  imports: [CommonModule, FormsModule, ReactiveFormsModule, InrCurrencyPipe, StatCardComponent],
+  imports: [CommonModule, FormsModule, ReactiveFormsModule, InrCurrencyPipe],
   templateUrl: './loans.component.html',
   styleUrl: './loans.component.scss'
 })
@@ -58,6 +57,29 @@ export class LoansComponent implements OnInit {
     startDate: [new Date().toISOString().substring(0, 10), [Validators.required]],
     dueDate: [''],
     note: ['']
+  });
+
+  readonly bookMetrics = computed(() => {
+    const list = this.accounts();
+    const sum = this.summary();
+
+    const filteredRepaid = list.reduce((s, a) => s + (a.totalRepaid || 0), 0);
+    const filteredInterest = list.reduce((s, a) => s + (a.totalInterest || 0), 0);
+    const filteredPenalty = list.reduce((s, a) => s + (a.totalPenalty || 0), 0);
+    const filteredAccrued = list.reduce((s, a) => s + (a.accruedInterest || 0), 0);
+
+    const totalRepaid = sum?.totalRepaidAmount ?? filteredRepaid;
+    const totalInterest = sum?.totalInterestCharged ?? filteredInterest;
+    const totalPenalty = sum?.totalPenaltyCharged ?? filteredPenalty;
+    const totalAccrued = sum?.totalAccruedInterest ?? filteredAccrued;
+
+    return {
+      totalRepaid,
+      totalInterest,
+      totalPenalty,
+      totalCharges: totalInterest + totalPenalty,
+      totalAccrued
+    };
   });
 
   readonly topRecommendation = computed(() => {
@@ -280,6 +302,40 @@ export class LoansComponent implements OnInit {
 
   viewLoan(id: string): void {
     this.router.navigate(['/loans', id]);
+  }
+
+  quickRecordTxn(loan: LoanAccount, event: Event): void {
+    event.stopPropagation();
+    this.router.navigate(['/loans', loan.id], { queryParams: { addTxn: '1' } });
+  }
+
+  getAdditionalDisbursed(acc: LoanAccount): number {
+    return Math.max(0, (acc.totalDisbursed || 0) - acc.principal);
+  }
+
+  getRepaymentPercent(acc: LoanAccount): number {
+    const basePrincipal = Math.max(acc.totalDisbursed || acc.principal, acc.principal);
+    const totalDue = basePrincipal + (acc.totalInterest || 0) + (acc.totalPenalty || 0);
+    if (totalDue <= 0) return 0;
+    return Math.min(100, Math.round(((acc.totalRepaid || 0) / totalDue) * 1000) / 10);
+  }
+
+  isLoanOverdue(acc: LoanAccount): boolean {
+    if (acc.status !== LoanStatus.Active || !acc.dueDate || acc.outstandingBalance <= 0) {
+      return false;
+    }
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    return new Date(acc.dueDate).getTime() < today.getTime();
+  }
+
+  getDaysUntilDue(acc: LoanAccount): number | null {
+    if (!acc.dueDate) return null;
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const due = new Date(acc.dueDate);
+    due.setHours(0, 0, 0, 0);
+    return Math.ceil((due.getTime() - today.getTime()) / 86400000);
   }
 
   openCreateModal(): void {

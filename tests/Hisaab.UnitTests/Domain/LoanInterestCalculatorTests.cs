@@ -1,4 +1,5 @@
 using FluentAssertions;
+using Hisaab.Domain.Entities;
 using Hisaab.Domain.Enums;
 using Hisaab.Domain.Services;
 using Xunit;
@@ -115,6 +116,44 @@ public class LoanInterestCalculatorTests
         // 100,000 * 10% / 365 = 27.40
         var daily = LoanInterestCalculator.CalculateDailyInterest(100000m, 10m);
         daily.Should().Be(27.40m);
+    }
+
+    [Fact]
+    public void CalculateLedgerSummary_WithoutDisburseTransactions_FallsBackToAccountPrincipalAndPreventsNegativeBalance()
+    {
+        var txns = new List<LoanTransaction>
+        {
+            new() { Kind = LoanTransactionKind.Repayment, Amount = 50000m },
+            new() { Kind = LoanTransactionKind.Interest, Amount = 4500m },
+            new() { Kind = LoanTransactionKind.Penalty, Amount = 1500m }
+        };
+
+        var summary = LoanInterestCalculator.CalculateLedgerSummary(200000m, txns);
+
+        summary.UsesOpeningPrincipalFallback.Should().BeTrue();
+        summary.EffectiveDisbursed.Should().Be(200000m);
+        summary.TotalRepaid.Should().Be(50000m);
+        summary.TotalInterest.Should().Be(4500m);
+        summary.TotalPenalty.Should().Be(1500m);
+        summary.OutstandingBalance.Should().Be(156000m);
+    }
+
+    [Fact]
+    public void CalculateLedgerSummary_WithExplicitDisburseAndTopUp_UsesSumOfDisburseTransactions()
+    {
+        var txns = new List<LoanTransaction>
+        {
+            new() { Kind = LoanTransactionKind.Disburse, Amount = 100000m },
+            new() { Kind = LoanTransactionKind.Disburse, Amount = 25000m },
+            new() { Kind = LoanTransactionKind.Interest, Amount = 5000m },
+            new() { Kind = LoanTransactionKind.Repayment, Amount = 40000m }
+        };
+
+        var summary = LoanInterestCalculator.CalculateLedgerSummary(100000m, txns);
+
+        summary.UsesOpeningPrincipalFallback.Should().BeFalse();
+        summary.EffectiveDisbursed.Should().Be(125000m);
+        summary.OutstandingBalance.Should().Be(90000m);
     }
 }
 

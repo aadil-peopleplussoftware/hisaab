@@ -67,7 +67,11 @@ public record LoanSummaryDto(
     string FormattedNetPosition,
     int ActiveGivenCount,
     int ActiveTakenCount,
-    int ClosedCount
+    int ClosedCount,
+    decimal TotalRepaidAmount = 0m,
+    decimal TotalInterestCharged = 0m,
+    decimal TotalPenaltyCharged = 0m,
+    decimal TotalAccruedInterest = 0m
 );
 
 public record LoanListResponseDto(
