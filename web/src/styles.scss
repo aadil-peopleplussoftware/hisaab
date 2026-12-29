@@ -32,11 +32,40 @@
    ========================================================================== */
 
 :root {
-  /* Typography - Hybrid Google Material 3 + Microsoft Fluent 2 Font Stack */
-  --font-family-base: 'Inter', 'Roboto', 'Segoe UI', -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
-  --font-family-display: 'Inter', 'Plus Jakarta Sans', 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif;
-  --font-family-google: var(--font-family-display);
+  /* Typography - Calm Civic Precision (Space Grotesk + DM Sans + JetBrains Mono) */
+  --font-display: 'Space Grotesk', system-ui, -apple-system, sans-serif;
+  --font-body: 'DM Sans', system-ui, -apple-system, sans-serif;
+  --font-family-base: var(--font-body);
+  --font-family-display: var(--font-display);
+  --font-family-google: var(--font-display);
   --font-family-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+
+  /* Calm Civic Type Scale & Controls */
+  --text-display: 2rem;      /* 32px */
+  --text-h1: 1.5rem;         /* 24px */
+  --text-h2: 1.125rem;       /* 18px */
+  --text-h3: 1rem;           /* 16px */
+  --text-body: 0.9375rem;    /* 15px */
+  --text-body-sm: 0.875rem;  /* 14px */
+  --text-caption: 0.8125rem; /* 13px */
+  --text-label: 0.75rem;     /* 12px */
+  --text-stat: 1.75rem;      /* 28px */
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-7: 28px;
+  --space-8: 32px;
+
+  --control-height: 44px;
+  --control-height-sm: 36px;
+  --control-height-lg: 48px;
+  --field-h: 44px;
+  --field-radius: 10px;
+  --desktop-density-scale: 0.9;
 
   /* Standardized Enterprise Type Scale */
   --text-2xs: 0.6875rem;   /* 11px - micro metadata, section headers */
@@ -3201,11 +3230,14 @@ select option {
   --color-overlay-backdrop: rgba(12, 8, 11, 0.78);
 }
 
-/* Typography Font Presets (Hybrid Google + Microsoft Enterprise System) */
+/* Typography Font Presets (Calm Civic Precision Default + Legacy Presets) */
+[data-font='civic'],
 [data-font='enterprise'] {
-  --font-family-base: 'Inter', 'Roboto', 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif;
-  --font-family-display: 'Inter', 'Plus Jakarta Sans', 'Segoe UI', sans-serif;
-  --font-family-google: var(--font-family-display);
+  --font-display: 'Space Grotesk', system-ui, -apple-system, sans-serif;
+  --font-body: 'DM Sans', system-ui, -apple-system, sans-serif;
+  --font-family-base: var(--font-body);
+  --font-family-display: var(--font-display);
+  --font-family-google: var(--font-display);
 }
 [data-font='jakarta'] {
   --font-family-base: 'Plus Jakarta Sans', 'Inter', 'Roboto', -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
@@ -3234,8 +3266,10 @@ select option {
 [data-radius='modern'] {
   --radius-xs: 4px;
   --radius-sm: 6px;
-  --radius-md: 10px;
-  --radius-lg: 14px;
+  --radius-md: 8px;
+  --radius-lg: 10px;
+  --radius-xl: 12px;
+  --radius-2xl: 16px;
   --radius-pill: 9999px;
 }
 [data-radius='rounded'] {
@@ -3896,5 +3930,311 @@ table.txn-table {
   .card {
     box-shadow: none !important;
     border: 1px solid #d0d7de !important;
+  }
+}
+
+/* ==========================================================================
+   CALM CIVIC PRECISION DESIGN SYSTEM (societyhelp.in standard)
+   Applied globally across Hisaab: Light & Dark themes, Space Grotesk + DM Sans,
+   0.9 desktop density scale, mobile-first touch ergonomics & utilities.
+   ========================================================================== */
+
+/* Light Theme: Calm Civic Precision */
+[data-theme='calm-civic'] {
+  --primary: #3B82F6;
+  --primary-dark: #2563EB;
+  --secondary: #64748B;
+  --success: #22C55E;
+  --warning: #F59E0B;
+  --danger: #EF4444;
+  --info: #06B6D4;
+
+  --bg-app: #FAFBFC;
+  --bg-surface: #FFFFFF;
+  --bg-sidebar: #FFFFFF;
+  --bg-topbar: #FFFFFF;
+  --bg-card: #FFFFFF;
+  --bg-input: #FFFFFF;
+  --bg-hover: #F8FAFC;
+  --text-primary: #0F172A;
+  --text-secondary: #475569;
+  --text-muted: #94A3B8;
+  --border-color: #DCE3EA;
+  --border-strong: #CBD5E1;
+
+  --color-canvas-default: #FFFFFF;
+  --color-canvas-subtle: #FAFBFC;
+  --color-canvas-surface: #FFFFFF;
+  --color-bg-elevated: #FFFFFF;
+  --color-border-default: #DCE3EA;
+  --color-border-muted: #E2E8F0;
+  --color-border-subtle: #EEF2F6;
+  --color-fg-default: #0F172A;
+  --color-fg-muted: #475569;
+  --color-fg-subtle: #64748B;
+  --color-fg-disabled: #94A3B8;
+
+  --color-accent-fg: #2563EB;
+  --color-accent-emphasis: #1D4ED8;
+  --color-accent-subtle: rgba(59, 130, 246, 0.1);
+  --color-accent-hover: #2563EB;
+
+  --color-bg-app: #FAFBFC;
+  --color-bg-card: #FFFFFF;
+  --color-bg-subtle: #F8FAFC;
+  --color-bg-hover: #F1F5F9;
+  --color-border: #DCE3EA;
+  --color-text-main: #0F172A;
+  --color-text-secondary: #475569;
+  --color-text-muted: #64748B;
+  --color-text-subtle: #94A3B8;
+  --color-primary: #3B82F6;
+  --color-primary-hover: #2563EB;
+  --color-primary-active: #1D4ED8;
+  --color-primary-light: rgba(59, 130, 246, 0.1);
+  --color-primary-contrast: #FFFFFF;
+
+  --color-nav-active-bg: rgba(59, 130, 246, 0.1);
+  --color-nav-active-fg: #2563EB;
+  --color-nav-active-icon: #2563EB;
+  --color-nav-hover-bg: #F1F5F9;
+  --color-nav-hover-fg: #0F172A;
+  --color-sidebar-bg: #FFFFFF;
+  --color-sidebar-border: #DCE3EA;
+  --color-sidebar-border-inner: #EEF2F6;
+  --color-sidebar-fg: #0F172A;
+  --color-sidebar-muted: #64748B;
+  --color-sidebar-nav-fg: #334155;
+  --color-sidebar-nav-icon: #64748B;
+  --color-sidebar-card-bg: #F8FAFC;
+  --color-sidebar-card-border: #DCE3EA;
+  --color-sidebar-card-fg: #0F172A;
+  --color-sidebar-card-muted: #64748B;
+
+  --color-header-bg: #FFFFFF;
+  --color-header-border: #DCE3EA;
+  --color-header-fg: #0F172A;
+  --color-header-btn-bg: #F8FAFC;
+  --color-header-btn-border: #DCE3EA;
+  --color-header-btn-fg: #334155;
+  --color-header-tool-fg: #64748B;
+  --color-header-tool-hover-bg: #F1F5F9;
+  --color-header-tool-hover-border: #CBD5E1;
+  --color-header-key-bg: #F1F5F9;
+  --color-header-key-border: #DCE3EA;
+  --color-header-key-fg: #334155;
+
+  --color-btn-text: #0F172A;
+  --color-btn-bg: #FFFFFF;
+  --color-btn-border: #CBD5E1;
+  --color-btn-hover-bg: #F8FAFC;
+  --color-btn-hover-border: #94A3B8;
+  --color-btn-active-bg: #F1F5F9;
+  --color-btn-primary-text: #FFFFFF;
+  --color-btn-primary-bg: #3B82F6;
+  --color-btn-primary-border: #3B82F6;
+  --color-btn-primary-hover-bg: #2563EB;
+
+  --color-income: #16A34A;
+  --color-income-bg: #F0FDF4;
+  --color-income-border: #BBF7D0;
+  --color-expense: #EF4444;
+  --color-expense-bg: #FEF2F2;
+  --color-expense-border: #FECACA;
+  --color-loan: #F59E0B;
+  --color-loan-bg: #FFFBEB;
+  --color-loan-border: #FDE68A;
+  --color-investment: #3B82F6;
+  --color-investment-bg: #EFF6FF;
+  --color-investment-border: #BFDBFE;
+  --color-epf: #06B6D4;
+  --color-epf-bg: #ECFEFF;
+  --color-epf-border: #A5F3FC;
+  --color-overlay-backdrop: rgba(15, 23, 42, 0.45);
+}
+
+/* Dark Theme: Calm Civic Precision */
+[data-theme='calm-civic-dark'] {
+  --primary: #3B82F6;
+  --primary-dark: #2563EB;
+  --secondary: #94A3B8;
+  --success: #22C55E;
+  --warning: #F59E0B;
+  --danger: #EF4444;
+  --info: #06B6D4;
+
+  --bg-app: #0F172A;
+  --bg-surface: #1E293B;
+  --bg-sidebar: #0B1120;
+  --bg-topbar: #1E293B;
+  --bg-card: #1E293B;
+  --bg-input: #0F172A;
+  --bg-hover: #263548;
+  --text-primary: #F1F5F9;
+  --text-secondary: #94A3B8;
+  --text-muted: #64748B;
+  --border-color: #334155;
+  --border-strong: #475569;
+
+  --color-canvas-default: #1E293B;
+  --color-canvas-subtle: #0F172A;
+  --color-canvas-surface: #1E293B;
+  --color-bg-elevated: #263548;
+  --color-border-default: #334155;
+  --color-border-muted: #293548;
+  --color-border-subtle: #1E293B;
+  --color-fg-default: #F1F5F9;
+  --color-fg-muted: #94A3B8;
+  --color-fg-subtle: #64748B;
+  --color-fg-disabled: #475569;
+
+  --color-accent-fg: #60A5FA;
+  --color-accent-emphasis: #3B82F6;
+  --color-accent-subtle: rgba(59, 130, 246, 0.16);
+  --color-accent-hover: #60A5FA;
+
+  --color-bg-app: #0F172A;
+  --color-bg-card: #1E293B;
+  --color-bg-subtle: #0F172A;
+  --color-bg-hover: #263548;
+  --color-border: #334155;
+  --color-text-main: #F1F5F9;
+  --color-text-secondary: #94A3B8;
+  --color-text-muted: #64748B;
+  --color-text-subtle: #64748B;
+  --color-primary: #3B82F6;
+  --color-primary-hover: #2563EB;
+  --color-primary-active: #1D4ED8;
+  --color-primary-light: rgba(59, 130, 246, 0.16);
+  --color-primary-contrast: #FFFFFF;
+
+  --color-nav-active-bg: rgba(59, 130, 246, 0.18);
+  --color-nav-active-fg: #60A5FA;
+  --color-nav-active-icon: #60A5FA;
+  --color-nav-hover-bg: rgba(255, 255, 255, 0.06);
+  --color-nav-hover-fg: #F1F5F9;
+  --color-sidebar-bg: #0B1120;
+  --color-sidebar-border: #1E293B;
+  --color-sidebar-border-inner: #162032;
+  --color-sidebar-fg: #F1F5F9;
+  --color-sidebar-muted: #64748B;
+  --color-sidebar-nav-fg: #CBD5E1;
+  --color-sidebar-nav-icon: #94A3B8;
+  --color-sidebar-card-bg: #162032;
+  --color-sidebar-card-border: #334155;
+  --color-sidebar-card-fg: #F1F5F9;
+  --color-sidebar-card-muted: #94A3B8;
+
+  --color-header-bg: #1E293B;
+  --color-header-border: #334155;
+  --color-header-fg: #F1F5F9;
+  --color-header-btn-bg: #0F172A;
+  --color-header-btn-border: #334155;
+  --color-header-btn-fg: #CBD5E1;
+  --color-header-tool-fg: #94A3B8;
+  --color-header-tool-hover-bg: #263548;
+  --color-header-tool-hover-border: #475569;
+  --color-header-key-bg: #0F172A;
+  --color-header-key-border: #334155;
+  --color-header-key-fg: #CBD5E1;
+
+  --color-btn-text: #F1F5F9;
+  --color-btn-bg: #1E293B;
+  --color-btn-border: #334155;
+  --color-btn-hover-bg: #263548;
+  --color-btn-hover-border: #475569;
+  --color-btn-active-bg: #334155;
+  --color-btn-primary-text: #FFFFFF;
+  --color-btn-primary-bg: #3B82F6;
+  --color-btn-primary-border: #3B82F6;
+  --color-btn-primary-hover-bg: #2563EB;
+
+  --color-income: #22C55E;
+  --color-income-bg: rgba(34, 197, 94, 0.14);
+  --color-income-border: rgba(34, 197, 94, 0.3);
+  --color-expense: #EF4444;
+  --color-expense-bg: rgba(239, 68, 68, 0.14);
+  --color-expense-border: rgba(239, 68, 68, 0.3);
+  --color-loan: #F59E0B;
+  --color-loan-bg: rgba(245, 158, 11, 0.14);
+  --color-loan-border: rgba(245, 158, 11, 0.3);
+  --color-investment: #60A5FA;
+  --color-investment-bg: rgba(59, 130, 246, 0.16);
+  --color-investment-border: rgba(59, 130, 246, 0.32);
+  --color-epf: #22D3EE;
+  --color-epf-bg: rgba(6, 182, 212, 0.14);
+  --color-epf-border: rgba(6, 182, 212, 0.3);
+  --color-overlay-backdrop: rgba(2, 6, 23, 0.72);
+}
+
+/* Smooth theme transition ONLY on html, body (never on *) */
+html, body {
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+/* Desktop Density Scaling (0.9 at >= 1024px) */
+@media (min-width: 1024px) {
+  html {
+    zoom: var(--desktop-density-scale, 0.9);
+  }
+}
+
+/* Tabular Numerals for Financial Alignment */
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Global Calm Civic Shared Utility Classes */
+.app-surface-desktop {
+  background: transparent;
+  border: none;
+  padding: 0;
+}
+
+@media (min-width: 768px) {
+  .app-surface-desktop {
+    background: var(--color-bg-card);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-xl, 12px);
+    padding: var(--space-5, 20px);
+  }
+}
+
+.report-surface-card {
+  background: var(--color-bg-card);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl, 12px);
+  padding: var(--space-4, 16px);
+}
+
+@media (min-width: 768px) {
+  .report-surface-card {
+    padding: var(--space-5, 20px);
+  }
+}
+
+.app-table-skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2, 8px);
+}
+
+/* Mobile-First Rules (< 768px): 44px touch targets & >= 16px input font-size */
+@media (max-width: 767.98px) {
+  :root {
+    --min-touch-target: 44px;
+  }
+
+  input:not([type='checkbox']):not([type='radio']),
+  select,
+  textarea {
+    font-size: max(16px, 1rem) !important;
+  }
+
+  .app-form-page input:not([type='checkbox']):not([type='radio']),
+  .app-form-page select,
+  .app-list-page button,
+  .app-list-page .btn {
+    min-height: 44px;
   }
 }
