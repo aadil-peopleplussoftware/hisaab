@@ -1,9 +1,6 @@
 import { Injectable, signal, computed, effect } from '@angular/core';
 
 export type ThemeName =
-  // Calm Civic Precision (New Global Design System Standard)
-  | 'calm-civic'
-  | 'calm-civic-dark'
   // Combination (Dual-Tone Sidebar + Topbar + Screen Canvas)
   | 'linear-contrast'
   | 'slate-executive'
@@ -40,7 +37,7 @@ export type ShellChromeStyle = 'freshdesk' | 'floating-dock' | 'mac-capsule' | '
 export type TopbarVariant = 'spotlight' | 'zen-minimal' | 'telemetry';
 export type DensityMode = 'comfortable' | 'compact';
 export type DisplayCurrency = 'INR' | 'USD' | 'EUR' | 'GBP' | 'AED';
-export type FontFamily = 'civic' | 'enterprise' | 'inter' | 'jakarta' | 'system';
+export type FontFamily = 'enterprise' | 'inter' | 'jakarta' | 'system';
 export type RadiusPreset = 'sharp' | 'modern' | 'rounded' | 'pill';
 
 export interface ThemeDefinition {
@@ -118,14 +115,13 @@ export interface RadiusOption {
   providedIn: 'root'
 })
 export class ThemeService {
-  // Theme state (Default: Calm Civic Precision)
-  readonly currentTheme = signal<ThemeName>('calm-civic');
+  // Theme state (Default: Linear Contrast Flagship)
+  readonly currentTheme = signal<ThemeName>('linear-contrast');
 
   // Backwards-compatible isDarkMode computed signal (covers dark & colorful dark palettes)
   readonly isDarkMode = computed(() => {
     const t = this.currentTheme();
     return (
-      t === 'calm-civic-dark' ||
       t === 'raycast-midnight' ||
       t === 'obsidian-pitch' ||
       t === 'linear-dark' ||
@@ -171,7 +167,7 @@ export class ThemeService {
   readonly displayCurrency = signal<DisplayCurrency>('INR');
 
   // Typography and Corner Radius Presets
-  readonly fontFamily = signal<FontFamily>('civic');
+  readonly fontFamily = signal<FontFamily>('enterprise');
   readonly radiusPreset = signal<RadiusPreset>('modern');
 
   // Modal dialog states
@@ -192,22 +188,6 @@ export class ThemeService {
   ];
 
   readonly availableThemes: ThemeDefinition[] = [
-    // 0. CALM CIVIC PRECISION (Default Design System Standard)
-    {
-      id: 'calm-civic',
-      name: 'Calm Civic Light (Default)',
-      category: 'light',
-      description: 'Clean civic precision: Space Grotesk & DM Sans, #FAFBFC canvas, pure white surfaces, and Ocean Blue (#3B82F6) accents',
-      previewColors: ['#FAFBFC', '#FFFFFF', '#3B82F6', '#22C55E']
-    },
-    {
-      id: 'calm-civic-dark',
-      name: 'Calm Civic Dark',
-      category: 'dark',
-      description: 'Slate midnight precision: #0F172A canvas, #1E293B surfaces, #0B1120 sidebar, and crisp #3B82F6 accents',
-      previewColors: ['#0F172A', '#1E293B', '#3B82F6', '#22C55E']
-    },
-
     // 1. COMBINATION THEMES (Signature Dual-Tone: Rich Sidebar & Topbar + Crisp Light Canvas)
     {
       id: 'linear-contrast',
@@ -386,12 +366,6 @@ export class ThemeService {
   ];
 
   readonly availableFonts: FontOption[] = [
-    {
-      id: 'civic',
-      name: 'Calm Civic (Space Grotesk + DM Sans)',
-      description: 'Default design system pairing: Space Grotesk headings with DM Sans body & tabular numerals',
-      sample: '₹1,45,280.00 — Hisaab Financial'
-    },
     {
       id: 'enterprise',
       name: 'Enterprise Hybrid (Google + Microsoft)',
@@ -677,9 +651,9 @@ export class ThemeService {
     const savedTheme = localStorage.getItem('hisaab_theme') as string | null;
     if (savedTheme) {
       const legacyMap: Record<string, ThemeName> = {
-        'dark': 'calm-civic-dark',
+        'dark': 'linear-dark',
         'github-dark': 'linear-dark',
-        'light': 'calm-civic',
+        'light': 'stripe-pure',
         'github-light': 'stripe-pure',
         'google-play-light': 'apple-snow',
         'apple-cupertino': 'apple-snow',
@@ -700,11 +674,11 @@ export class ThemeService {
       } else if (this.availableThemes.some(t => t.id === savedTheme)) {
         this.currentTheme.set(savedTheme as ThemeName);
       } else {
-        this.currentTheme.set('calm-civic');
+        this.currentTheme.set('linear-contrast');
       }
     } else {
       const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
-      this.currentTheme.set(prefersDark ? 'calm-civic-dark' : 'calm-civic');
+      this.currentTheme.set(prefersDark ? 'linear-dark' : 'linear-contrast');
     }
 
     const savedIcon = localStorage.getItem('hisaab_icon_style') as IconStyle | null;
@@ -767,10 +741,10 @@ export class ThemeService {
     if (savedSfx === 'true') this.soundEffects.set(true);
 
     const savedFont = localStorage.getItem('hisaab_font') as FontFamily | null;
-    if (savedFont && ['civic', 'enterprise', 'inter', 'jakarta', 'system'].includes(savedFont)) {
+    if (savedFont && ['enterprise', 'inter', 'jakarta', 'system'].includes(savedFont)) {
       this.fontFamily.set(savedFont);
     } else {
-      this.fontFamily.set('civic');
+      this.fontFamily.set('enterprise');
     }
 
     const savedRadius = localStorage.getItem('hisaab_radius') as RadiusPreset | null;
@@ -784,9 +758,9 @@ export class ThemeService {
 
   toggleTheme(): void {
     if (this.isDarkMode()) {
-      this.setTheme('calm-civic');
+      this.setTheme('stripe-pure');
     } else {
-      this.setTheme('calm-civic-dark');
+      this.setTheme('linear-dark');
     }
   }
 
